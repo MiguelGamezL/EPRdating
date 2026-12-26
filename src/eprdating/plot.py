@@ -65,6 +65,10 @@ def _axes(ax, figsize=(6.4, 4.2)):
     return ax
 
 
+def _percent(share: float) -> str:
+    return "<1 %" if 0 < share < 0.005 else f"{100 * share:.0f} %"
+
+
 def _grid(ax, axis="y"):
     ax.grid(True, axis=axis, color=GRID, linewidth=0.6, linestyle="-")
     ax.set_axisbelow(True)
@@ -217,7 +221,7 @@ def plot_dose_rate(result, *, ax=None, unit: str = "Gy/ka", title: str | None = 
     ax.barh(y, vals, height=0.55, color=CATEGORICAL[0])
     total = sum(vals)
     for yi, v in zip(y, vals):
-        ax.annotate(f"{v:.3g}  ({100 * v / total:.0f} %)", (v, yi), xytext=(4, 0), textcoords="offset points",
+        ax.annotate(f"{v:.3g}  ({_percent(v / total)})", (v, yi), xytext=(4, 0), textcoords="offset points",
                     va="center", fontsize=9, color=INK_2)
     ax.set_yticks(y, [tr(k) for k in names])
     ax.tick_params(axis="y", length=0)
@@ -245,7 +249,7 @@ def plot_error_budget(budget, *, ax=None, n: int = 8, unit: str = "ka", title: s
     y = np.arange(len(rows))[::-1]
     ax.barh(y, [e for _, e, _ in rows], height=0.55, color=CATEGORICAL[0])
     for yi, (_, e, s) in zip(y, rows, strict=True):
-        ax.annotate(f"±{e:.2g}  ({100 * s:.0f} %)", (e, yi), xytext=(4, 0), textcoords="offset points",
+        ax.annotate(f"±{e:.2g}  ({_percent(s)})", (e, yi), xytext=(4, 0), textcoords="offset points",
                     va="center", fontsize=9, color=INK_2)
     ax.set_yticks(y, [name for name, *_ in rows])
     ax.tick_params(axis="y", length=0)
@@ -270,8 +274,9 @@ def plot_age_distribution(mc, *, ax=None, bins: int = 50, unit: str = "ka", refe
     lo, hi = np.quantile(ages, [0.16, 0.84])
     if reference is not None:
         ax.axvspan(*reference, color=CATEGORICAL[2], alpha=0.12, lw=0, label=tr("reference range"))
-    ax.hist(ages, bins=bins, color=CATEGORICAL[0], alpha=0.85, rwidth=0.9, label="Monte Carlo")
+    counts, *_ = ax.hist(ages, bins=bins, color=CATEGORICAL[0], alpha=0.85, rwidth=0.9, label="Monte Carlo")
     ax.axvspan(lo, hi, color=CATEGORICAL[0], alpha=0.10, lw=0, label=tr("68 % interval"))
+    ax.set_ylim(0, 1.16 * counts.max())  # room for the text above the bars
     med = float(np.median(ages))
     ax.axvline(med, color=INK, lw=1.0)
     ax.text(0.02, 0.97, f"{tr('median')} {med:.3g} (+{hi - med:.2g} / −{med - lo:.2g}) {unit}", transform=ax.transAxes,
@@ -322,7 +327,8 @@ def plot_gamma_spectrum(spec, *, ax=None, lines=None, energy_range: tuple[float,
                         fontsize=7, color=INK_3)
     ax.set_xlabel(tr("Energy (keV)"))
     ax.set_ylabel(tr("Counts per channel"))
-    ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, ncol=4, loc="lower left")
+    ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, ncol=4, loc="lower right", bbox_to_anchor=(1.0, 0.99),
+              borderaxespad=0.2)
     ax.set_title(title if title is not None else spec.name, loc="left", fontsize=11)
     return ax
 

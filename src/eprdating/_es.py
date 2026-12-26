@@ -90,6 +90,7 @@ ES: dict[str, str] = {
     "Energy (keV)": "Energía (keV)",
     "Counts per channel": "Cuentas por canal",
     "Line (keV)": "Línea (keV)",
+    "{w} mT around {where}": "{w} mT alrededor de {where}",
     # ---- report
     "ESR dating report": "Reporte de datación ESR",
     "Written with EPRdating {v}": "Elaborado con EPRdating {v}",
@@ -112,7 +113,6 @@ ES: dict[str, str] = {
     "Model": "Modelo",
     "Weights": "Pesos",
     "equal": "iguales",
-    "1/σ² of each point": "1/σ² de cada punto",
     "The age uses De = {a}, not the value of this fit.": "La edad usa De = {a}, no el valor de este ajuste.",
     "Intensities": "Intensidades",
     "Intensity": "Intensidad",
@@ -226,4 +226,222 @@ ES: dict[str, str] = {
     "To repeat the calculation": "Para repetir el cálculo",
     "This file holds every input. With the package installed (pip install eprdating):":
         "Este archivo guarda todos los datos de entrada. Con el paquete instalado (pip install eprdating):",
+    "1/I² (same relative error)": "1/I² (igual error relativo)",
+    "measured errors": "errores medidos",
+    "Relative scatter about the curve": "Dispersión relativa respecto a la curva",
+    # ---- interface: first screen and navigation
+    "ESR dating of tooth enamel": "Datación ESR de esmalte dental",
+    "documentation": "documentación",
+    "What do you need to compute?": "¿Qué necesitas calcular?",
+    "Choose one: only what it needs will be asked. You can change it later without losing what you have typed.":
+        "Elige una opción: solo se te pedirá lo que esa opción necesita. Puedes cambiarla después sin perder lo que "
+        "hayas escrito.",
+    "Only the equivalent dose": "Solo la dosis equivalente",
+    "From the EPR spectra of the dose series to De.":
+        "De los espectros EPR de la serie de dosis a la De, la dosis acumulada en el esmalte.",
+    "Only the sediment": "Solo el sedimento",
+    "U, Th and K from HPGe spectra, and their dose rates.":
+        "U, Th y K a partir de espectros HPGe, y sus tasas de dosis.",
+    "Only the dose rate": "Solo la tasa de dosis",
+    "Of a tooth in its sediment, without De.": "De un diente en su sedimento, sin necesidad de la De.",
+    "The age, with data I already have": "La edad, con datos que ya tengo",
+    "Type De and the contents (µg/g or Bq/kg), or the total dose rate.":
+        "Escribe la De y los contenidos (µg/g o Bq/kg), o la tasa de dosis total.",
+    "Everything, from the spectra": "Todo, desde los espectros",
+    "EPR and gamma spectra, dose rate and age.": "Espectros EPR y gamma, tasa de dosis y edad.",
+    "Choose another calculation": "Elegir otro cálculo",
+    "Next: the sediment": "Siguiente: el sedimento",
+    "Next: the age": "Siguiente: la edad",
+    "Use this De for an age": "Usar esta De para una edad",
+    "Use this sediment for an age": "Usar este sedimento para una edad",
+    # ---- interface: common pieces
+    "Working…": "Calculando…",
+    "Advanced options": "Opciones avanzadas",
+    "Upload spectra": "Subir espectros",
+    "or the path of a folder": "o la ruta de una carpeta",
+    "Load folder": "Cargar carpeta",
+    "There is no folder {path}": "No existe la carpeta {path}",
+    "In Colab you can also drop the files in the Files panel (left) or mount Google Drive, and load the folder "
+    "(e.g. /content).":
+        "En Colab también puedes soltar los archivos en el panel Archivos (a la izquierda) o montar Google Drive, y "
+        "cargar la carpeta (por ejemplo, /content).",
+    "Report and downloads": "Reporte y descargas",
+    "One file with the inputs, conventions, figures and results. It opens in the browser, prints to PDF and can be "
+    "loaded back.":
+        "Un solo archivo con los datos, las convenciones, las figuras y los resultados. Se abre en el navegador, se "
+        "imprime a PDF y se puede volver a cargar.",
+    "Create report": "Crear reporte",
+    "Report": "Reporte",
+    "Settings (JSON)": "Configuración (JSON)",
+    "Sample": "Muestra",
+    "Site": "Sitio",
+    "Laboratory": "Laboratorio",
+    "Analyst": "Analista",
+    # ---- interface: equivalent dose
+    "EPR spectra": "Espectros EPR",
+    "Bruker (.DSC + .DTA, .spc + .par), JEOL, Freiberg MS5000 (.xml), .dat + .par, text or CSV. Give the added dose "
+    "of each file; files of the same aliquot get the same label and are averaged.":
+        "Bruker (.DSC + .DTA, .spc + .par), JEOL, Freiberg MS5000 (.xml), .dat + .par, texto o CSV. Escribe la dosis "
+        "añadida de cada archivo; los archivos de una misma alícuota llevan la misma etiqueta y se promedian.",
+    "Group repeats by dose": "Agrupar repeticiones por dosis",
+    "Give the same aliquot label to files with the same dose":
+        "Da la misma etiqueta de alícuota a los archivos con la misma dosis",
+    "File": "Archivo",
+    "points · scans · GHz · mW": "puntos · barridos · GHz · mW",
+    "{n} spectra loaded.": "{n} espectros cargados.",
+    "Not read: {files}": "No se leyeron: {files}",
+    "Window width": "Ancho de la ventana",
+    "Centre of the window": "Centro de la ventana",
+    "Template (average shape)": "Plantilla (forma promedio)",
+    "Peak to peak": "Pico a pico",
+    "T1-B2": "T1-B2",
+    "Double integral": "Doble integral",
+    "Spectra averaged for the template (the strongest)": "Espectros promediados para la plantilla (los más intensos)",
+    "Shift search": "Búsqueda del corrimiento",
+    "Reference power (0: the first one)": "Potencia de referencia (0: la primera)",
+    "Frequency for files without one": "Frecuencia para archivos que no la traen",
+    "Sweep kept on each side of the centre (0: all)": "Barrido conservado a cada lado del centro (0: todo)",
+    "Compute intensities": "Calcular intensidades",
+    "{n} aliquots, window {window}.": "{n} alícuotas, ventana {window}.",
+    "{name} was measured with another sweep and no aliquot links the two; its intensity may be on another scale.":
+        "{name} se midió con otro barrido y ninguna alícuota une los dos; su intensidad puede estar en otra escala.",
+    "{name} put on the main sweep with the factor {k} from {others}.":
+        "{name} se llevó a la escala del barrido principal con el factor {k}, obtenido de {others}.",
+    "With this intensity method that factor is poorly determined, so {name} carries little weight.":
+        "Con este método de intensidad ese factor queda mal determinado, así que {name} pesa poco.",
+    "{name}: no dose given": "{name}: falta la dosis",
+    "{name}: the dose {x!r} is not a number": "{name}: la dosis {x!r} no es un número",
+    "Aliquot {name} has files with different doses": "La alícuota {name} tiene archivos con dosis distintas",
+    "Aliquot {name} mixes sweeps that cannot be related": "La alícuota {name} mezcla barridos que no se pueden relacionar",
+    "{name} has no microwave frequency: give it in the advanced options":
+        "{name} no trae la frecuencia de microondas: escríbela en las opciones avanzadas",
+    "Load at least two aliquots with their doses": "Carga al menos dos alícuotas con sus dosis",
+    "Give the mass of every aliquot or of none; missing: {names}":
+        "Escribe la masa de todas las alícuotas o de ninguna; faltan: {names}",
+    "Repeats": "Repeticiones",
+    "Untick a point to leave it out of the fit. ⚠ p_noise ≥ 0.01: the signal is not clearly above the noise; leaving "
+    "such points out biases De upwards, so keep them unless the measurement failed.":
+        "Desmarca un punto para dejarlo fuera del ajuste. ⚠ p_noise ≥ 0.01: la señal no sobresale con claridad del "
+        "ruido; quitar esos puntos sesga la De hacia arriba, así que consérvalos salvo que la medida haya fallado.",
+    "Spectra in the intensity window": "Espectros en la ventana de intensidad",
+    "linear": "lineal",
+    "saturating exponential": "exponencial saturante",
+    "exponential plus linear": "exponencial más lineal",
+    "double saturating exponential": "doble exponencial saturante",
+    "Weights of the points": "Pesos de los puntos",
+    "Maximum dose (0: all)": "Dosis máxima (0: todas)",
+    "Allow De < 0 (shows where the data extrapolate)": "Permitir De < 0 (muestra a dónde extrapolan los datos)",
+    "Fit": "Ajustar",
+    "Compute the intensities first": "Calcula primero las intensidades",
+    "At least three points are needed for the fit": "El ajuste necesita al menos tres puntos",
+    "{n} points": "{n} puntos",
+    "(equal weights)": "(pesos iguales)",
+    "Points": "Puntos",
+    "The same De with the four intensity methods": "La misma De con los cuatro métodos de intensidad",
+    "Same files, window, ticked points and model.": "Con los mismos archivos, ventana, puntos marcados y modelo.",
+    "Compare methods": "Comparar métodos",
+    "The methods agree within the errors. Largest difference: {a} and {b}, {d} Gy, with a joint error of {e} Gy.":
+        "Los métodos coinciden dentro de los errores. Mayor diferencia: {a} y {b}, {d} Gy, con un error conjunto de "
+        "{e} Gy.",
+    "{a} and {b} differ by {d} Gy, more than their joint error of {e} Gy explains: look for noise bias, baseline "
+    "problems or other signals in the window.":
+        "{a} y {b} difieren en {d} Gy, más de lo que explica su error conjunto de {e} Gy: revisa el sesgo por ruido, "
+        "la línea base u otras señales en la ventana.",
+    "Intensities (CSV)": "Intensidades (CSV)",
+    "Methods (CSV)": "Métodos (CSV)",
+    # ---- interface: sediment
+    "Gamma spectra of the sediment": "Espectros gamma del sedimento",
+    "ORTEC (.Spe, .Chn), N42 and text with a header; Canberra .cnf, ORTEC .spc and IEC need the optional package "
+    "becquerel. Every spectrum is calibrated on its own natural lines.":
+        "ORTEC (.Spe, .Chn), N42 y texto con encabezado; Canberra .cnf, ORTEC .spc e IEC necesitan el paquete opcional "
+        "becquerel. Cada espectro se calibra con sus propias líneas naturales.",
+    "Live time of files that do not give it": "Tiempo vivo de los archivos que no lo traen",
+    "What each file is": "Qué es cada archivo",
+    "The contents come from comparing the sample with three reference materials measured in the same geometry (IAEA "
+    "RGU-1, RGTh-1 and RGK-1).":
+        "Los contenidos salen de comparar la muestra con tres materiales de referencia medidos en la misma geometría "
+        "(IAEA RGU-1, RGTh-1 y RGK-1).",
+    "(none)": "(ninguno)",
+    "Background": "Fondo",
+    "Uranium reference (RGU-1)": "Referencia de uranio (RGU-1)",
+    "Thorium reference (RGTh-1)": "Referencia de torio (RGTh-1)",
+    "Potassium reference (RGK-1)": "Referencia de potasio (RGK-1)",
+    "Dry mass of the sample": "Masa seca de la muestra",
+    "Mass of each reference": "Masa de cada referencia",
+    "Water (water mass / dry mass)": "Agua (masa de agua / masa seca)",
+    "Uranium chain in equilibrium (U from the daughters of ²²⁶Ra)":
+        "Cadena del uranio en equilibrio (U por los descendientes del ²²⁶Ra)",
+    "Certified contents of the references": "Contenidos certificados de las referencias",
+    "U of the RGU-1": "U del RGU-1",
+    "Th of the RGTh-1": "Th del RGTh-1",
+    "K of the RGK-1": "K del RGK-1",
+    "Analyse": "Analizar",
+    "{n} files loaded; check below what each one is.": "{n} archivos cargados; revisa abajo qué es cada uno.",
+    "Choose the spectrum of the sample": "Elige el espectro de la muestra",
+    "Choose at least one reference spectrum": "Elige al menos un espectro de referencia",
+    "Analyse the spectra first": "Analiza primero los espectros",
+    "Contents and dose rates": "Contenidos y tasas de dosis",
+    "Lines (text)": "Líneas (texto)",
+    # ---- interface: dose rate and age
+    "Dose rate": "Tasa de dosis",
+    "From the tooth and the sediment": "Desde el diente y el sedimento",
+    "I already have the total dose rate": "Ya tengo la tasa de dosis total",
+    "Open a saved sample or report": "Abrir una muestra o un reporte guardado",
+    "Sample loaded in the form.": "Muestra cargada en el formulario.",
+    "The file does not hold a tooth": "El archivo no contiene un diente",
+    "This sample uses options that the form does not have (periods in the past, fixed beta factors…); compute it from "
+    "code":
+        "Esta muestra usa opciones que el formulario no tiene (períodos en el pasado, factores beta fijos…); calcúlala "
+        "desde código",
+    "It is filled in after a fit in the EPR step, or type the value you have.":
+        "Se llena sola después de un ajuste en el paso EPR; si ya la tienes, escríbela.",
+    "Total dose rate to the enamel, already corrected for water and attenuation. It is taken as constant in time.":
+        "Tasa de dosis total en el esmalte, ya corregida por agua y atenuación. Se toma como constante en el tiempo.",
+    "Uptake in the enamel": "Incorporación en el esmalte",
+    "Uptake in the dentine": "Incorporación en la dentina",
+    "Uptake in the cementum": "Incorporación en el cemento",
+    "assumed (early, linear or p)": "supuesta (temprana, lineal o p)",
+    "US-ESR, from U-series ratios": "US-ESR, con razones de series del U",
+    "CSUS-ESR, from U-series ratios": "CSUS-ESR, con razones de series del U",
+    "other: give p": "otra: escribir p",
+    "k with the alpha energy": "k con la energía alfa",
+    "follows the alpha energy": "sigue la energía alfa",
+    "Beta attenuation per segment of the uranium chain (as ROSY; untick for a single factor, as DATA)":
+        "Atenuación beta por segmento de la cadena del uranio (como ROSY; desmárcala para un solo factor, como DATA)",
+    "Alphas crossing the enamel surfaces (as ROSY; matters when little is removed)":
+        "Alfas que cruzan las superficies del esmalte (como ROSY; importa cuando se retira poco)",
+    "Cementum on the outer side of the enamel, if there is any:": "Cemento en el lado externo del esmalte, si lo hay:",
+    "Contents per dry mass, from the gamma step or from a study you already have. If only ²²⁶Ra was measured, leave U "
+    "at 0.":
+        "Contenidos por masa seca, del paso gamma o de un estudio NORM que ya tengas. Si solo se midió el ²²⁶Ra, deja "
+        "el U en 0.",
+    "U (²³⁸U)": "U (²³⁸U)",
+    "Th (²³²Th)": "Th (²³²Th)",
+    "K (⁴⁰K)": "K (⁴⁰K)",
+    "²²⁶Ra, if measured apart (0: equilibrium)": "²²⁶Ra, si se midió aparte (0: equilibrio)",
+    "from the sediment": "calculada del sedimento",
+    "measured in situ": "medida in situ",
+    "Gamma dose rate in situ": "Tasa de dosis gamma in situ",
+    "from depth and site": "por profundidad y sitio",
+    "known value": "valor conocido",
+    "Depth": "Profundidad",
+    "Density of the overburden": "Densidad del material encima",
+    "Latitude": "Latitud",
+    "Longitude": "Longitud",
+    "Altitude": "Altitud",
+    "Result": "Resultado",
+    "Burial time to consider": "Tiempo de enterramiento a considerar",
+    "Monte Carlo draws (0: none)": "Muestras de Monte Carlo (0: ninguna)",
+    "Compute": "Calcular",
+    "Dose in {t} ka": "Dosis en {t} ka",
+    "Interval": "Intervalo",
+    "Monte Carlo": "Monte Carlo",
+    "Give a positive De": "Escribe una De positiva",
+    "Give a positive dose rate": "Escribe una tasa de dosis positiva",
+    "Give a positive burial time": "Escribe un tiempo de enterramiento positivo",
+    "Give the gamma dose rate measured in situ": "Escribe la tasa de dosis gamma medida in situ",
+    "Give the thickness of the cementum": "Escribe el espesor del cemento",
+    "Give the ²³⁰Th/²³⁴U ratio of every tissue with uranium": "Escribe la razón ²³⁰Th/²³⁴U de cada tejido con uranio",
+    "US-ESR needs a tissue with uranium": "US-ESR necesita un tejido con uranio",
+    "Compute the result first": "Calcula primero el resultado",
 }

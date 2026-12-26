@@ -280,8 +280,7 @@ def _dose_section(drc: DoseResponseResult | None, aliquots: Sequence[Aliquot], D
         out += _figure(ax.figure, tr("Dose-response curve"))
         rows = [[tr("Model"), drc.model], ["De", _q((drc.De, drc.De_sigma), "Gy")],
                 [tr("Points in the fit"), str(drc.dose.size)],
-                [tr("Weights"), tr("equal") if drc.sigma is None else tr("1/σ² of each point")],
-                ["χ²ν", f"{drc.chi2_red:.3g}"], ["R²", f"{drc.r2:.4f}"]]
+                *_weights(drc), ["R²", f"{drc.r2:.4f}"]]
         rows += [[k, _q((x, drc.errors[k]))] for k, x in drc.params.items() if k != "De"]
         out += _table(rows)
         if De is not None and not math.isclose(De.value, drc.De, rel_tol=2e-3):
@@ -289,6 +288,16 @@ def _dose_section(drc: DoseResponseResult | None, aliquots: Sequence[Aliquot], D
     if aliquots:
         out += _aliquot_table(aliquots)
     return out
+
+
+def _weights(drc: DoseResponseResult) -> list[list[str]]:
+    """Weights of the fit and how far the points are from the curve."""
+    if drc.sigma is None:
+        return [[tr("Weights"), tr("equal")]]
+    if all(math.isclose(s, abs(x), rel_tol=1e-6) for s, x in zip(drc.sigma, drc.intensity, strict=True)):
+        return [[tr("Weights"), tr("1/I² (same relative error)")],
+                [tr("Relative scatter about the curve"), f"{100 * math.sqrt(drc.chi2_red):.2g} %"]]
+    return [[tr("Weights"), tr("measured errors")], ["χ²ν", f"{drc.chi2_red:.3g}"]]
 
 
 def _each(spectra, name: str) -> str:

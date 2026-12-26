@@ -21,6 +21,8 @@ from dataclasses import dataclass
 import numpy as np
 from scipy.constants import h, physical_constants
 
+from ..i18n import tr
+
 MU_B = physical_constants["Bohr magneton"][0]  # J/T
 
 #: g-values of the peaks conventionally used for enamel dating
@@ -114,7 +116,7 @@ class IntensityWindow:
 
     def describe(self, freq_GHz: float | None = None) -> str:
         where = f"{self.center_mT:.3f} mT" if self.center_mT is not None else f"g = {self.center_g}"
-        text = f"{self.width_mT:g} mT around {where}"
+        text = tr("{w} mT around {where}", w=f"{self.width_mT:g}", where=where)
         if freq_GHz is not None or self.center_mT is not None:
             lo, hi = self.bounds(freq_GHz)
             text += f" ({lo:.2f}-{hi:.2f} mT)"

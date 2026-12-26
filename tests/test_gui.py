@@ -77,7 +77,7 @@ def test_de_tab_from_files_to_age_tab(series):
     d = de.drc
     assert d.model == "LIN" and abs(d.De - DE_TRUE) < 3 * d.De_sigma
     assert a.age.De.value_widget.value == pytest.approx(d.De, rel=1e-3)  # flowed into the Age tab
-    assert "De =" in de.fit_text.value
+    assert "Equivalent dose De" in de.fit_text.value and "data:image/png" in de.fit_out.value
 
     de.set_point("150 Gy", False)
     de.fit()
@@ -96,7 +96,9 @@ def test_de_tab_from_files_to_age_tab(series):
 
     s = de.settings()
     json.dumps(s)
-    assert s["window"] == {"width": 100.0, "unit": "G", "center": 2.0023, "center_as": "g"}
+    assert s["window"] == {"width": 10.0, "unit": "mT", "center": 2.0023, "center_as": "g"}
+    de.unit.value = "G"  # the same width in the other unit
+    assert de.width.value == 100.0 and de.window().width_mT == pytest.approx(10.0)
     # the centre can be given as a field, in G or mT, and keeps its place when the unit changes
     de.center_mode.value = "G"
     assert de.center_g.value == pytest.approx(3364.9, abs=0.1)
@@ -130,7 +132,7 @@ def test_compare_methods(series):
     for r in rows.values():
         assert r["points"] == 5 and not r["problem"]
         assert abs(r["De_Gy"] - DE_TRUE) < 3 * r["sigma_Gy"] + 10, r
-    assert "within the errors" in de.compare_html.value
+    assert "joint error" in de.compare_html.value
     de.export_btn.click()
     assert "eprdating_De_methods.csv" in de.export_html.value
     assert de.comparison_csv().startswith("method,De_Gy")
@@ -152,7 +154,7 @@ def test_de_tab_reports_problems_in_the_panel(series):
     de.compute_btn.click()
     assert "at least two aliquots" in de.status.value
     de.fit_btn.click()
-    assert "compute the intensities first" in de.status.value
+    assert "Compute the intensities first" in de.status.value
 
 
 def test_gamma_tab_to_age_tab(tmp_path):
@@ -248,3 +250,156 @@ def test_wide_sweep_natural_is_bridged(tmp_path):
     assert "factor" in de.status.value
     assert res["250 Gy"]["n_repeats"] == 1  # the bridge aliquot keeps its main-sweep measurement
     assert abs(de.drc.De - DE_TRUE) < 3 * de.drc.De_sigma
+
+
+def _visible(widget):
+    return widget.layout.display != "none"
+
+
+def test_only_the_steps_of_the_goal_are_shown():
+    a = app()
+    assert _visible(a.home) and not _visible(a.work)
+    a.choose("dose")
+    assert _visible(a.de.widget) and not _visible(a.gamma.widget) and not _visible(a.age.widget)
+    assert not _visible(a._step_btns["gamma"])  # a single step
+    a.next.click()  # its De can be used for an age
+    assert a.goal == "age" and _visible(a.age.widget)
+    a.choose("all")
+    a.next.click()
+    assert a.step == "gamma"
+    a.next.click()
+    assert a.step == "age" and not _visible(a.next)
+    a.choose("rate")
+    assert not _visible(a.age._cards["De"]) and _visible(a.age.time)
+    a.back.click()
+    assert a.goal is None and _visible(a.home)
+    with pytest.raises(ValueError, match="goal"):
+        a.choose("other")
+
+
+def test_dose_rate_alone_and_known_dose_rate():
+    a = app()
+    a.choose("rate")
+    age = a.age
+    age.n_mc.value = 30
+    age.run.click()
+    assert age.result.De > 0 and age.mc.samples.size == 30, age.status.value
+    assert "Mean dose rate" in age.summary.value and "±" in age.summary.value
+    assert "Burial time" in age.report()
+    a.choose("age")
+    assert age.result is None and age.summary.value == ""  # another calculation
+    age.source.value = "known"
+    assert not _visible(age._cards["tooth"]) and _visible(age._cards["known"])
+    age.set_De(60, 3)
+    age.run.click()
+    assert "positive dose rate" in age.status.value
+    age.known_rate.value_widget.value, age.known_rate.sigma_widget.value = 1.2, 0.1
+    age.run.click()
+    assert age.result.age == pytest.approx(50) and "50.0 ±" in age.summary.value
+    assert "obtained elsewhere" in age.report()
+
+
+def test_sediment_in_activities():
+    age = app().age
+    before = age._sediment()
+    age.sed_unit.value = "activity"
+    assert age.sed_U.value_widget.value == pytest.approx(24.7) and "Bq/kg" in age.sed_U.unit_widget.value
+    after = age._sediment()
+    assert after.U[0] == pytest.approx(before.U[0]) and after.K[1] == pytest.approx(before.K[1])
+    # a NORM study with 226Ra only: the chain in equilibrium with it
+    age.sed_U.value_widget.value = 0.0
+    age.sed_Ura.value_widget.value = 24.7
+    s = age._sediment()
+    assert s.U[0] == pytest.approx(2.0) and s.U_ra226 is None
+    age.set_sediment(before)  # written in the unit chosen
+    assert age.sed_Th.value_widget.value == pytest.approx(24.34, abs=0.01)
+
+
+def test_us_esr_from_the_form():
+    age = app().age
+    age.set_De(60, 3)
+    age.n_mc.value = 5
+    age.uptake_mode.value = "US"
+    assert _visible(age.th_e) and not _visible(age._up_e)
+    age.run.click()
+    assert "²³⁰Th/²³⁴U" in age.status.value
+    for box, x in ((age.th_e, 0.15), (age.th_d, 0.20)):
+        box.value_widget.value, box.sigma_widget.value = x, 0.01
+    age.run.click()
+    assert age.result.status == "ok" and age.result.p_dentine is not None, age.status.value
+    assert "US-ESR" in age.report() and "p (dentine)" in age.summary.value
+
+
+def test_language_changes_everything_shown(series):
+    _folder, paths = series
+    a = app("es")
+    a.de.load(paths)
+    a.de.group_by_dose()
+    a.de.compute()
+    assert a.de.compute_btn.description == "Calcular intensidades"
+    assert "alícuotas" in a.de.status.value and "Dosis equivalente De" in a.de.fit_text.value
+    De = a.de.drc.De
+    a.de.model.value = "SSE"
+    a.set_language("en")
+    assert a.de.compute_btn.description == "Compute intensities"
+    assert "Equivalent dose De" in a.de.fit_text.value and a.de.drc.De == De  # shown again, not fitted again
+    assert a.de.model.value == "SSE" and a.age.gamma_mode.value == "from the sediment"
+    from eprdating import get_language
+
+    assert get_language() == "en"  # the language of the app is its own
+
+
+def test_report_has_the_spectra_behind_the_age_and_opens_again(series, tmp_path):
+    _folder, paths = series
+    a = app("es")
+    a.de.load(paths)
+    a.de.group_by_dose()
+    a.de.set_file("S_50Gy_19mW.dat", mass_mg=100)
+    a.de.compute_btn.click()  # intensities per mg cannot be mixed with raw ones
+    assert "masa de todas" in a.de.status.value
+    for name in a.de.rows:
+        a.de.set_file(name, mass_mg=100)
+    a.de.compute()
+    assert "Reporte de datación ESR" in a.de.report()
+    a.age.n_mc.value = 20
+    a.age.enamel_U.value_widget.value = 0.7
+    a.age.compute()
+    a.meta.name.value = "Diente 1/2"
+    text = a.age.report()
+    assert "Diente 1/2" in text and "Intensidades" in text and "9.43" in text
+    a.age.export_btn.click()
+    assert 'download="Diente_1_2_report.html"' in a.age.export_html.value
+    a.age.set_De(80, 4)  # typed by hand: the spectra are not behind it
+    a.age.compute()
+    assert "Intensidades" not in a.age.report()
+
+    p = tmp_path / "r.html"
+    p.write_text(text, encoding="utf-8")
+    b = app().age
+    b.open_file(p)
+    assert b.enamel_U.value_widget.value == 0.7
+    b.n_mc.value = 0
+    b.compute()
+    assert b.result.De == pytest.approx(a.de.drc.De, rel=1e-3)
+
+
+def test_opening_a_sample_the_form_cannot_hold(tmp_path):
+    from eprdating import History, Sediment, ToothLayers, ToothSample, save_record
+
+    s = ToothSample(De=(60, 3), enamel_U=0.5, dentine_U=10, sediment=Sediment(U=2, water=History([0.1, 0.3], [20])),
+                    beta=ToothLayers(enamel_um=1000), cosmic=0.2)
+    age = app().age
+    age._guard(lambda: age.open_file(save_record(s, tmp_path / "s.json")), "open")
+    assert "compute it from code" in age.status.value
+
+
+def test_jeol_files_without_extension(tmp_path):
+    from test_jeol import write_jeol
+
+    for i, d in enumerate((0, 100, 200)):
+        write_jeol(tmp_path / f"tooth_{d}Gy", [1.0 + i])
+    (tmp_path / "notes").write_text("not a spectrum")
+    de = app().de
+    de.folder.value = str(tmp_path)
+    de.load_folder.click()
+    assert len(de.spectra) == 3 and "3 spectra" in de.status.value

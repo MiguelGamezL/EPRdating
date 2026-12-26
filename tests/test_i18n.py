@@ -1,6 +1,7 @@
 """Every text shown has a Spanish translation with the same fields."""
 
 import ast
+import importlib.util
 import re
 from pathlib import Path
 
@@ -14,23 +15,31 @@ from eprdating.i18n import tr
 from eprdating.report import METHOD_NAMES
 
 SRC = Path(eprdating.__file__).parent
-#: functions whose first text argument is translated
-TRANSLATORS = {"tr", "T"}
+#: functions that show their first text argument
+SHOWN = {"tr", "T", "html", "field", "value_field", "card", "hint", "button", "checkbox", "More", "v", "_uptake_field",
+         "_pair"}
 
 
 def _texts():
-    """Literal texts given to the translators in the source."""
+    """Literal texts given to those functions in the source."""
     for path in sorted(SRC.rglob("*.py")):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) in TRANSLATORS:
-                for a in node.args:
-                    if isinstance(a, ast.Constant) and isinstance(a.value, str):
-                        yield path.name, a.value
+            if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) in SHOWN:
+                text = next((a.value for a in node.args if isinstance(a, ast.Constant) and isinstance(a.value, str)),
+                            None)
+                if text and not text.startswith("<"):
+                    yield path.name, text
 
 
 def test_all_texts_are_translated():
     missing = sorted({f"{f}: {t}" for f, t in _texts() if t not in ES})
-    missing += [t for t, _ in LABELS.values() if t not in ES] + [t for t in METHOD_NAMES.values() if t not in ES]
+    tables = [t for t, _ in LABELS.values()] + list(METHOD_NAMES.values())
+    if importlib.util.find_spec("ipywidgets"):
+        from eprdating.gui.de import METHOD_LABELS, MODEL_NAMES
+        from eprdating.gui.gamma import REFERENCE_LABELS
+
+        tables += [*METHOD_LABELS.values(), *MODEL_NAMES.values(), *REFERENCE_LABELS.values()]
+    missing += [t for t in tables if t not in ES]
     assert not missing, "\n".join(missing)
 
 
