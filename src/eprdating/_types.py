@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Union
 
@@ -49,3 +50,27 @@ def as_value(x: ValueLike) -> Value:
             raise ValueError("tuple must be (value, sigma)")
         return Value(float(x[0]), float(x[1]))
     return Value(float(x), 0.0)
+
+
+def format_value(value: float, sigma: float = 0.0, digits: int = 4) -> str:
+    """``value ± sigma`` with the error to two significant digits and the value
+    to the same decimal place; ``digits`` significant digits without error."""
+    if not math.isfinite(value):
+        return "—"
+    if not (sigma > 0 and math.isfinite(sigma)):
+        return _plain(f"{value:.{digits}g}")
+    dec = 1 - math.floor(math.log10(sigma))
+    if round(sigma, dec) >= 10 ** (2 - dec):  # 0.0996 -> 0.10
+        dec -= 1
+    if dec < 0:
+        return f"{round(value, dec):.0f} ± {round(sigma, dec):.0f}"
+    if dec > 5:
+        return f"{value:.{digits}g} ± {sigma:.2g}"
+    return f"{value:.{dec}f} ± {sigma:.{dec}f}"
+
+
+def _plain(s: str) -> str:
+    """Without exponent for numbers of ordinary size."""
+    if "e" in s and 1e-4 <= abs(float(s)) < 1e7:
+        return f"{float(s):.0f}" if abs(float(s)) >= 1 else f"{float(s):f}".rstrip("0")
+    return s

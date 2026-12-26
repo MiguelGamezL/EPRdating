@@ -11,6 +11,21 @@
   noise, as `p_noise` already did. Intensities, `p_noise` and De with 1/I²
   or equal weights do not change; De weighted with the measured errors can.
   Sweeps of 50 mT or more with the 10 mT window were not affected.
+- Report of a calculation as one HTML file (`write_report`): result, every
+  input, conventions, figures, error budget, a checklist of the data needed
+  to recompute the age, and the record of the sample. Works for a whole age
+  or for one part: only De, only the sediment, only the dose rate, or a De
+  and a dose rate obtained elsewhere.
+- Records (`save_record`, `load_record`): the inputs of a sample in a JSON
+  file, read back as the same sample; a report can be read back too.
+- Error budget (`tooth.error_budget()`, `plot_error_budget`): age error
+  caused by each input, what halving one would give, and the inputs given
+  without uncertainty.
+- Calculations with part of the data: `ToothSample(De=None)` with
+  `dose_at(T)` and `dose_mc(T)` for the dose rates alone,
+  `age_from_dose_rate(De, dose_rate)`, and `Sediment.from_activity` /
+  `activities()` for contents in Bq/kg.
+- Figures and reports in Spanish or English (`set_language("es")`).
 - Magnetic fields in mT everywhere: the default intensity window is written
   10 mT (the same as the 100 G of before), `IntensityWindow(width, "mT")`,
   `--window-mT` in the example. A width without a unit is still read in G,

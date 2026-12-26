@@ -16,7 +16,7 @@ cosmic) and provides a Monte Carlo age with :meth:`ToothSample.age_mc`.
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -129,6 +129,32 @@ def solve_age(De: float, components: Sequence[DoseRateComponent], t_max: float =
     )
 
 
+def age_from_dose_rate(De: ValueLike, dose_rate: ValueLike | Mapping[str, ValueLike], n: int = 5000,
+                       seed: int | None = None) -> AgeMC:
+    """Age from a De and a dose rate obtained elsewhere, constant in time.
+
+    dose_rate : total dose rate to the enamel (Gy/ka), or its known parts by
+                name, e.g. ``{"beta": (0.12, 0.01), "gamma": (0.55, 0.03),
+                "cosmic": (0.21, 0.02)}``. The rates are taken as they are:
+                already attenuated and corrected for water.
+
+    The dose rate of a tooth with uranium in its tissues changes with time;
+    use :class:`ToothSample` for that.
+    """
+    de = as_value(De)
+    parts = dose_rate if isinstance(dose_rate, Mapping) else {"total": dose_rate}
+    parts = {k: as_value(x) for k, x in parts.items()}
+    total = sum(x.value for x in parts.values())
+    if not total > 0:
+        raise ValueError("the dose rate must be positive")
+    nominal = solve_age(de.value, [DoseRateComponent(k, x.value) for k, x in parts.items()])
+    rng = np.random.default_rng(seed)
+    D = de.sample(rng, n)
+    R = np.sum([np.clip(x.sample(rng, n), 0.0, None) for x in parts.values()], axis=0)
+    ok = (D > 0) & (R > 0)
+    return AgeMC(samples=D[ok] / R[ok], nominal=nominal, n_failed=int((~ok).sum()))
+
+
 # --------------------------------------------------------------------------
 # Tooth enamel
 # --------------------------------------------------------------------------
@@ -167,6 +193,31 @@ class AgeMC:
 
 
 @dataclass
+class DoseMC:
+    """Monte Carlo distribution of the dose accumulated in a given time."""
+
+    samples: np.ndarray
+    nominal: AgeResult
+
+    @property
+    def mean(self) -> float:
+        return float(np.mean(self.samples))
+
+    @property
+    def std(self) -> float:
+        return float(np.std(self.samples, ddof=1))
+
+    def interval(self, level: float = 0.68) -> tuple:
+        a = (1 - level) / 2
+        return tuple(np.quantile(self.samples, [a, 1 - a]))
+
+    def summary(self) -> str:
+        lo, hi = self.interval()
+        return (f"Dose after {self.nominal.age:.4g} ka (nominal) = {self.nominal.De:.4g} Gy\n"
+                f"MC: mean = {self.mean:.4g} ± {self.std:.2g} Gy (68 %: {lo:.4g}–{hi:.4g}; n = {self.samples.size})")
+
+
+@dataclass
 class ToothSample:
     """ESR dating of tooth enamel with the classical component model.
 
@@ -174,7 +225,8 @@ class ToothSample:
 
     Parameters
     ----------
-    De : equivalent dose of the enamel.
+    De : equivalent dose of the enamel. ``None`` when only dose rates are
+        wanted: :meth:`dose_at` and :meth:`dose_mc` work without it.
     enamel_U, dentine_U : present-day U in each tissue.
     sediment : U, Th, K and water content of the surrounding sediment. The
         water may be a :class:`~eprdating.history.History` (wetter or drier
@@ -240,7 +292,7 @@ class ToothSample:
         to ~40 % because the hard 234mPa betas dominate before 226Ra grows in.
     """
 
-    De: ValueLike
+    De: ValueLike | None
     enamel_U: ValueLike
     dentine_U: ValueLike
     sediment: Sediment
@@ -287,7 +339,8 @@ class ToothSample:
         return {k: x for k, x in self._environment().items() if isinstance(x, History)}
 
     def _nominal(self) -> dict[str, float]:
-        v = {k: as_value(getattr(self, k)).value for k in self._SCALARS}
+        v = {k: as_value(getattr(self, k)).value for k in self._SCALARS if k != "De"}
+        v["De"] = np.nan if self.De is None else as_value(self.De).value
         for key, x in self._environment().items():
             if isinstance(x, History):
                 v.update({f"{key}#{i}": val for i, val in enumerate(x.nominal())})
@@ -307,7 +360,8 @@ class ToothSample:
         return v
 
     def _sample(self, rng: np.random.Generator, n: int) -> dict[str, np.ndarray]:
-        s = {k: as_value(getattr(self, k)).sample(rng, n) for k in self._SCALARS}
+        s = {k: as_value(np.nan if k == "De" and self.De is None else getattr(self, k)).sample(rng, n)
+             for k in self._SCALARS}
         for key, x in self._environment().items():
             if isinstance(x, History):
                 s.update({f"{key}#{i}": arr for i, arr in enumerate(x.sample(rng, n))})
@@ -329,6 +383,27 @@ class ToothSample:
             np.clip(arr, 0.0, None, out=arr)
         for k in ("radon_loss_enamel", "radon_loss_dentine", "radon_loss_cementum"):
             np.clip(s[k], 0.0, 1.0, out=s[k])
+        return s
+
+    def _sigmas(self) -> dict[str, float]:
+        """1-sigma uncertainty of every sampled input, by the keys of
+        :meth:`_nominal` (a history has one entry per segment)."""
+        s = {k: as_value(getattr(self, k)).sigma for k in self._SCALARS if k != "De"}
+        s["De"] = 0.0 if self.De is None else as_value(self.De).sigma
+        for key, x in self._environment().items():
+            if isinstance(x, History):
+                s.update({f"{key}#{i}": q.sigma for i, q in enumerate(x.values)})
+            elif x is not None:
+                s[key] = as_value(x).sigma
+        for k in ("U", "Th", "K"):
+            s["sed_" + k] = as_value(getattr(self.sediment, k)).sigma
+        if self.sediment.U_ra226 is not None:
+            s["sed_U_ra226"] = as_value(self.sediment.U_ra226).sigma
+        if isinstance(self.beta, BetaGeometry):
+            s.update({"beta_" + k: q.sigma for k, q in self.beta.values().items()})
+        else:
+            s.update({"geo_" + k: as_value(getattr(self.beta, k)).sigma if self.sample_geometry else 0.0
+                      for k in self.beta.GEOMETRY})
         return s
 
     def _useries(self, tissue: str, v: dict[str, float]) -> USeries | None:
@@ -565,8 +640,54 @@ class ToothSample:
             + sum(v["sed_" + nuc] * cf.get(nuc, "beta").value * og["sediment"][nuc] for nuc in ("Th", "K"))
         ) / (1.0 + water)
 
+    # ---- dose rates without a De -----------------------------------------
+    def dose_at(self, T: float) -> AgeResult:
+        """Dose accumulated in ``T`` ka and the part of each component,
+        without using De: the dose rates of a tooth on their own, or the dose
+        to expect for a known age (e.g. to plan the added doses).
+
+        The result's ``De`` is the accumulated dose; ``mean_dose_rate`` and
+        ``accumulated`` give the dose rate and its parts.
+        """
+        if not T > 0:
+            raise ValueError("give a positive time (ka)")
+        return self._dose_result(float(T), self._nominal())
+
+    def _dose_result(self, T: float, v: dict[str, float]) -> AgeResult:
+        comps = self.components(v)
+        acc = {c.name: c.accumulated(T) for c in comps}
+        return AgeResult(age=T, De=float(sum(acc.values())), components={c.name: c.rate for c in comps},
+                         accumulated=acc)
+
+    def dose_mc(self, T: ValueLike, n: int = 2000, seed: int | None = None) -> DoseMC:
+        """Monte Carlo of :meth:`dose_at`: every input and ``T`` are sampled."""
+        t = as_value(T)
+        nominal = self.dose_at(t.value)
+        rng = np.random.default_rng(seed)
+        s = self._sample(rng, n)
+        times = np.clip(t.sample(rng, n), 1e-6, None)
+        doses = np.full(n, np.nan)
+        for i in range(n):
+            try:
+                doses[i] = self._dose_result(float(times[i]), {k: float(arr[i]) for k, arr in s.items()}).De
+            except (RuntimeError, ValueError):
+                pass
+        return DoseMC(samples=doses[np.isfinite(doses)], nominal=nominal)
+
+    def error_budget(self):
+        """Share of every input in the uncertainty of the age
+        (:func:`eprdating.budget.error_budget`)."""
+        from .budget import error_budget
+
+        return error_budget(self)
+
+    def _need_De(self) -> None:
+        if self.De is None:
+            raise ValueError("give De to compute an age; dose_at(T) gives the dose and the dose rates without it")
+
     def age(self) -> AgeResult:
         """Nominal age with the central value of every input."""
+        self._need_De()
         if not self.ingrowth and (as_value(self.enamel_U).value > 0 or as_value(self.dentine_U).value > 0):
             warnings.warn(
                 "Secular equilibrium assumed for U in the dental tissues (ingrowth=False). "

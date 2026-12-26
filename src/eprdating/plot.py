@@ -2,7 +2,8 @@
 
 Needs matplotlib (``pip install "eprdating[plot]"``). Every function draws
 on the axes passed as ``ax`` (or a new figure) and returns the axes, so the
-figures can be combined and restyled with ordinary matplotlib calls.
+figures can be combined and restyled with ordinary matplotlib calls. The
+texts follow :func:`eprdating.set_language`.
 
 ==============================  ==========================================
 :func:`plot_spectra`            a series of cw-EPR spectra, stacked
@@ -10,6 +11,7 @@ figures can be combined and restyled with ordinary matplotlib calls.
 :func:`plot_dose_response`      intensity vs added dose, fit and De
 :func:`plot_dose_rate`          contribution of each dose-rate component
 :func:`plot_age_distribution`   Monte Carlo age distribution
+:func:`plot_error_budget`       share of each input in the age error
 :func:`plot_gamma_spectrum`     HPGe spectrum with the analysed lines
 :func:`plot_gamma_lines`        content from each gamma line, per group
 ==============================  ==========================================
@@ -23,6 +25,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+
+from .i18n import tr
 
 # palette (validated for colour-vision deficiencies; see docs/plotting.md)
 SURFACE = "#fcfcfb"
@@ -121,7 +125,7 @@ def plot_spectra(spectra: Sequence, labels: Sequence[str] | None = None, *, wind
                         fontsize=9, color=INK_2, annotation_clip=False)
     ax.set_yticks([])
     ax.spines["left"].set_visible(False)
-    ax.set_xlabel("Magnetic field (mT)")
+    ax.set_xlabel(tr("Magnetic field (mT)"))
     ax.set_xlim(data[0][0][0], data[0][0][-1])
     if title:
         ax.set_title(title, loc="left", fontsize=11)
@@ -137,14 +141,14 @@ def plot_spectrum(spectrum, *, window: tuple[float, float] | None = None, show_s
     m = np.ones_like(B, bool) if window is None else (B >= window[0]) & (B <= window[1])
     if show_scans and scans is not None and scans.shape[0] > 1:
         for k, sc in enumerate(scans):
-            ax.plot(B[m], sc[m], color=RAW, lw=0.7, label="scans" if k == 0 else None)
-    ax.plot(B[m], y[m], color=CATEGORICAL[0], lw=1.5, label="average" if show_scans else None)
+            ax.plot(B[m], sc[m], color=RAW, lw=0.7, label=tr("scans") if k == 0 else None)
+    ax.plot(B[m], y[m], color=CATEGORICAL[0], lw=1.5, label=tr("average") if show_scans else None)
     if fit is not None:
         fb, fy = (np.asarray(a, float) for a in fit) if isinstance(fit, tuple) else (B[m], np.asarray(fit.fitted))
-        ax.plot(fb, fy, color=CATEGORICAL[1], lw=1.6, label="fit")
+        ax.plot(fb, fy, color=CATEGORICAL[1], lw=1.6, label=tr("fit"))
     _grid(ax, "both")
-    ax.set_xlabel("Magnetic field (mT)")
-    ax.set_ylabel("dχ″/dB (a.u.)")
+    ax.set_xlabel(tr("Magnetic field (mT)"))
+    ax.set_ylabel(tr("dχ″/dB (a.u.)"))
     handles, _ = ax.get_legend_handles_labels()
     if len(handles) > 1:
         ax.legend(frameon=False, fontsize=9, labelcolor=INK_2)
@@ -155,13 +159,14 @@ def plot_spectrum(spectrum, *, window: tuple[float, float] | None = None, show_s
 
 
 def plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax=None, dose_unit: str = "Gy",
-                       intensity_label: str = "EPR intensity (a.u.)", show_De: bool = True,
+                       intensity_label: str | None = None, show_De: bool = True,
                        title: str | None = None):
     """Additive-dose points, fitted curve extrapolated to zero and De.
 
     drc      : :class:`~eprdating.DoseResponseResult`.
     excluded : points left out of the fit, as ``(dose, intensity[, sigma])``;
                drawn hollow.
+    intensity_label : label of the vertical axis (default "EPR intensity (a.u.)").
     """
     ax = _axes(ax)
     D, I = drc.dose, drc.intensity
@@ -171,14 +176,14 @@ def plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax=None,
     x = np.linspace(lo - 0.08 * span, D.max() + 0.05 * span, 300)
     ax.axhline(0, color=INK_3, lw=0.8)
     ax.axvline(0, color=GRID, lw=0.8)
-    ax.plot(x, drc.predict(x), color=CATEGORICAL[0], lw=1.6, label=f"{drc.model} fit")
+    ax.plot(x, drc.predict(x), color=CATEGORICAL[0], lw=1.6, label=tr("{model} fit", model=drc.model))
     ax.errorbar(D, I, yerr=s, fmt="o", ms=5.5, color=INK, mfc=INK, mec=SURFACE, mew=1.2, ecolor=INK_2,
-                elinewidth=0.9, capsize=0, label="fitted points", zorder=3)
+                elinewidth=0.9, capsize=0, label=tr("fitted points"), zorder=3)
     if excluded:
         ex = np.array([tuple(e) + (np.nan,) * (3 - len(e)) for e in excluded], float)
         ax.errorbar(ex[:, 0], ex[:, 1], yerr=None if np.all(np.isnan(ex[:, 2])) else ex[:, 2], fmt="o", ms=5.5,
                     mfc=SURFACE, mec=INK_2, mew=1.1, ecolor=INK_3, elinewidth=0.9, capsize=0,
-                    label="excluded", zorder=3)
+                    label=tr("excluded"), zorder=3)
     if show_De:
         ax.errorbar([-drc.De], [0.0], xerr=[[drc.De_sigma], [drc.De_sigma]], fmt="D", ms=6,
                     color=CATEGORICAL[1], mec=SURFACE, mew=1.2, ecolor=CATEGORICAL[1], elinewidth=1.4, capsize=0,
@@ -187,8 +192,8 @@ def plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax=None,
                     textcoords="offset points", ha="right", va="bottom", fontsize=9, color=INK,
                     bbox={"boxstyle": "square,pad=0.15", "fc": SURFACE, "ec": "none"})
     _grid(ax, "y")
-    ax.set_xlabel(f"Added dose ({dose_unit})")
-    ax.set_ylabel(intensity_label)
+    ax.set_xlabel(tr("Added dose ({unit})", unit=dose_unit))
+    ax.set_ylabel(intensity_label or tr("EPR intensity (a.u.)"))
     ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, loc="upper left")
     if title:
         ax.set_title(title, loc="left", fontsize=11)
@@ -214,12 +219,40 @@ def plot_dose_rate(result, *, ax=None, unit: str = "Gy/ka", title: str | None = 
     for yi, v in zip(y, vals):
         ax.annotate(f"{v:.3g}  ({100 * v / total:.0f} %)", (v, yi), xytext=(4, 0), textcoords="offset points",
                     va="center", fontsize=9, color=INK_2)
-    ax.set_yticks(y, names)
+    ax.set_yticks(y, [tr(k) for k in names])
     ax.tick_params(axis="y", length=0)
     _grid(ax, "x")
-    ax.set_xlabel(f"Dose rate ({unit})")
+    ax.set_xlabel(tr("Dose rate ({unit})", unit=unit))
     ax.set_xlim(0, max(vals) * 1.35)
-    ax.set_title(title if title is not None else f"Total {total:.3g} {unit}", loc="left", fontsize=11)
+    ax.set_title(title if title is not None else tr("Total {total} {unit}", total=f"{total:.3g}", unit=unit), loc="left", fontsize=11)
+    return ax
+
+
+def plot_error_budget(budget, *, ax=None, n: int = 8, unit: str = "ka", title: str | None = None):
+    """Age error caused by each input, the largest first.
+
+    budget : :class:`~eprdating.budget.ErrorBudget` (``sample.error_budget()``).
+    n      : number of inputs shown; the rest are added in quadrature.
+    """
+    ax = _axes(ax, (6.0, 3.4))
+    rows = [(r.label, abs(r.effect), r.share) for r in budget.rows if r.effect]
+    if len(rows) > n:
+        rest = rows[n - 1:]
+        rows = [*rows[:n - 1], (tr("{n} others", n=len(rest)), float(np.sqrt(sum(e**2 for _, e, _ in rest))),
+                                sum(s for *_, s in rest))]
+    if not rows:
+        raise ValueError("no input has an uncertainty")
+    y = np.arange(len(rows))[::-1]
+    ax.barh(y, [e for _, e, _ in rows], height=0.55, color=CATEGORICAL[0])
+    for yi, (_, e, s) in zip(y, rows, strict=True):
+        ax.annotate(f"±{e:.2g}  ({100 * s:.0f} %)", (e, yi), xytext=(4, 0), textcoords="offset points",
+                    va="center", fontsize=9, color=INK_2)
+    ax.set_yticks(y, [name for name, *_ in rows])
+    ax.tick_params(axis="y", length=0)
+    _grid(ax, "x")
+    ax.set_xlim(0, max(e for _, e, _ in rows) * 1.4)
+    ax.set_xlabel(tr("Age error from each input ({unit})", unit=unit))
+    ax.set_title(title if title is not None else tr("All together ±{sigma} {unit}", sigma=f"{budget.sigma:.2g}", unit=unit), loc="left", fontsize=11)
     return ax
 
 
@@ -236,16 +269,16 @@ def plot_age_distribution(mc, *, ax=None, bins: int = 50, unit: str = "ka", refe
     ages = ages[np.isfinite(ages)]
     lo, hi = np.quantile(ages, [0.16, 0.84])
     if reference is not None:
-        ax.axvspan(*reference, color=CATEGORICAL[2], alpha=0.12, lw=0, label="reference range")
+        ax.axvspan(*reference, color=CATEGORICAL[2], alpha=0.12, lw=0, label=tr("reference range"))
     ax.hist(ages, bins=bins, color=CATEGORICAL[0], alpha=0.85, rwidth=0.9, label="Monte Carlo")
-    ax.axvspan(lo, hi, color=CATEGORICAL[0], alpha=0.10, lw=0, label="68 % interval")
+    ax.axvspan(lo, hi, color=CATEGORICAL[0], alpha=0.10, lw=0, label=tr("68 % interval"))
     med = float(np.median(ages))
     ax.axvline(med, color=INK, lw=1.0)
-    ax.text(0.02, 0.97, f"median {med:.3g} (+{hi - med:.2g} / −{med - lo:.2g}) {unit}", transform=ax.transAxes,
+    ax.text(0.02, 0.97, f"{tr('median')} {med:.3g} (+{hi - med:.2g} / −{med - lo:.2g}) {unit}", transform=ax.transAxes,
             ha="left", va="top", fontsize=9, color=INK)
     _grid(ax, "y")
-    ax.set_xlabel(f"Age ({unit})")
-    ax.set_ylabel("Draws")
+    ax.set_xlabel(tr("Age ({unit})", unit=unit))
+    ax.set_ylabel(tr("Draws"))
     ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, loc="upper right")
     if title:
         ax.set_title(title, loc="left", fontsize=11)
@@ -287,8 +320,8 @@ def plot_gamma_spectrum(spec, *, ax=None, lines=None, energy_range: tuple[float,
             ax.annotate(f"{ln.energy:.0f}", (ln.energy, 1.0), xycoords=("data", "axes fraction"),
                         xytext=(2, -2 - 22 * row), textcoords="offset points", rotation=90, va="top",
                         fontsize=7, color=INK_3)
-    ax.set_xlabel("Energy (keV)")
-    ax.set_ylabel("Counts per channel")
+    ax.set_xlabel(tr("Energy (keV)"))
+    ax.set_ylabel(tr("Counts per channel"))
     ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, ncol=4, loc="lower left")
     ax.set_title(title if title is not None else spec.name, loc="left", fontsize=11)
     return ax
@@ -322,7 +355,7 @@ def plot_gamma_lines(result, *, ax=None, title: str | None = None):
                    color=INK, mec=SURFACE, mew=1.0, ecolor=INK_2, elinewidth=0.9, capsize=0, zorder=3)
         a.set_xticks(x, [f"{lr.line.energy:.0f}" for lr in gr.lines], rotation=0, fontsize=8)
         a.set_xlim(-0.6, len(x) - 0.4)
-        a.set_xlabel("Line (keV)", fontsize=9)
+        a.set_xlabel(tr("Line (keV)"), fontsize=9)
         a.set_ylabel(f"{gr.element} ({unit[gr.element]})", fontsize=9)
         a.set_title(f"{_GROUP_NAME[g]}: {gr.content.value:.3g} ± {gr.content.sigma:.2g}", loc="left", fontsize=10)
         _grid(a, "y")
@@ -336,6 +369,7 @@ __all__ = [
     "plot_age_distribution",
     "plot_dose_rate",
     "plot_dose_response",
+    "plot_error_budget",
     "plot_gamma_lines",
     "plot_gamma_spectrum",
     "plot_spectra",

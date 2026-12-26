@@ -26,6 +26,10 @@ from .history import History
 #: (Zimmerman 1971; Aitken 1985): D_wet = D_dry / (1 + c * W).
 WATER_COEFF = {"alpha": 1.49, "beta": 1.25, "gamma": 1.14}
 
+#: Specific activities, Bq/kg per unit content (natural isotopic composition):
+#: 238U per µg/g of U, 232Th per µg/g of Th, 40K per % of K.
+BQ_PER_KG = {"U": 12.35, "Th": 4.057, "K": 316.5}
+
 #: Typical alpha efficiency for tooth enamel (Grün & Katzenberger-Apel 1994).
 K_ENAMEL = Value(0.13, 0.02)
 
@@ -239,6 +243,40 @@ class Sediment:
     K: ValueLike = 0.0
     water: ValueLike | History = 0.0
     U_ra226: ValueLike | None = None
+
+    @classmethod
+    def from_activity(cls, *, U238: ValueLike | None = None, Ra226: ValueLike | None = None, Th232: ValueLike = 0.0,
+                      K40: ValueLike = 0.0, water: ValueLike | History = 0.0) -> Sediment:
+        """Sediment from specific activities in Bq/kg of dry mass, the usual
+        result of a NORM study::
+
+            Sediment.from_activity(Ra226=(25, 2), Th232=(38, 3), K40=(410, 20), water=0.12)
+
+        With only 226Ra (measured through 214Pb and 214Bi) or only 238U the U
+        chain is taken in equilibrium; with both, 226Ra and its daughters
+        follow ``Ra226`` and the rest of the chain ``U238``.
+        """
+        def content(x: ValueLike, element: str) -> Value:
+            v = as_value(x)
+            return Value(v.value / BQ_PER_KG[element], v.sigma / BQ_PER_KG[element])
+
+        if U238 is None and Ra226 is None:
+            u, ra = Value(0.0), None
+        elif U238 is None:
+            u, ra = content(Ra226, "U"), None
+        else:
+            u, ra = content(U238, "U"), None if Ra226 is None else content(Ra226, "U")
+        return cls(U=u, Th=content(Th232, "Th"), K=content(K40, "K"), water=water, U_ra226=ra)
+
+    def activities(self) -> dict[str, Value]:
+        """Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K."""
+        ra = self.U if self.U_ra226 is None else self.U_ra226
+        out = {}
+        for name, x, element in (("U238", self.U, "U"), ("Ra226", ra, "U"), ("Th232", self.Th, "Th"),
+                                 ("K40", self.K, "K")):
+            v = as_value(x)
+            out[name] = Value(v.value * BQ_PER_KG[element], v.sigma * BQ_PER_KG[element])
+        return out
 
     def dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values=None) -> float:
         """Wet dose rate for one radiation type, with the present-day water.

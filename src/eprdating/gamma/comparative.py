@@ -43,7 +43,7 @@ from pathlib import Path
 import numpy as np
 
 from .._types import Value, ValueLike, as_value
-from ..dose_rate import Sediment
+from ..dose_rate import BQ_PER_KG, Sediment
 from .spectrum import NATURAL_LINES, Calibration, GammaSpectrum
 
 
@@ -315,8 +315,6 @@ def water_content(wet_mass_g: ValueLike, dry_mass_g: ValueLike) -> Value:
     return Value(r, float(s))
 
 
-#: specific activities, Bq/kg per unit content (natural isotopic composition)
-BQ_PER_KG = {"U": 12.35, "Th": 4.057, "K": 316.5}  # per µg/g U, µg/g Th, % K
 
 
 __all__ = [

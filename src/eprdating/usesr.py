@@ -344,6 +344,22 @@ class USESRSample:
         pc = ups["cementum"].p if self._has("cementum", v) else None
         return USESRResult(T, pe, pd, rins["enamel"], rins["dentine"], t_min, "ok", detail, pc)
 
+    def _sigmas(self) -> dict[str, float]:
+        s = self.tooth._sigmas()
+        for t in self._tissues:
+            d = getattr(self, t)
+            if d is not None:
+                s[f"us_{t}_th"] = as_value(d.th230_u234).sigma
+                s[f"us_{t}_r"] = as_value(d.u234_u238).sigma
+        return s
+
+    def error_budget(self, model: str = "US"):
+        """Share of every input in the uncertainty of the age
+        (:func:`eprdating.budget.error_budget`)."""
+        from .budget import error_budget
+
+        return error_budget(self, model=model)
+
     def age(self, model: str = "US") -> USESRResult:
         """Nominal age. ``model="US"``: US-ESR (uptake parameter p of each
         tissue solved with the age, Grün et al. 1988). ``model="CSUS"``:
