@@ -59,6 +59,31 @@ class DeconvolutionResult:
         return self.amplitudes[name]
 
 
+def noise_surrogates(stretches: Sequence[np.ndarray], size: int, n: int, rng: np.random.Generator) -> np.ndarray:
+    """``n`` noise realisations of ``size`` points with the spectrum of the
+    signal-free ``stretches`` (each at least that long).
+
+    Phase-randomised surrogates: they keep the correlation of the noise and
+    its slow wander, and are independent of each other. Blocks cut from the
+    stretch are not: from one barely longer than ``size`` they are all almost
+    the same block, and their scatter says nothing about the noise.
+    """
+    sides = [np.asarray(v, float) - np.mean(v) for v in stretches]
+    amps = [np.abs(np.fft.rfft(v)) for v in sides]
+    out = np.empty((n, size))
+    for k in range(n):
+        j = int(rng.integers(len(sides)))
+        full = sides[j].size
+        phase = np.exp(2j * np.pi * rng.random(amps[j].size))
+        phase[0] = 1.0
+        if full % 2 == 0:
+            phase[-1] = 1.0
+        sur = np.fft.irfft(amps[j] * phase, n=full)
+        i = int(rng.integers(0, full - size + 1))
+        out[k] = sur[i:i + size]
+    return out
+
+
 def _noise_autocov(resid: np.ndarray, max_lag: int | None = None) -> np.ndarray:
     """Autocovariance of the residual noise, kept up to its first zero
     crossing (filtered cw-EPR noise is correlated over a few points by the
@@ -160,7 +185,7 @@ class ComponentBasis:
         """Amplitudes fitted to signal-free noise alone, ``(n_noise, n_components)``.
 
         ``noise`` is either a signal-free stretch, from which ``n_noise``
-        blocks are drawn (as in :meth:`fit`), or a 2-D array of noise
+        realisations are made (as in :meth:`fit`), or a 2-D array of noise
         realisations on this grid (one per row), each fitted with the same
         shift search. Their distribution is what the fit returns when there is no
         signal: with a shift search it is not centred on zero for one sign,
@@ -178,9 +203,7 @@ class ComponentBasis:
         else:
             if noise.size < self.B.size:
                 raise ValueError("noise stretch must be at least as long as the spectrum")
-            rng = np.random.default_rng(seed)
-            starts = rng.integers(0, noise.size - self.B.size + 1, n_noise)
-            blocks = np.array([noise[i:i + self.B.size] for i in starts])
+            blocks = noise_surrogates([noise], self.B.size, n_noise, np.random.default_rng(seed))
         blocks = blocks - blocks.mean(axis=1, keepdims=True)
         return self._best_many(blocks, shifts, nonnegative)[:, :nc]
 
@@ -199,8 +222,8 @@ class ComponentBasis:
             corrected, same field step), at least as long as the fit window,
             or a 2-D array of noise realisations on the basis grid.
             The errors are then obtained by noise injection: ``n_noise``
-            blocks of it are added to the fitted model and the fit, shift
-            search included, is repeated. This captures the correlation of
+            realisations of it (:func:`noise_surrogates`) are added to the
+            fitted model and the fit, shift search included, is repeated. This captures the correlation of
             the noise and the extra scatter of the shift search on weak
             signals.
 
@@ -231,9 +254,7 @@ class ComponentBasis:
             else:
                 if noise.size < y.size:
                     raise ValueError("noise stretch must be at least as long as the spectrum")
-                rng = np.random.default_rng(seed)
-                starts = rng.integers(0, noise.size - y.size + 1, n_noise)
-                blocks = np.array([noise[i:i + y.size] for i in starts])
+                blocks = noise_surrogates([noise], y.size, n_noise, np.random.default_rng(seed))
             blocks = blocks - blocks.mean(axis=1, keepdims=True)
             draws = self._best_many(fitted + blocks, shifts, nonnegative)[:, :nc]
             err = draws.std(axis=0, ddof=1)

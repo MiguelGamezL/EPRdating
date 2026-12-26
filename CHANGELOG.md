@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Fix:** errors of the intensities when the signal-free sweep on each side
+  is barely longer than the intensity window (e.g. a 30 mT sweep with the
+  10 mT window, or a 12 mT sweep with a 4 mT one). The noise was injected as
+  blocks cut from that stretch, which were then almost the same block, and
+  the template and double-integral errors came out up to 10-100 times too
+  small. They now use independent realisations with the spectrum of the
+  noise, as `p_noise` already did. Intensities, `p_noise` and De with 1/I²
+  or equal weights do not change; De weighted with the measured errors can.
+  Sweeps of 50 mT or more with the 10 mT window were not affected.
 - Magnetic fields in mT everywhere: the default intensity window is written
   10 mT (the same as the 100 G of before), `IntensityWindow(width, "mT")`,
   `--window-mT` in the example. A width without a unit is still read in G,

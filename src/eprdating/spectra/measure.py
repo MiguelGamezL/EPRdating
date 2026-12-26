@@ -14,19 +14,19 @@ of four methods, always inside an :class:`~eprdating.spectra.intensity.Intensity
   each end.
 
 The part of the sweep outside the window is taken as signal-free: after a
-polynomial baseline it gives the noise, which is injected into the measured
-(or fitted) spectrum to obtain the error of every method.
+polynomial baseline it gives the noise. Independent realisations with the
+same spectrum (phase-randomised surrogates, see
+:func:`~eprdating.spectra.deconvolution.noise_surrogates`) are injected into
+the measured (or fitted) spectrum to obtain the error of every method.
 
 Detection. A template fit that searches the field position finds, in pure
 noise, the place where the noise looks most like the signal, and returns a
 positive amplitude. For weak signals this inflates the intensity. The
 template method therefore also fits the template, with the same shift
-search, to signal-free noise blocks of the same spectrum, and reports the
+search, to those noise realisations alone, and reports the
 false-alarm probability ``p_noise``: how often noise alone gives at least
-the measured amplitude. The noise realisations are phase-randomised
-surrogates of the signal-free sweep: they keep its spectrum, i.e. the
-correlation from the time constant and the slow baseline wander, and give
-independent draws even when the signal-free stretch is short. An aliquot
+the measured amplitude. The realisations keep the correlation from the time
+constant and the slow baseline wander. An aliquot
 whose ``p_noise`` is not small (e.g.
 ``Intensity.detected(0.01)`` is False) has no detectable signal, and its
 intensity mostly measures the noise. For this the
@@ -46,7 +46,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .deconvolution import ComponentBasis, DeconvolutionResult
+from .deconvolution import ComponentBasis, DeconvolutionResult, noise_surrogates
 from .intensity import (
     DEFAULT_WINDOW,
     DI_END_FRACTION,
@@ -77,7 +77,7 @@ class Intensity:
                    measurements, their number, the reduced chi-square of
                    their scatter, and the individual intensities.
     p_noise      : (``method="template"``) false-alarm probability: the
-                   fraction of signal-free noise blocks of the same spectrum
+                   fraction of noise realisations of the same spectrum
                    that give at least this amplitude with the same fit and
                    shift search. Small values mean the signal is detected;
                    see :attr:`detected`.
@@ -107,16 +107,6 @@ class Intensity:
                 f"{self.window_mT[0]:.2f}-{self.window_mT[1]:.2f} mT{extra})")
 
 
-def _noise_stretch(B: np.ndarray, y: np.ndarray, m: np.ndarray, order: int = 3) -> np.ndarray | None:
-    """Longer signal-free side of the sweep, baseline-corrected, or None if
-    it is shorter than the window."""
-    lo, hi = B[m].min(), B[m].max()
-    yb = subtract_baseline(B, y, exclude=(lo, hi), order=order)
-    left, right = yb[B < lo], yb[B > hi]
-    side = left if left.size >= right.size else right
-    return side if side.size >= m.sum() else None
-
-
 def _surrogates(B: np.ndarray, y: np.ndarray, m: np.ndarray, n: int, rng: np.random.Generator,
                 order: int = 3) -> np.ndarray | None:
     """``n`` noise realisations of the window's length with the spectrum of
@@ -126,22 +116,8 @@ def _surrogates(B: np.ndarray, y: np.ndarray, m: np.ndarray, n: int, rng: np.ran
     lo, hi = B[m].min(), B[m].max()
     yb = subtract_baseline(B, y, exclude=(lo, hi), order=order)
     N = int(m.sum())
-    sides = [v - v.mean() for v in (yb[B < lo], yb[B > hi]) if v.size >= N]
-    if not sides:
-        return None
-    amps = [np.abs(np.fft.rfft(v)) for v in sides]
-    out = np.empty((n, N))
-    for k in range(n):
-        j = int(rng.integers(len(sides)))
-        a = amps[j]
-        phase = np.exp(2j * np.pi * rng.random(a.size))
-        phase[0] = 1.0
-        if sides[j].size % 2 == 0:
-            phase[-1] = 1.0
-        sur = np.fft.irfft(a * phase, n=sides[j].size)
-        i = int(rng.integers(0, sur.size - N + 1))
-        out[k] = sur[i:i + N]
-    return out
+    sides = [v for v in (yb[B < lo], yb[B > hi]) if v.size >= N]
+    return noise_surrogates(sides, N, n, rng) if sides else None
 
 
 def _template_on(template, B: np.ndarray):
@@ -156,18 +132,12 @@ def _template_on(template, B: np.ndarray):
     return t
 
 
-def _window_noise_error(measure, yw: np.ndarray, noise: np.ndarray | None, n: int,
-                        rng: np.random.Generator) -> float:
-    """Scatter of ``measure`` when a block of the signal-free ``noise`` is
-    added to the window values ``yw`` (nan without noise)."""
+def _window_noise_error(measure, yw: np.ndarray, noise: np.ndarray | None) -> float:
+    """Scatter of ``measure`` when each ``noise`` realisation is added to the
+    window values ``yw`` (nan without noise)."""
     if noise is None:
         return float("nan")
-    draws = []
-    for _ in range(n):
-        i = rng.integers(0, noise.size - yw.size + 1)
-        blk = noise[i:i + yw.size]
-        draws.append(measure(yw + blk - blk.mean()))
-    return float(np.std(draws, ddof=1))
+    return float(np.std([measure(yw + blk - blk.mean()) for blk in noise], ddof=1))
 
 
 def _double_integral(B: np.ndarray, y: np.ndarray, m: np.ndarray, n_noise: int, rng: np.random.Generator,
@@ -186,7 +156,7 @@ def _double_integral(B: np.ndarray, y: np.ndarray, m: np.ndarray, n_noise: int, 
     if outside_baseline(B, y, m) is None:
         n_ends = max(3, min(20, Bw.size // 10))
         measure = lambda v: _integrate_twice(Bw, v, n_ends)
-        return measure(y[m]), _window_noise_error(measure, y[m], noise, n_noise, rng)
+        return measure(y[m]), _window_noise_error(measure, y[m], noise)
     n_ends = max(3, round(DI_END_FRACTION * Bw.size))
     lo, hi = Bw.min(), Bw.max()
     reach = OUTSIDE_REACH * (hi - lo)
@@ -207,17 +177,8 @@ def _double_integral(B: np.ndarray, y: np.ndarray, m: np.ndarray, n_noise: int, 
             z[mr] = v
             return measure(z)
 
-        return value, _window_noise_error(in_window, y[m], noise, n_noise, rng)
-    amp = np.abs(np.fft.rfft(pool))
-    draws = []
-    for _ in range(n_noise):
-        phase = np.exp(2j * np.pi * rng.random(amp.size))
-        phase[0] = 1.0
-        if pool.size % 2 == 0:
-            phase[-1] = 1.0
-        sur = np.fft.irfft(amp * phase, n=pool.size)
-        i = int(rng.integers(0, pool.size - N + 1))
-        draws.append(measure(yr + sur[i:i + N]))
+        return value, _window_noise_error(in_window, y[m], noise)
+    draws = [measure(yr + blk) for blk in noise_surrogates([pool], N, n_noise, rng)]
     return value, float(np.std(draws, ddof=1))
 
 
@@ -263,21 +224,20 @@ def intensity(
         y = normalise(y, mass_mg=mass_mg)
     m = window.mask(B, spectrum.freq_GHz)
     bounds = (float(B[m].min()), float(B[m].max()))
-    noise = _noise_stretch(B, y, m)
+    Bw, yw = B[m], y[m]
+    rng = np.random.default_rng(seed)
+    noise = _surrogates(B, y, m, max(n_null, n_noise) if method == "template" else n_noise, rng)
     if noise is None:
         warnings.warn("the signal-free part of the sweep is shorter than the intensity window; "
                       "noise-injection errors are not available", stacklevel=2)
-    Bw, yw = B[m], y[m]
-    rng = np.random.default_rng(seed)
     if method == "template":
         if template is None:
             raise ValueError("method='template' needs a template")
         basis = ComponentBasis(Bw, {"signal": _template_on(template, Bw)}, baseline_order=baseline_order)
-        r = basis.fit(yw, nonnegative=False, max_shift=max_shift, noise=noise, n_noise=n_noise, seed=seed)
+        r = basis.fit(yw, nonnegative=False, max_shift=max_shift, noise=None if noise is None else noise[:n_noise])
         p_noise = None
-        sur = _surrogates(B, y, m, n_null, rng)
-        if sur is not None:
-            null = basis.null_amplitudes(sur, max_shift=max_shift)[:, 0]
+        if noise is not None:
+            null = basis.null_amplitudes(noise[:n_null], max_shift=max_shift)[:, 0]
             p_noise = float((np.sum(null >= r.amplitudes["signal"]) + 1) / (null.size + 1))
         return Intensity(r.amplitudes["signal"], r.errors["signal"], method, bounds, r.shift, r, p_noise=p_noise)
 
@@ -294,7 +254,7 @@ def intensity(
         return t1_b2_amplitude(Bw, v, spectrum.freq_GHz)
 
     value = measure(yw)
-    sigma = _window_noise_error(measure, yw, noise, n_noise, rng)
+    sigma = _window_noise_error(measure, yw, noise)
     return Intensity(float(value), sigma, method, bounds)
 
 

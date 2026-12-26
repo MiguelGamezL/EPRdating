@@ -130,9 +130,9 @@ intensity(s, "peak_to_peak"), intensity(s, "t1_b2"), intensity(s, "double_integr
 * The template fit has a linear baseline (`baseline_order`) and searches a
   common field shift within `max_shift` (0.6 mT): tuning or frequency drift
   between measurements.
-* Errors come from noise injection: blocks of the signal-free noise of the
-  same spectrum are added to the fitted (or measured) spectrum and the
-  intensity is recomputed. This accounts for the noise correlation of the
+* Errors come from noise injection: independent noise realisations with the
+  spectrum of the signal-free sweep are added to the fitted (or measured)
+  spectrum and the intensity is recomputed. This accounts for the noise correlation of the
   time constant and for the shift search, for every method.
 * `double_integral`: the derivative baseline is a line fitted to the
   signal-free sweep within one window width on each side of the window, and

@@ -163,3 +163,23 @@ def test_double_integral_baseline_from_outside_the_window():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         assert np.isfinite(intensity(narrow, "double_integral").value)
+
+
+@pytest.mark.parametrize("sweep_mT", [30.3, 34.0, 60.0])
+@pytest.mark.parametrize("method", ["template", "peak_to_peak", "double_integral"])
+def test_reported_error_is_the_actual_scatter(sweep_mT, method):
+    """Also when the signal-free side is barely longer than the 10 mT window
+    (blocks cut from it were all the same one, and the error far too small)."""
+    freq, rng = 9.43, np.random.default_rng(4)
+    c = field_for_g(2.0023, freq)
+    B = np.linspace(c - sweep_mT / 2, c + sweep_mT / 2, int(sweep_mT * 30))
+    x = (B - field_for_g(2.0006, freq)) / 0.43
+    shape = -2 * x / (1 + x**2) ** 2
+    shape /= np.ptp(shape)
+    values, sigmas = [], []
+    for _ in range(40):
+        s = Spectrum(B=B, scans=(0.5 * shape + 0.003 * rng.standard_normal(B.size))[None], freq_GHz=freq)
+        r = intensity(s, method, (B, shape), IntensityWindow(), n_noise=60, n_null=60)
+        values.append(r.value)
+        sigmas.append(r.sigma)
+    assert 0.55 < np.median(sigmas) / np.std(values, ddof=1) < 1.8
