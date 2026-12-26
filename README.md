@@ -278,9 +278,10 @@ one real difference: DATA attenuates the beta dose with ingrowth by one
 chain factor, whereas EPRdating by default uses one factor per U-series
 segment (`ToothSample(beta_by_segment=False)` reproduces DATA).
 `run_useries.py` drives DATA's U-series/ESR screen (<F6>);
-`test_data_useries.py` checks US-ESR ages and p values, CS-US ages and three
-DATA limitations: the dentine p does not always converge, there is no result
-near the closed-system bound, and CS-US ages can be younger than the uptake.
+`test_data_useries.py` checks US-ESR ages and p values and CS-US ages, and
+records the configurations where the two programs are not directly comparable
+(dentine uptake much later than the enamel's, solutions near the
+closed-system bound).
 
 ## Published ages
 

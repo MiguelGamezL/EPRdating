@@ -10,7 +10,7 @@ with the conventions of the program each study used. See
 import math
 
 import pytest
-from published_cases import benchmark, build, load_studies, recompute, unconverged_dentine_p
+from published_cases import benchmark, build, late_dentine_p, load_studies, recompute
 
 pytestmark = pytest.mark.validation
 
@@ -56,7 +56,7 @@ def test_systematic_offset():
 
 @pytest.mark.parametrize("study,lo,hi", [
     ("richard2023_lovedale", -4, 0),          # DATA, EU
-    ("duval2019_khok_sung", -6, 1),           # DATA, US (converged) and CS-US
+    ("duval2019_khok_sung", -6, 1),           # DATA, US and CS-US
     ("bahain2020_tourville_cenieh", -4.5, -2.5),
     ("bahain2020_tourville_mnhn", -7, 3.5),   # USESR, Rn loss per tissue
     ("dirks2017_rising_star", -8, -1),        # USESR, 234U/238U ~6
@@ -70,16 +70,15 @@ def test_study_ranges(study, lo, hi):
     assert d and lo < min(d) and max(d) < hi, d
 
 
-def test_khok_sung_dentine_p_not_converged():
-    # the DATA failure found with the harness appears in a published study:
-    # every dentine much later than its enamel has a p that does not give back
-    # the measured 230Th/234U; the enamel p always do
+def test_khok_sung_late_dentine_uptake():
+    # as in the synthetic cases, a dentine much later than its enamel has a p
+    # that does not give back the measured 230Th/234U; the enamel p always do
     st = STUDIES["duval2019_khok_sung"]
-    flagged = [s["sample"] for s in st["samples"] if unconverged_dentine_p(s)]
+    flagged = [s["sample"] for s in st["samples"] if late_dentine_p(s)]
     assert len(flagged) == 9
-    assert not any(x.startswith("3548") for x in flagged)  # dentine not late: converged
+    assert not any(x.startswith("3548") for x in flagged)  # dentine not late
     late = [r for r in ROWS if r["study"] == "duval2019_khok_sung" and "dentine p" in (r.get("excluded") or "")]
-    # where the dentine carries U (3545, 3547, 3549) the published ages are 5-13 % too young
+    # where the dentine carries U (3545, 3547, 3549) the age depends on that p
     assert max(_dev(r) for r in late) > 10
 
 

@@ -5,6 +5,10 @@
 - `examples/dose_series_dat.py` and `tools/synthetic_dose_series.py` read
   the series from a design table (file, dose, aliquot, exclude) instead of
   a hard-coded series; `--bridge` names the aliquot measured on both sweeps.
+- Documentation: the comparisons with other programs describe the
+  configurations that are not directly comparable and how to check a US-ESR
+  solution against the measured ratios; the published-age figure shows the
+  58 ages of the comparison.
 
 ## 0.2.0 — 2026-10-07
 

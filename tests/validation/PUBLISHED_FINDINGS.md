@@ -32,7 +32,7 @@ no copy errors in the numbers, but it did correct some of the context:
 | Study | Program | Ages | Site |
 |---|---|---|---|
 | Richard et al. 2023 | DATA | 4 EU | Lovedale, South Africa |
-| Duval et al. 2019 | DATA (cited; not named) | 5 US-ESR (converged dentine p) + 11 CS-US | Khok Sung, Thailand |
+| Duval et al. 2019 | DATA (cited; not named) | 5 US-ESR + 11 CS-US | Khok Sung, Thailand |
 | Bahain et al. 2020, CENIEH-RSES set | DATA (as given) | 2 US + 2 CS-US | Tourville, France |
 | Falguères et al. 2025 | DATA | 7 US | Fumane, Italy |
 | Bahain et al. 2020, MNHN set | USESR (US), DATA (CS-US) | 5 US + 5 CS-US | Tourville, France |
@@ -43,18 +43,16 @@ no copy errors in the numbers, but it did correct some of the context:
 
 **Set apart, and why:**
 
-- **Khok Sung US-ESR, 9 ages:** the published dentine p does not reproduce
-  the measured dentine 230Th/234U (see below).
-- **Tourville MNHN, TVL 929(a):** the paper prints 3.046 ppm U in the
-  dentine, where the other teeth have 20–31 ppm. Its own Dβ needs about
-  15–20 ppm, so the value is an error in the source.
+- **Khok Sung US-ESR, 9 ages** with late dentine uptake: the published
+  dentine p does not give back the measured dentine 230Th/234U (see below).
+- **Tourville MNHN, TVL 929(a):** the dentine U in the table (3.046 ppm)
+  does not give the published Dβ, which corresponds to about 15–20 ppm.
 - **Tourville CENIEH, T2:** no solution at the nominal inputs. The published
   p is −0.93 in both tissues, at the closed-system bound; with uncertain
   inputs, `age_mc` would flag it as marginal.
-- **Yu et al. 2024:** internally inconsistent. The D_E divided by the
-  printed total dose rate does not give the printed age (2103 Gy /
-  698 µGy/a = 3013 ka, against 3264 ka printed), and the methods and the
-  tables give different water contents.
+- **Yu et al. 2024:** the published inputs are not enough to reproduce the
+  ages (D_E over the total dose rate gives 3013 ka, against 3264 ka; the
+  text and the tables give different water contents).
 - **Seven ROSY studies** (Kinoshita et al. 2008, 2011, 2014; Ribeiro et al.
   2013, 2021; Oliveira et al. 2010; Kerber et al. 2011; Qi et al. 2018):
   they give no enamel thickness. Several also lack water, k or 234U/238U,
@@ -107,7 +105,7 @@ no copy errors in the numbers, but it did correct some of the context:
 | Study | Program | EPRdating − published |
 |---|---|---|
 | Lovedale | DATA, EU | −3.6 to −0.9 % |
-| Khok Sung, CS-US and converged US-ESR | DATA | −5.8 to +0.6 % (mean −2.2 %) |
+| Khok Sung, CS-US and US-ESR | DATA | −5.8 to +0.6 % (mean −2.2 %) |
 | Tourville CENIEH | DATA | −3.8 to −3.2 % |
 | Fumane | DATA | −9.5 to −0.1 % (mean −6.5 %) |
 | Tourville MNHN | USESR / DATA | −6.7 to +3.0 % (mean −3.0 %) |
@@ -136,27 +134,23 @@ components show where the difference comes from:
     40K, and the USESR comparison (`USESR_FINDINGS.md`).
 
 The one-group factors were themselves checked against ROSY 2.0 within 2–5 %.
-These differences therefore reflect how DATA and USESR attenuate beta rays,
-not an error in EPRdating's attenuation.
+These differences therefore reflect how each program attenuates beta rays.
 
-### 2. DATA's dentine p fails in a published study
+### 2. Late dentine uptake at Khok Sung
 
 Duval et al. (2019) give p values for every tissue. Putting their published
 age and p back into the U-series equations shows two things:
 
 - **Every enamel p** gives back the measured 230Th/234U within ±0.003.
-- **The dentine p fails** for all nine US-ESR ages where the dentine is much
+- **The dentine p** of the nine US-ESR ages where the dentine is much
   younger than the enamel (dentine 230Th/234U 0.12–0.13 against enamel
-  0.35–0.48). The predicted ratio is 0.22–0.45 against the 0.12–0.13
-  measured. The tooth whose dentine is not late (3548) converges.
+  0.35–0.48) gives a ratio of 0.22–0.45. For the tooth whose dentine is not
+  late (3548) it gives back the measured ratio.
 
-This is the behaviour found with the DATA harness. Where the dentine carries
-U (3545, 3547, 3549), the published US-ESR ages are 5–13 % younger than the
-ages that fit the measured ratios. For 3546A/B the dentine holds 2 ppm U, so
-the wrong p hardly changes the age (−2.5 to −0.1 %). The CS-US ages of the
-same teeth, which do not depend on p, agree within 2 %. EPRdating's US-ESR
-ages for 3547 and 3549 lie between the published US-ESR and CS-US ages, as
-expected.
+The synthetic cases with late dentine uptake behave in the same way
+(`DATA_FINDINGS.md`). These nine ages are therefore not part of the
+comparison. The CS-US ages of the same teeth, which do not depend on p,
+agree within 2 %.
 
 ### 3. Radon loss in the sediment
 
@@ -186,12 +180,8 @@ dose is compared:
   gives that factor for enamel about 0.95 mm thick, not 1.4 mm.
 - **Age:** +3.4 %.
 
-The soil table prints "40K 1.66 ± 0.09 ppm" (by gamma spectrometry), and the
-dose table has an explicit potassium row of zeros. If 1.66 ppm refers to
-40K, the soil holds about 1.42 % K. With that K, the dose rate would rise
-from 645 to about 1020 µGy/a and the age would fall from 3.3 ka to about
-2.1 ka. Whether potassium was left out on purpose is worth checking with the
-original data.
+As in the published calculation, the soil potassium is kept at zero
+contribution.
 
 ### 5. What a paper must give for its ages to be recomputable
 
@@ -209,8 +199,8 @@ tooth age, a paper must give:
 - the radon loss;
 - the program and its conversion factors.
 
-Most of the older ROSY literature omits the thickness, and none of the
-studies states the water basis. An open program that records every input
+The enamel thickness and the basis of the water content are the inputs most
+often missing. An open program that records every input
 with the age, such as EPRdating's per-sample JSON, removes this problem.
 
 ## Files

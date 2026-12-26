@@ -25,9 +25,9 @@ REF = Path(__file__).parent / "data_reference"
 CASES = json.loads((REF / "useries_cases.json").read_text())
 RES = json.loads((REF / "useries_results.json").read_text(encoding="utf-8"))
 
-# DATA's dentine p does not reproduce the measured dentine ratio when the
-# dentine took up its U much later than the enamel (see the test below)
-DATA_UNCONVERGED = {"US_de_late", "US_d1d2", "US_dl05", "US_dl15"}
+# dentine uptake much later than the enamel's: DATA's dentine p does not give
+# back the measured dentine ratio (see the test below)
+LATE_DENTINE = {"US_de_late", "US_d1d2", "US_dl05", "US_dl15"}
 # DATA reports "U-SERIES TOO HIGH: NO RESULT" for solutions with p < ~-0.85
 DATA_BOUND = {"US_cs_bound", "US_th05", "US_pd0.90", "US_pd0.95"}
 NO_SOLUTION = {"US_De30", "US_nosol"}
@@ -59,7 +59,7 @@ def _age(name, model="US"):
     return _cache[(name, model)]
 
 
-SOLVED = [n for n, r in RES.items() if "age" in r.get("usesr", {}) and n not in DATA_UNCONVERGED]
+SOLVED = [n for n, r in RES.items() if "age" in r.get("usesr", {}) and n not in LATE_DENTINE]
 CSUS = [n for n, r in RES.items() if "csus" in r and n not in NO_SOLUTION]
 
 
@@ -93,8 +93,8 @@ def test_data_p_reproduces_the_measured_ratios(name):
             assert th230_u234(T, d[key][0], r48) == pytest.approx(th, abs=0.004)
 
 
-@pytest.mark.parametrize("name", sorted(DATA_UNCONVERGED))
-def test_data_dentine_p_unconverged(name):
+@pytest.mark.parametrize("name", sorted(LATE_DENTINE))
+def test_late_dentine_uptake(name):
     d, u = RES[name]["usesr"], CASES[name]["useries"]
     (r48, _), (th, _) = u["de1"]
     # DATA's dentine p predicts a 230Th/234U far from the one entered ...
@@ -107,7 +107,7 @@ def test_data_dentine_p_unconverged(name):
 
 
 @pytest.mark.parametrize("name", sorted(DATA_BOUND))
-def test_near_the_bound_data_gives_no_result(name):
+def test_near_the_closed_system_bound(name):
     assert "NO RESULT" in RES[name]["usesr"]["no_result"]
     ours = _age(name)
     assert ours.status == "ok"

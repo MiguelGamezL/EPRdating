@@ -4,8 +4,8 @@
 
 Each point is one published age (US-ESR, CS-US, EU), recomputed from the
 published inputs with the conventions of the program the authors used
-(tests/validation/published_cases.py). Hollow points: Khok Sung US-ESR ages
-whose published dentine p does not reproduce the measured dentine ratio.
+(tests/validation/published_cases.py). The ages set apart in
+PUBLISHED_FINDINGS.md are not drawn.
 """
 
 from __future__ import annotations
@@ -31,17 +31,16 @@ MARK = {"US": "o", "CSUS": "s", "EU": "^", "LU": "v"}
 
 def main(out=ROOT / "docs" / "img" / "published_ages.png"):
     warnings.filterwarnings("ignore")
-    rows = [r for r in benchmark() if r.get("ours")]
+    rows = [r for r in benchmark() if r.get("ours") and not r.get("excluded")]
     fig, ax = plt.subplots(figsize=(7.2, 4.4), facecolor=SURFACE)
     ax.set_facecolor(SURFACE)
     ax.axhspan(-5, 5, color=GRID, alpha=0.6, lw=0, zorder=0)
     ax.axhline(0, color=INK_3, lw=1, zorder=1)
     for r in rows:
         dev = 100 * (r["ours"] / r["published"] - 1)
-        unconv = "dentine p" in (r.get("excluded") or "")
         c = COLOR[r["program"]]
         ax.scatter(r["published"], dev, s=34, marker=MARK[r["model"].upper()], zorder=3,
-                   facecolor="none" if unconv else c, edgecolor=c, linewidth=1.4 if unconv else 0.6)
+                   facecolor=c, edgecolor=c, linewidth=0.6)
     ax.set_xscale("log")
     ticks = [2, 5, 10, 20, 50, 100, 200, 500, 1000]
     ax.set_xticks(ticks)
@@ -56,8 +55,6 @@ def main(out=ROOT / "docs" / "img" / "published_ages.png"):
     ax.set_ylim(-15, 15)
     handles = [plt.Line2D([], [], ls="", marker="o", color=c, label=p) for p, c in COLOR.items()]
     handles += [plt.Line2D([], [], ls="", marker=m, color=INK_3, label=k) for k, m in MARK.items()]
-    handles.append(plt.Line2D([], [], ls="", marker="o", markerfacecolor="none", markeredgecolor=INK_3,
-                              label="DATA dentine p\nnot converged"))
     leg = ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.01, 0.5), frameon=False, fontsize=8.5)
     for t in leg.get_texts():
         t.set_color(INK)

@@ -376,9 +376,10 @@ whole U chain (`beta_by_segment=False`). The default, one factor per U-series
 segment as in ROSY, gives up to ~40 % more dentine beta dose to young teeth.
 DATA's US-ESR and CS-US ignore radon loss. EPRdating's `USESRSample`
 reproduces them (`age()` and `age(model="CSUS")`) with these conventions.
-Where DATA's dentine p does not converge, or where DATA reports no result
-near the closed-system bound, EPRdating gives the solution that fits the
-measured ratios; see the validation notes.
+In any US-ESR calculation it is worth checking that the age and p values give
+back the 230Th/234U measured in each tissue (`eprdating.usesr.th230_u234`),
+above all when the dentine took up its uranium much later than the enamel;
+EPRdating's solutions do so by construction. See the validation notes.
 
 ### Materials
 

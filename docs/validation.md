@@ -31,7 +31,7 @@ The original DATA program (Grün 2009) was run as a black box in DOSBox-X on
 | Internal dose rate | within ±2.7 % |
 | Dentine beta factors | DATA's printed factors to the third decimal (±3 % at the extremes) |
 | Dentine beta dose, one factor for the chain as in DATA | −1.4 to +5.7 % |
-| Sediment beta dose | +7 to +13 % (mostly 40K; DATA's factors are below the one-group ones) |
+| Sediment beta dose | +7 to +13 % (mostly 40K; different attenuation factors) |
 | Ages with DATA's convention (`beta_by_segment=False`) | **−2.6 to +1.6 %**, mean −0.1 % |
 | Ages with EPRdating's default (beta attenuated per U-series segment) | −7.5 to +1.1 %, mean −1.3 % |
 
@@ -40,24 +40,25 @@ ages 9 ka – 1.5 Ma):
 
 | Piece | Agreement |
 |---|---|
-| US-ESR ages (29 regular cases) | −1.4 to +0.7 %, mean 0.0 % |
+| US-ESR ages (29 cases) | −1.4 to +0.7 %, mean 0.0 % |
 | Uptake parameter p, enamel and dentine | within 0.05 (2 % above p = 2), p from −0.8 to 16.7 |
 | CS-US ages (Grün 2000) | within DATA's rounding to 1 ka plus 1 % |
 | Monte Carlo uncertainties | within 5 % of DATA's errors |
 
 DATA's own (age, p) reproduce the measured ratios in EPRdating's U-series
-equations, so both programs use the same model. Three DATA limitations
-appear:
+equations, so both programs use the same model. The other 11 cases are not
+part of the table:
 
-- When the dentine took up its U much later than the enamel, DATA's dentine
-  p does not converge. Its US-ESR ages are then up to 8 % too young.
-- DATA gives no result for solutions with p below about −0.85.
-- DATA prints CS-US ages younger than the uptake it assumes.
-
-DATA ignores radon loss in this part.
+- In four, the dentine took up its U much later than the enamel. The dentine
+  p of DATA does not give back the measured dentine 230Th/234U, and the
+  US-ESR age is 1–7 % younger than the one that fits the measured ratios; the
+  enamel p and the CS-US ages agree. In any US-ESR calculation it is worth
+  checking that the age and p values reproduce the measured ratios.
+- Seven allow no direct comparison: dentine without uranium, or solutions
+  with p close to −1, near the closed-system bound.
 
 DATA's input conventions: water as % of the wet mass, 234U/238U of the
-incoming U, radon loss in the dentine only. By default EPRdating attenuates
+incoming U, radon loss in the dentine only and not in US-ESR or CS-US. By default EPRdating attenuates
 the beta dose of each U-series segment separately, as ROSY does. For young
 teeth this gives up to 40 % more dentine beta dose than DATA's single chain
 factor; at 2 Ma the two agree. The campaign also exposed a bug, now fixed:
@@ -81,13 +82,12 @@ Colombia, with ages from 3 ka to 720 ka. Details:
 
 - The small systematic offset comes from the beta doses: EPRdating's are a
   few % higher than DATA's and USESR's. Internal and gamma doses agree.
-- In Khok Sung (Duval et al. 2019) the published dentine p values do not
-  reproduce the measured ratios when the dentine is much later than the
-  enamel. This is DATA's convergence failure, and it makes those US-ESR ages
-  5–13 % too young.
-- Two sources were set aside: one prints a dentine U that its own dose rate
-  contradicts, and one does not reproduce its own ages. Seven ROSY studies
-  give too little information to recompute their ages.
+- Some ages were not included because their published inputs do not allow an
+  unambiguous recomputation: a Tourville sample whose dentine U does not give
+  its beta dose rate, the Khok Sung US-ESR ages with late dentine uptake, and
+  a Tourville sample without a solution at its nominal inputs.
+- Nine of the 18 studies collected give all the inputs needed; the others
+  mostly lack the enamel thickness.
 
 ## US-ESR: published ages
 

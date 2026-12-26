@@ -126,51 +126,33 @@ def fig_beta(out: Path):
     _save(fig, out)
 
 
-# --- Fig. 5: US-ESR, DATA's p against the measured ratios ------------------------------
+# --- Fig. 5: US-ESR, the U-series model of both programs ------------------------------
 def fig_useries(out: Path):
     import test_data_useries as tu
-    from published_cases import _th, _v, load_studies
 
-    pts = []  # (measured, predicted from the program's own (T, p), tissue, source, flagged)
+    pts = []  # (measured, predicted from DATA's own (T, p), tissue, late dentine uptake)
     for name, r in tu.RES.items():
         u = r.get("usesr", {})
         if "age" not in u:
             continue
         T = u["age"][0]
-        for tissue, key in (("enamel", "p_internal"), ("de1", "p_beta_de1")):
+        for tissue, side, key in (("enamel", "enamel", "p_internal"), ("dentine", "de1", "p_beta_de1")):
             if key in u:
-                (r48, _), (th, _) = tu.CASES[name]["useries"][tissue]
-                pred = th230_u234(T, u[key][0], r48)
-                pts.append((th, pred, tissue, "DATA, synthetic", name in tu.DATA_UNCONVERGED and tissue == "de1"))
-    ks = load_studies()["duval2019_khok_sung"]
-    for s in ks["samples"]:
-        pub = s["published"]
-        a = (pub.get("ages_ka") or {}).get("US")
-        if not a or not pub.get("p_dentine"):
-            continue
-        for tissue, key in (("enamel", "p_enamel"), ("dentine", "p_dentine")):
-            t = s[tissue]
-            pred = th230_u234(a[0], pub[key][0], _v(t["u234_u238"]))
-            meas = _v(_th(t))
-            pts.append((meas, pred, tissue, "Khok Sung (Duval et al. 2019)", abs(pred - meas) > 0.02))
+                (r48, _), (th, _) = tu.CASES[name]["useries"][side]
+                pts.append((th, th230_u234(T, u[key][0], r48), tissue, tissue == "dentine" and name in tu.LATE_DENTINE))
     fig, ax = plt.subplots(figsize=(3.6, 3.2), facecolor=SURFACE)
     _style(ax)
     ax.plot([0, 1], [0, 1], color=INK_3, lw=0.8)
-    for src, mk in (("DATA, synthetic", "o"), ("Khok Sung (Duval et al. 2019)", "D")):
-        for tissue, c in (("enamel", CATEGORICAL[0]), ("dentine", CATEGORICAL[1])):
-            sel = [p for p in pts if p[3] == src and (p[2] == tissue or (tissue == "dentine" and p[2] == "de1"))]
-            ok = [p for p in sel if not p[4]]
-            bad = [p for p in sel if p[4]]
-            lab = f"{tissue}, {'synthetic' if src.startswith('DATA') else 'Khok Sung'}"
-            if ok:
-                ax.scatter([p[0] for p in ok], [p[1] for p in ok], s=15, marker=mk, color=c, lw=0, label=lab, zorder=3)
-            if bad:
-                ax.scatter([p[0] for p in bad], [p[1] for p in bad], s=22, marker=mk, facecolor="none", edgecolor=c,
-                           lw=1.1, zorder=3, label=f"{lab}, not converged")
+    for tissue, c in (("enamel", CATEGORICAL[0]), ("dentine", CATEGORICAL[1])):
+        sel = [p for p in pts if p[2] == tissue and not p[3]]
+        ax.scatter([p[0] for p in sel], [p[1] for p in sel], s=15, color=c, lw=0, label=tissue, zorder=3)
+    late = [p for p in pts if p[3]]
+    ax.scatter([p[0] for p in late], [p[1] for p in late], s=24, facecolor="none", edgecolor=CATEGORICAL[1], lw=1.1,
+               zorder=3, label="dentine, late uptake")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
     ax.set_xlabel("Measured $^{230}$Th/$^{234}$U")
-    ax.set_ylabel("$^{230}$Th/$^{234}$U from the published (age, p)")
+    ax.set_ylabel("$^{230}$Th/$^{234}$U from DATA's (age, p)")
     ax.legend(frameon=False, loc="upper left", fontsize=7)
     fig.tight_layout()
     _save(fig, out)

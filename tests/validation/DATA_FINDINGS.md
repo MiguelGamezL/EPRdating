@@ -92,7 +92,8 @@ whose betas are hard (2.27 MeV). These betas cross the enamel better than
 the average beta of the chain in equilibrium.
 
 - **DATA** applies the equilibrium chain factor to the ingrowth-corrected
-  dose rate. This underestimates the dentine beta dose of young teeth.
+  dose rate, which gives young teeth a lower dentine beta dose than
+  per-segment attenuation.
 - **EPRdating** by default attenuates each U-series segment with its own
   factor, as ROSY does. This gives the following, compared with DATA:
   - up to +40 % at 5 ka (LU);
@@ -100,14 +101,13 @@ the average beta of the chain in equilibrium.
   - +1 % at 2 Ma, as the chain approaches equilibrium.
 - The age effect is up to −7.5 %, for a tooth with 50 ppm U in the dentine.
 - With `ToothSample(beta_by_segment=False)` EPRdating reproduces DATA. It
-  should be used only to compare with published DATA ages.
+  serves to compare with ages calculated with DATA.
 
 ### Sediment beta
 
 The one-group sediment factors were checked against ROSY 2.0 within 2–5 %
 (`ROSY_FINDINGS.md`). EPRdating's sediment beta is 7–13 % above DATA's,
-mostly from 40K. DATA's sediment factors are therefore lower than the
-one-group ones. Since the sediment beta is usually 5–15 % of the total dose
+mostly from 40K, which reflects different attenuation factors. Since the sediment beta is usually 5–15 % of the total dose
 rate, the effect on ages is about 1–2 %. This is visible in the cases with
 sediment on both sides and in the "beta only" case.
 
@@ -198,7 +198,7 @@ These use EPRdating with `beta_by_segment=False` and no radon loss.
 | Dose from the tooth's U in CS-US | DATA 1–5 % lower (the dentine beta difference of the EU/LU part) |
 | Uncertainties (4 cases, Monte Carlo n = 300) | standard deviation within 5 % of DATA's errors: for example 99 +12 −12 vs ± 12.2 ka, and 471 +62 −59 vs ± 58.8 ka |
 
-**Same U-series model.** In the 29 regular cases, DATA's own age and p
+**Same U-series model.** In the 29 cases, DATA's own age and p
 values, put into EPRdating's U-series equations, give back the 230Th/234U
 that was entered, within ±0.004. This holds from p = −0.8 to p = 16.7 and for
 ages from 30 ka to 1 Ma.
@@ -209,10 +209,10 @@ they are 13 % younger. This is the same per-segment beta effect described above.
 
 ## Findings
 
-### DATA's dentine p does not always converge
+### Dentine uptake much later than the enamel's
 
-When the dentine took up its U much later than the enamel, DATA's dentine
-p does not reproduce the measured dentine ratio:
+In four cases the dentine took up its U much later than the enamel, and
+DATA's dentine p does not give back the measured dentine ratio:
 
 | Case (enamel / dentine 230Th/234U) | DATA p dentine → predicted ratio | EPRdating p dentine | Age DATA / EPRdating |
 |---|---|---|---|
@@ -221,39 +221,40 @@ p does not reproduce the measured dentine ratio:
 | 0.25 / 0.15 | 2.46 → 0.182 | 3.60 | 104 / 105.1 ka |
 | 0.25 / 0.15 and 0.35 | 2.49 → 0.175 | 3.37 | 100 / 100.7 ka |
 
-DATA converges normally in the other configurations:
+In the other configurations the two programs agree:
 
 - dentine 0.20 against enamel 0.25 (p = 1.98);
 - late enamel (p up to 16.7);
 - both tissues late (p = 7.4 in each);
 - large p in both tissues at a large D_E (p = 10.7 and 7.9).
 
-The failure therefore depends on the dentine being much later than the
-enamel, not on the size of p. In these cases DATA's US-ESR ages are up to
-8 % too young, because its dentine dose is too high for the measured
-230Th/234U. The CS-US ages of the same cases agree, which confirms that only
-the p solution fails.
+The difference therefore depends on the dentine being much later than the
+enamel, not on the size of p. In these cases the US-ESR ages are 1 to 7 %
+younger than those that fit the measured 230Th/234U. The enamel p and the
+CS-US ages, which do not depend on the dentine p, agree. In any US-ESR
+calculation it is worth checking that the age and p values give back the
+measured ratios.
 
-### No result near the closed-system bound
+### Solutions near the closed-system bound
 
 DATA prints "U-SERIES TOO HIGH: NO RESULT" whenever the solution needs a p
 below a cutoff between −0.9 and −0.8.
 
 - **DATA solves:** cases with dentine p = −0.8 and −0.7, in agreement with
   EPRdating.
-- **DATA refuses:** cases with dentine p = −0.9, −0.95, −0.97 and −0.99.
+- **DATA reports no result:** cases with dentine p = −0.9, −0.95, −0.97 and −0.99.
   Solutions exist for all four: 42.7, 40.6, 76.6 and 9.2 ka.
 
 EPRdating solves down to p = −1. With uncertain inputs, `age_mc` reports the
 fraction of draws that solve and flags the result as marginal (see
 `USESR_FINDINGS.md`).
 
-### CS-US ages younger than the uptake
+### CS-US when the external dose accounts for the D_E
 
 When the external dose alone accounts for the D_E before the U arrives, the
-CS-US model has no solution. DATA prints an age anyway. With D_E = 30 Gy, for
-example, it gives 20 ka, younger than the uptake ages it assumes itself
-(31 and 38 ka). EPRdating returns `no_solution` and gives the uptake age.
+CS-US model has no solution. With D_E = 30 Gy, for example, DATA reports
+20 ka, with uptake ages of 31 and 38 ka. EPRdating returns `no_solution` and
+gives the uptake age.
 
 ## Tests
 
@@ -264,11 +265,11 @@ example, it gives 20 ka, younger than the uptake ages it assumes itself
 | US-ESR ages | 1.5 % or 0.5 ka |
 | p | 0.05 or 2 % |
 | DATA's (T, p) reproduce the measured ratios | ±0.004 |
-| Unconverged dentine p in DATA | identified, with EPRdating reproducing the measured ratio |
+| Late dentine uptake (4 cases) | identified; EPRdating reproduces the measured ratio |
 | No result near the bound | DATA has none; EPRdating solves with p < −0.85 |
 | CS-US ages | 0.5 ka plus 1.5 % |
 | Dose from the tooth's U | DATA/EPRdating ratio between 0.94 and 1.00 |
-| Radon loss | ignored by DATA |
+| Radon loss | not applied by DATA in this part |
 
 The inputs are in `data_reference/useries_cases.json`, the parsed outputs in
 `useries_results.json`, and the raw printouts in `raw_useries/`.

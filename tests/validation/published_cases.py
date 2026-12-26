@@ -279,9 +279,9 @@ def isfinite(x) -> bool:
     return x is not None and math.isfinite(x)
 
 
-def unconverged_dentine_p(s: dict, model: str = "US") -> bool:
-    """True when the paper's own (age, dentine p) do not reproduce the measured
-    dentine 230Th/234U (DATA's dentine p does not always converge, see
+def late_dentine_p(s: dict, model: str = "US") -> bool:
+    """True when the published (age, dentine p) do not give back the measured
+    dentine 230Th/234U, which happens with late dentine uptake (see
     DATA_FINDINGS.md)."""
     from eprdating.usesr import th230_u234
 
@@ -324,7 +324,7 @@ def benchmark() -> list[dict]:
                        "notes": rc.notes if rc else [err]}
                 if r is None:
                     row["excluded"] = "model not reproducible from the published inputs"
-                elif m.upper() == "US" and unconverged_dentine_p(s, m):
+                elif m.upper() == "US" and late_dentine_p(s, m):
                     row["excluded"] = "published dentine p does not reproduce the measured dentine ratio"
                 rows.append(row)
     return rows
