@@ -2,7 +2,7 @@
 
 :func:`intensity` measures a :class:`~eprdating.spectra.io.Spectrum` with one
 of four methods, always inside an :class:`~eprdating.spectra.intensity.IntensityWindow`
-(default: 100 G around g = 2.0023):
+(default: 10 mT around g = 2.0023):
 
 * ``"template"`` (recommended): amplitude of a line-shape template fitted
   with a linear baseline and a small common field shift
@@ -244,7 +244,7 @@ def intensity(
                    (e.g. from :func:`~eprdating.spectra.preprocess.aligned_average`
                    or :mod:`~eprdating.spectra.epraya_backend`).
     window       : :class:`~eprdating.spectra.intensity.IntensityWindow`
-                   (default 100 G around g = 2.0023).
+                   (default 10 mT around g = 2.0023).
     ref_power_mW : if given, normalise to this microwave power (square-root
                    law) and to unit receiver gain, from the spectrum's own
                    values; ``mass_mg`` divides by the aliquot mass.

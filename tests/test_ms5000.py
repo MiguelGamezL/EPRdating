@@ -113,11 +113,11 @@ def test_folder_of_runs_and_different_lengths(tmp_path):
     b, _, _ = write_xml(tmp_path / "b.xml", 5000.0, rng=rng, offset=0.05)
     sa, sb = read_epr(a), read_epr(b)
     assert sa.B.size != sb.B.size
-    win = IntensityWindow(40, center_g=2.000)
+    win = IntensityWindow(4, "mT", center_g=2.000)
     c = combine_spectra([sa, sb], win)
     assert c.spectrum.B.size == sa.B.size and len(c.members) == 2
     with pytest.warns(UserWarning, match="beyond the sweep"):
-        DEFAULT_WINDOW.mask(sa.B, F)  # 100 G around 2.0023 does not fit a 12 mT sweep at this frequency
+        DEFAULT_WINDOW.mask(sa.B, F)  # 10 mT around 2.0023 does not fit a 12 mT sweep at this frequency
 
 
 def test_gui_reads_ms5000_files(tmp_path):

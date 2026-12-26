@@ -95,7 +95,7 @@ the dose response.
 from eprdating import fit_dose_response
 from eprdating.spectra import IntensityWindow, combined_intensity, read_epr
 
-window = IntensityWindow(100, center_g=2.0023)   # the default; or center_mT=336.5, unit="mT"
+window = IntensityWindow(10, "mT", center_g=2.0023)   # the default; or center_mT=336.5
 aliquots = {                                     # added dose (Gy): files of that aliquot
     0: ["nat_rot1.DSC", "nat_rot2.DSC"],
     100: ["100Gy_rot1.DSC", "100Gy_rot2.DSC"],
@@ -176,7 +176,7 @@ dose, aliquot), builds the CO2- template (the
 field-aligned average of the strong spectra, or the orthorhombic CO2- radical
 simulated with EPRAYA and broadened by the time constant), averages the
 repeated spectra of each aliquot, fits the amplitude inside the intensity
-window (100 G around g = 2.0023 by default, `--window-G`, `--center-g`) with a
+window (10 mT around g = 2.0023 by default, `--window-mT`, `--center-g`) with a
 field-shift search and noise-injection errors, and fits the dose-response
 line.
 
@@ -198,7 +198,7 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
 | `plot` | figures: stacked spectra with fits, dose-response with De, dose-rate budget, age distribution, gamma spectra and per-line contents |
 | `age` | generic solver `∫₀ᵀ Ḋ(t) dt = De` and the `ToothSample` model with Monte Carlo; `beta_by_segment=False` applies one beta factor to the whole U chain, as DATA and USESR do |
-| `spectra` | reading Bruker BES3T (`.DSC`/`.DTA`) and ESP/WinEPR (`.par`/`.spc`), Freiberg MS5000 (`.xml`), `.dat`/`.par` and column files (`read_epr`); baseline, power/gain/mass normalisation, field alignment, pseudo-modulation and time-constant broadening of simulated shapes; intensity window (default 100 G around g = 2.0023, configurable); intensities by template fit, peak-to-peak, T1–B2 or double integral, all with noise-injection errors; weighted average of repeated spectra of an aliquot with a repeatability check; optional fragment protocol (angular spectra, merged spectrum, X-ray calibration); template/component fits with field shift; EPRAYA backend |
+| `spectra` | reading Bruker BES3T (`.DSC`/`.DTA`) and ESP/WinEPR (`.par`/`.spc`), Freiberg MS5000 (`.xml`), JEOL JES-FA/JES-X3, `.dat`/`.par` and column files (`read_epr`); baseline, power/gain/mass normalisation, field alignment, pseudo-modulation and time-constant broadening of simulated shapes; intensity window (default 10 mT around g = 2.0023, configurable); intensities by template fit, peak-to-peak, T1–B2 or double integral, all with noise-injection errors; weighted average of repeated spectra of an aliquot with a repeatability check; optional fragment protocol (angular spectra, merged spectrum, X-ray calibration); template/component fits with field shift; EPRAYA backend |
 
 ## Known limitations
 
@@ -249,12 +249,12 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    the loss removed the whole U-chain beta (Rising Star, `PUBLISHED_FINDINGS.md`).
 7. **Dentine thickness.** When it is unknown the default is 2000 µm, within
    ~1 % of an infinitely thick dentine for the beta dose to the enamel.
-8. **No JEOL readers** yet (Bruker BES3T, ESP/WinEPR, Freiberg MS5000 and text files are read).
 
 ## Roadmap
 
-- JEOL spectrometer files.
-- Releases on PyPI; article in *Quaternary Geochronology* (in preparation).
+- Age calculations for clays.
+- Isotropic correction for enamel fragments.
+- Article in *Quaternary Geochronology* (in preparation).
 
 What each release contains: `CHANGELOG.md`.
 

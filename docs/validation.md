@@ -158,7 +158,7 @@ sweep). Their De, from T1-B2 peak-to-peak amplitudes and an SSE fit, is
 
 Read with `read_epr` (the `_result.xml` of each rotation, or the folder of
 runs when there is none), intensities as the peak-to-peak amplitude in a
-40 G window around g = 2.000, rotations averaged as repeats:
+4 mT window around g = 2.000, rotations averaged as repeats:
 
 | dose (Gy) | 0 | 50 | 100 | 250 | 600 | 1200 | 2400 | 4000 | 8000 | 15000 |
 |---|---|---|---|---|---|---|---|---|---|---|

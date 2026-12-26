@@ -1,7 +1,8 @@
 """Spectral processing: from cw-ESR spectra to intensities.
 
-* :mod:`.io`, :mod:`.bruker`, :mod:`.freiberg`  reading spectra: Bruker
-                         BES3T and ESP/WinEPR, Freiberg MS5000 (ESRStudio),
+* :mod:`.io`, :mod:`.bruker`, :mod:`.freiberg`, :mod:`.jeol`  reading
+                         spectra: Bruker BES3T and ESP/WinEPR, Freiberg
+                         MS5000 (ESRStudio), JEOL JES-FA/JES-X3,
                          ``.dat``/``.par`` ASCII pairs, plain columns.
 * :mod:`.preprocess`     baseline, normalisation, alignment, modulation and
                          time-constant broadening of simulated shapes.
@@ -39,6 +40,7 @@ from .intensity import (
     t1_b2_amplitude,
 )
 from .io import Spectrum, read_columns, read_dat, read_epr, read_par, read_series
+from .jeol import read_jeol, read_jeol_series
 from .measure import Intensity, combine_intensities, empirical_template, intensity
 from .preprocess import (
     aligned_average,
@@ -83,6 +85,8 @@ __all__ = [
     "read_dat",
     "read_epr",
     "read_esp",
+    "read_jeol",
+    "read_jeol_series",
     "read_ms5000",
     "read_par",
     "read_series",

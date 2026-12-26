@@ -4,7 +4,7 @@ The magnetic field is in mT and the microwave frequency in GHz; spectra are
 first-derivative cw-EPR traces sampled on increasing field.
 
 The field region used for an intensity is an :class:`IntensityWindow`: by
-default 100 G (10 mT) centred on g = 2.0023, i.e. on the field of that g at
+default 10 mT centred on g = 2.0023, i.e. on the field of that g at
 each spectrum's own microwave frequency. The window should hold the whole
 dating signal with some signal-free margin on both sides for the baseline;
 outside it, the spectrum is taken as signal-free and used to estimate the
@@ -43,27 +43,41 @@ def g_for_field(B_mT, freq_GHz: float):
 class IntensityWindow:
     """Field window in which an EPR intensity is computed.
 
-    width     : full width of the window, in ``unit`` (default 100 G).
-    unit      : ``"G"`` or ``"mT"``.
+    width     : full width of the window, in ``unit`` (default 10 mT).
+    unit      : ``"mT"`` or ``"G"``. Give it with every width: a width without
+                a unit is read in G, as in earlier versions, with a warning.
     center_g  : g-value at the centre (default 2.0023); the centre field is
                 computed from each spectrum's microwave frequency.
     center_mT : fixed centre field instead (overrides ``center_g``).
 
-    For instance ``IntensityWindow()`` is 100 G around g = 2.0023,
-    ``IntensityWindow(60)`` 60 G around it, and
-    ``IntensityWindow(8, unit="mT", center_mT=337.1)`` 8 mT around 337.1 mT.
+    For instance ``IntensityWindow()`` is 10 mT around g = 2.0023,
+    ``IntensityWindow(6, "mT")`` 6 mT around it, and
+    ``IntensityWindow(8, "mT", center_mT=337.1)`` 8 mT around 337.1 mT.
     """
 
-    width: float = 100.0
-    unit: str = "G"
+    width: float | None = None
+    unit: str | None = None
     center_g: float = 2.0023
     center_mT: float | None = None
 
     def __post_init__(self) -> None:
+        if self.width is None:  # default width, in the unit asked for
+            object.__setattr__(self, "unit", self.unit or "mT")
+            object.__setattr__(self, "width", 100.0 if self.unit == "G" else 10.0)
+        elif self.unit is None:
+            warnings.warn(f"window width without a unit: read as {self.width:g} G ({self.width / 10:g} mT); write "
+                          f'IntensityWindow({self.width / 10:g}, "mT") or IntensityWindow({self.width:g}, "G")',
+                          FutureWarning, stacklevel=3)
+            object.__setattr__(self, "unit", "G")
         if self.unit not in ("G", "mT"):
             raise ValueError("unit must be 'G' or 'mT'")
         if not self.width > 0:
             raise ValueError("the window width must be positive")
+
+    @property
+    def width_mT(self) -> float:
+        """Full width in mT."""
+        return 2 * self.half_width_mT
 
     @property
     def half_width_mT(self) -> float:
@@ -100,14 +114,14 @@ class IntensityWindow:
 
     def describe(self, freq_GHz: float | None = None) -> str:
         where = f"{self.center_mT:.3f} mT" if self.center_mT is not None else f"g = {self.center_g}"
-        text = f"{self.width:g} {self.unit} around {where}"
+        text = f"{self.width_mT:g} mT around {where}"
         if freq_GHz is not None or self.center_mT is not None:
             lo, hi = self.bounds(freq_GHz)
             text += f" ({lo:.2f}-{hi:.2f} mT)"
         return text
 
 
-#: default window: 100 G around g = 2.0023
+#: default window: 10 mT around g = 2.0023
 DEFAULT_WINDOW = IntensityWindow()
 
 

@@ -44,28 +44,34 @@ def spectrum(A, sigma=0.0, rng=None, extra=None, nscans=1, **kw):
                     power_mW=kw.pop("power_mW", 19.0), **kw)
 
 
-def test_default_window_is_100_G_around_g_2_0023():
+def test_default_window_is_10_mT_around_g_2_0023():
     w = DEFAULT_WINDOW
-    assert (w.width, w.unit, w.center_g) == (100.0, "G", 2.0023)
+    assert (w.width, w.unit, w.center_g) == (10.0, "mT", 2.0023)
+    assert w.width_mT == pytest.approx(10.0)
     assert w.half_width_mT == pytest.approx(5.0)
     assert w.center(F) == pytest.approx(field_for_g(2.0023, F))
     lo, hi = w.bounds(F)
     assert hi - lo == pytest.approx(10.0)
-    assert "100 G around g = 2.0023" in w.describe(F)
+    assert "10 mT around g = 2.0023" in w.describe(F)
 
 
 def test_window_options_and_errors():
     assert IntensityWindow(8, unit="mT").half_width_mT == 4.0
-    assert IntensityWindow(60).half_width_mT == pytest.approx(3.0)
-    assert IntensityWindow(80, center_mT=337.1).bounds(None) == pytest.approx((333.1, 341.1))
+    assert IntensityWindow(60, "G").half_width_mT == pytest.approx(3.0)
+    assert IntensityWindow(unit="G").half_width_mT == pytest.approx(5.0)
+    assert IntensityWindow(80, "G", center_mT=337.1).bounds(None) == pytest.approx((333.1, 341.1))
+    assert IntensityWindow(80, "G").describe(F).startswith("8 mT around")
+    # a width without a unit keeps its earlier meaning (G), with a warning that says so
+    with pytest.warns(FutureWarning, match="read as 60 G"):
+        assert IntensityWindow(60).half_width_mT == pytest.approx(3.0)
     with pytest.raises(ValueError):
         IntensityWindow(100, unit="T")
     with pytest.raises(ValueError):
-        IntensityWindow(0)
+        IntensityWindow(0, "mT")
     with pytest.raises(ValueError):
         DEFAULT_WINDOW.center(None)  # a g-centred window needs the frequency
     with pytest.warns(UserWarning, match="beyond the sweep"):
-        IntensityWindow(800).mask(B, F)
+        IntensityWindow(80, "mT").mask(B, F)
     # at Q band the same window follows the resonance field
     assert DEFAULT_WINDOW.center(34.0) == pytest.approx(field_for_g(2.0023, 34.0))
 
@@ -74,7 +80,7 @@ def test_window_keeps_other_signals_out():
     other = 3.0 * ld(B, field_for_g(2.0023, F) + 6.5, 0.5)  # a line 6.5 mT above the centre
     s = spectrum(1.0, extra=other)
     assert peak_to_peak(s.B, s.y, DEFAULT_WINDOW, F) == pytest.approx(1.0, rel=0.02)
-    assert peak_to_peak(s.B, s.y, IntensityWindow(150), F) > 2.0  # a wide window takes it in
+    assert peak_to_peak(s.B, s.y, IntensityWindow(15, "mT"), F) > 2.0  # a wide window takes it in
     # tuples in mT still work
     lo, hi = DEFAULT_WINDOW.bounds(F)
     assert peak_to_peak(s.B, s.y, (lo, hi)) == peak_to_peak(s.B, s.y, DEFAULT_WINDOW, F)

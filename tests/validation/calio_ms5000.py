@@ -5,7 +5,7 @@ here are in ``tests/data/calio_p4`` (see its README); the full archive works too
 
     python tests/validation/calio_ms5000.py ["path/to/Calio ESR spectra"]
 
-Prints the peak-to-peak intensities (40 G window around g = 2.000, the three
+Prints the peak-to-peak intensities (4 mT window around g = 2.000, the three
 rotations of each aliquot averaged) and SSE fits with the doses as labelled
 in the archive and with the 8000 and 15 000 Gy labels exchanged. Published:
 SSE De = 2267 ± 99 Gy. See docs/validation.md.
@@ -23,7 +23,7 @@ from eprdating.spectra import IntensityWindow, combined_intensity, empirical_tem
 
 PUBLISHED = (2267.0, 99.0)
 DATA = Path(__file__).resolve().parents[1] / "data" / "calio_p4"
-WINDOW = IntensityWindow(40, center_g=2.000)
+WINDOW = IntensityWindow(4, "mT", center_g=2.000)
 
 
 def load(folder: Path) -> dict[float, list]:

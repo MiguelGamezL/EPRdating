@@ -19,7 +19,7 @@ from eprdating.spectra import (
 
 F = 9.39
 B = np.linspace(313.0, 363.0, 2361)
-WIN = IntensityWindow(40, center_g=2.000)
+WIN = IntensityWindow(4, "mT", center_g=2.000)
 
 
 def line(Bx, g, amp, w=0.35):

@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Magnetic fields in mT everywhere: the default intensity window is written
+  10 mT (the same as the 100 G of before), `IntensityWindow(width, "mT")`,
+  `--window-mT` in the example. A width without a unit is still read in G,
+  with a warning.
+- Reader for JEOL JES-FA / JES-X3 files (`read_jeol`, also through
+  `read_epr`, which recognises them by their header; `read_jeol_series` for
+  `.2d` power or temperature series). Checked on the JES-FA200 files of
+  EasySpin's collection.
 - `examples/dose_series_dat.py` and `tools/synthetic_dose_series.py` read
   the series from a design table (file, dose, aliquot, exclude) instead of
   a hard-coded series; `--bridge` names the aliquot measured on both sweeps.

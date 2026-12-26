@@ -1,9 +1,10 @@
 """Reading cw-EPR spectra from disk.
 
 :func:`read_epr` reads any supported file: Bruker BES3T and ESP/WinEPR
-(:mod:`eprdating.spectra.bruker`), Freiberg MS5000 (:mod:`eprdating.spectra.freiberg`),
-the ``.dat``/``.par`` pairs described below, and plain field/signal columns. All return a :class:`Spectrum` with
-the field in mT.
+(:mod:`eprdating.spectra.bruker`), Freiberg MS5000
+(:mod:`eprdating.spectra.freiberg`), JEOL (:mod:`eprdating.spectra.jeol`), the
+``.dat``/``.par`` pairs described below, and plain field/signal columns. All
+return a :class:`Spectrum` with the field in mT.
 
 ``.dat``/``.par`` format
 ------------------------
@@ -177,11 +178,13 @@ def read_epr(path: str | Path, **kw) -> Spectrum:
     ``.dat`` + ``.par``     ``KEY : value`` + five-column ASCII (see above)
     ``.xml`` / ``.csv``     Freiberg MS5000 (ESRStudio); a folder of MS5000
                             runs is read as the scans of one spectrum
+    any other name          JEOL JES-FA / JES-X3 (recognised by its header)
     ``.txt`` / ``.csv``     field and signal columns
     ======================  =============================================
     """
     from .bruker import read_bes3t, read_esp
     from .freiberg import is_ms5000, read_ms5000
+    from .jeol import is_jeol, read_jeol
 
     path = Path(path)
     ext = path.suffix.lower()
@@ -191,6 +194,8 @@ def read_epr(path: str | Path, **kw) -> Spectrum:
         return read_bes3t(path, **kw)
     if ext == ".spc" or (ext == ".par" and _sibling(path, ".spc") is not None):
         return read_esp(path, **kw)
+    if is_jeol(path):  # usually without a telling extension
+        return read_jeol(path, **kw)
     if ext == ".dat" or (ext == ".par" and _sibling(path, ".dat") is not None):
         return read_dat(path.with_suffix(".dat") if ext == ".par" else path, **kw)
     return read_columns(path, **kw)

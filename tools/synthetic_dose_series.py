@@ -11,7 +11,7 @@ The natural is measured either with one scan (noise 2.5x that of the
 irradiated 4-scan spectra) or as well as the others.
 
 Analysis as in examples/dose_series_dat.py: template fit inside the default
-window (100 G around g = 2.0023) with a free shift (+-0.6 mT), noise-injection
+window (10 mT around g = 2.0023) with a free shift (+-0.6 mT), noise-injection
 errors, detection test, linear dose response (De may be negative), keeping
 all aliquots, leaving out the natural, or leaving out the aliquots whose
 signal is not detected at 1 %.

@@ -65,33 +65,38 @@ s.freq_GHz, s.power_mW, s.gain, s.mod_amp_mT, s.time_constant_ms
 | `.par` + `.spc` | Bruker ESP300 / WinEPR (EMX, ECS106) |
 | `.dat` + `.par` | `KEY : value` parameters + five-column ASCII (UNAL X band) |
 | `.xml` (or its `.csv` export) | Freiberg Instruments MS5000 (ESRStudio); a folder of runs `Name_1.xml` … `Name_n.xml` is read as the scans of one spectrum |
+| no telling extension | JEOL JES-FA / JES-X3, recognised by the header; a `.2d` power or temperature series is read with `read_jeol_series` |
 | `.txt` / `.csv` | a field column and one or more signal columns |
 
-Bruker readers follow EasySpin's `eprload` and are checked on its test files.
+Bruker and JEOL readers follow EasySpin's `eprload` and are checked on its test files.
+A JEOL file holds two lock-in channels; the first (first harmonic) is read. Its
+field axis is the instrument's: if a Mn²⁺ marker was used, correct the axis
+before centring the window on a g-value.
 MS5000 spectra are read from the curves of the `.xml` file (field and
 signal, both sampled in time), which also hold the microwave frequency; the
 ESRStudio `.csv` export has no frequency and is read with the `.xml` next
 to it when there is one. Runs of the same measurement have a point or two
 more or less; they are combined on the field grid of the first. With a
-12 mT sweep at ~9.39 GHz the default window (100 G around g = 2.0023) does
-not fit: use e.g. `IntensityWindow(40, center_g=2.000)`.
+12 mT sweep at ~9.39 GHz the default window (10 mT around g = 2.0023) does
+not fit: use e.g. `IntensityWindow(4, "mT", center_g=2.000)`.
 Anything else can be loaded by hand: `Spectrum(B=..., scans=y[None, :])`.
 
 ### Intensity window
 
 Every intensity is computed inside an `IntensityWindow`. The default is
-**100 G (10 mT) centred on g = 2.0023**; the centre field is computed from each
+**10 mT centred on g = 2.0023**; the centre field is computed from each
 spectrum's own microwave frequency (336.49 mT at 9.43 GHz), so the same window
 works at any frequency. Width, unit and centre can be changed:
 
 ```python
 from eprdating.spectra import IntensityWindow, DEFAULT_WINDOW
 
-DEFAULT_WINDOW                                  # 100 G around g = 2.0023
-IntensityWindow(60)                             # 60 G around g = 2.0023
-IntensityWindow(8, unit="mT", center_g=2.0006)  # 8 mT around another g
-IntensityWindow(80, center_mT=337.1)            # fixed centre field
-DEFAULT_WINDOW.describe(9.43)                   # '100 G around g = 2.0023 (331.49-341.49 mT)'
+DEFAULT_WINDOW                                  # 10 mT around g = 2.0023
+IntensityWindow(6, "mT")                        # 6 mT around g = 2.0023
+IntensityWindow(8, "mT", center_g=2.0006)       # 8 mT around another g
+IntensityWindow(8, "mT", center_mT=337.1)       # fixed centre field
+IntensityWindow(80, "G", center_mT=337.1)       # the same, with the width in gauss
+DEFAULT_WINDOW.describe(9.43)                   # '10 mT around g = 2.0023 (331.49-341.49 mT)'
 ```
 
 The window should hold the whole dating signal plus a margin for the
@@ -228,7 +233,7 @@ from eprdating import fit_dose_response
 from eprdating.spectra import (IntensityWindow, XrayCalibration, angular_set, angular_profile,
                                fragment_intensity, read_epr)
 
-window = IntensityWindow(40, center_mT=336.1)          # MS5000 .csv exports have no frequency
+window = IntensityWindow(4, "mT", center_mT=336.1)          # MS5000 .csv exports have no frequency
 steps = {0: natural_files, 90: files_90s, 360: files_360s, ...}   # X-ray time (s): files
 times, I, S = [], [], []
 for t, files in steps.items():

@@ -2,7 +2,7 @@
 
 Usage::
 
-    python examples/dose_series_dat.py FOLDER DESIGN.csv [--window-G 100] [--center-g 2.0023]
+    python examples/dose_series_dat.py FOLDER DESIGN.csv [--window-mT 10] [--center-g 2.0023]
                                        [--bridge NARROW WIDE] [--no-repeats]
                                        [--exclude-undetected ALPHA] [--epraya] [--plot out.png]
 
@@ -24,7 +24,7 @@ the repository.
 
 Steps
 -----
-1. intensity window: 100 G around g = 2.0023 by default (``--window-G``,
+1. intensity window: 10 mT around g = 2.0023 by default (``--window-mT``,
    ``--center-g``); the sweep outside it gives the noise;
 2. line-shape template: the field-aligned average of the strongest spectra
    or, with ``--epraya``, the orthorhombic CO2- radical simulated with EPRAYA
@@ -215,7 +215,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("folder", type=Path)
     ap.add_argument("design", type=Path, help="CSV with columns file, dose[, aliquot][, exclude]")
-    ap.add_argument("--window-G", type=float, default=100.0, help="intensity window width (G)")
+    ap.add_argument("--window-mT", type=float, default=10.0, help="intensity window width (mT)")
+    ap.add_argument("--window-G", type=float, help="the same width in gauss (kept for older scripts)")
     ap.add_argument("--center-g", type=float, default=2.0023, help="g-value at the window centre")
     ap.add_argument("--bridge", nargs=2, metavar=("NARROW", "WIDE"),
                     help="one aliquot measured on the narrow and on the wide sweep")
@@ -226,7 +227,8 @@ def main():
     ap.add_argument("--plot", type=Path, help="save a figure")
     a = ap.parse_args()
 
-    window = IntensityWindow(a.window_G, "G", center_g=a.center_g)
+    window = (IntensityWindow(a.window_G, "G", center_g=a.center_g) if a.window_G
+              else IntensityWindow(a.window_mT, "mT", center_g=a.center_g))
     design = Design(a.design, tuple(a.bridge) if a.bridge else None)
     rows, shown = measure_series(a.folder, design, window, repeats=not a.no_repeats, epraya=a.epraya)
     print()
