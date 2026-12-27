@@ -12,13 +12,16 @@ from .._types import as_value
 from ..budget import error_budget
 from ..clay import ClaySample
 from ..dose_rate import BQ_PER_KG, Sediment, available_factor_sets
+from ..history import History
 from ..i18n import tr
 from ..record import load_record
+from ..uptake import LinearUptake, USModel
 from ._common import (
     FULL,
     FilePool,
     More,
     PanelError,
+    PastWater,
     ReportMeta,
     Texts,
     card,
@@ -71,6 +74,9 @@ class ClayPanel(ResultPanel):
         self.K = v("K (⁴⁰K)", 0.05, 0.005, "%")
         self.Ra = v("²²⁶Ra, if measured apart (0: equilibrium)", 0.0, 0.0, "µg/g")
         self.water = v("Water (water mass / dry mass)", 0.05, 0.02)
+        self.past = PastWater(T, v, "Ma")
+        self.entry = T.options(w.Dropdown(options=["EU", "LU"], value="EU", **FULL),
+                               lambda: [(tr("there since the clay formed"), "EU"), (tr("entered steadily"), "LU")])
 
         self.quartz = v("Quartz fraction", 0.0, 0.0, "(0–1)")
         self.radius = v("Quartz grain radius", 0.0, 0.0, "µm")
@@ -93,7 +99,8 @@ class ClayPanel(ResultPanel):
                  row(self.open), self._place("open"), grid(self.De)),
             card(T, "Rock around the clay",
                  hint(T, "Contents of the whole rock, per dry mass."),
-                 self.sed_unit, grid(self.U, self.Th, self.K, self.Ra, self.water)),
+                 self.sed_unit, grid(self.U, self.Th, self.K, self.Ra, self.water),
+                 grid(field(T, "Uranium of the rock", self.entry)), self.past.widget.widget),
             card(T, "Grains and radon",
                  hint(T, "The clay takes the whole alpha dose of the rock, some nine tenths of the total. Quartz "
                          "grains concentrate it in the clay; U and Th inside coarse minerals (zircon) and radon that "
@@ -152,11 +159,12 @@ class ClayPanel(ResultPanel):
             raise PanelError(tr("Quartz and other minerals must add up to less than 1"))
         gamma = rv(self.gamma)
         return ClaySample(
-            De=(1e3 * De[0], 1e3 * De[1]), sediment=Sediment(U=U, Th=Th, K=K, water=rv(self.water), U_ra226=Ra),
+            De=(1e3 * De[0], 1e3 * De[1]), sediment=Sediment(U=U, Th=Th, K=K, water=self.past.of(rv(self.water)), U_ra226=Ra),
             quartz=q, quartz_radius_um=radius, clay=(1 - q[0] - other[0], other[1]) if other[0] > 0 else None,
             U_in_clay=rv(self.U_in), Th_in_clay=rv(self.Th_in), radon=rv(self.radon), thoron=rv(self.thoron),
             k_alpha=rv(self.k_alpha), gamma=gamma if gamma[0] > 0 else None, cosmic=rv(self.cosmic),
-            decay=bool(self.decay.value), factors=self.factors.value)
+            decay=bool(self.decay.value), factors=self.factors.value,
+            uptake=LinearUptake() if self.entry.value == "LU" else None)
 
     def _on_open(self, change) -> None:
         files = uploaded(self.open)
@@ -176,15 +184,20 @@ class ClayPanel(ResultPanel):
         """Fill the form from a sample."""
         if not isinstance(c, ClaySample):
             raise PanelError(tr("The file does not hold a clay"))
+        s = c.sediment
+        if not PastWater.fits(s.water) or any(isinstance(x, History) for x in (s.U, s.Th, s.K, s.U_ra226)) \
+                or c.uptake not in (None, USModel(-1.0), LinearUptake()):
+            raise PanelError(tr("This sample uses options that the form does not have (periods in the past, fixed beta "
+                                "factors…); compute it from code"))
 
         def put(box, x, k: float = 1.0):
             q = as_value(x)
             box.value_widget.value, box.sigma_widget.value = q.value * k, q.sigma * k
 
         self.sed_unit.value = "content"
-        s = c.sediment
+        self.entry.value = "LU" if c.uptake == LinearUptake() else "EU"
         for box, x in ((self.U, s.U), (self.Th, s.Th), (self.K, s.K), (self.Ra, s.U_ra226 or 0.0),
-                       (self.water, s.water), (self.quartz, c.quartz), (self.radius, c.quartz_radius_um),
+                       (self.water, self.past.fill(s.water)), (self.quartz, c.quartz), (self.radius, c.quartz_radius_um),
                        (self.U_in, c.U_in_clay), (self.Th_in, c.Th_in_clay), (self.radon, c.radon),
                        (self.thoron, c.thoron), (self.k_alpha, c.k_alpha), (self.gamma, c.gamma or 0.0),
                        (self.cosmic, c.cosmic)):
@@ -220,7 +233,8 @@ class ClayPanel(ResultPanel):
                  "k_alpha", "gamma", "cosmic")
         return {"eprdating": __version__, "material": "clay", **{k: read_value(getattr(self, k)) for k in boxes},
                 "De_unit": "kGy", "content_unit": self.sed_unit.value, "decay": self.decay.value,
-                "factors": self.factors.value, "monte_carlo": self.n_mc.value,
+                "factors": self.factors.value, "uranium_entry": self.entry.value, "past_water": self.past.settings(),
+                "monte_carlo": self.n_mc.value,
                 "age_Ma": None if self.result is None else self.result.age / 1e3}
 
     def _export(self) -> str:

@@ -551,8 +551,17 @@ geo = ToothLayers(
 gibbsite = compound("gibbsite", {"Al": 1, "O": 3, "H": 3})   # any formula
 ```
 
-Compositions are fixed inputs; the Monte Carlo samples the thicknesses,
-densities and water contents.
+The two compositions that matter most can be given with their uncertainty,
+which then enters the Monte Carlo and the error budget:
+
+```python
+geo = ToothLayers(enamel_um=1100, dentine_mineral=(0.70, 0.05), sediment_calcite=(0.2, 0.1))
+```
+
+`dentine_mineral` is the mass fraction of mineral in the dentine (the rest,
+collagen and water two to one) and `sediment_calcite` that of calcite in the
+dry sediment. In a typical tooth an error of 0.05 in the first and of 0.2 in the
+second change the age by less than 0.2 %.
 
 ### Beta attenuation: theory or simulation
 
@@ -593,10 +602,36 @@ sample = ToothSample(..., sediment=sediment, cosmic=cosmic)
 
 The sediment beta and gamma dose rates follow the water history (a measured
 gamma dose rate is taken as today's and rescaled to the water of each
-period), and the cosmic dose rate follows the depth. Each segment value is
-sampled in the Monte Carlo; the break times are fixed. The tooth's own
-components keep the present-day dentine, enamel and cementum water. A
-gradual change is approximated with several short segments.
+period), and the cosmic dose rate follows the depth. The tooth's own
+components keep the present-day dentine, enamel and cementum water.
+
+**Dates with an error.** `breaks=[(15, 3)]` is a change 15 ± 3 ka ago. Every
+value and every date is sampled in the Monte Carlo and has its row in the error
+budget. Two histories that change at the same date, with the same error, share
+it: they are the effects of one event.
+
+**Gradual changes.** With `gradual=True` each value is the one *at* its date,
+and between dates the parameter goes in a straight line:
+
+```python
+# from 30 % water 15 ka ago down to today's 12 %, little by little
+water = History([(0.12, 0.03), (0.30, 0.08)], breaks=[(15, 3)], gradual=True)
+# buried steadily during the last 50 ka
+cosmic = cosmic_history(History([(6.0, 0.3), 0.0], breaks=[50], gradual=True), ...)
+```
+
+**Radon that escaped more or less in the past.** `U_ra226` is the 226Ra (and what
+follows it) in the sediment, as µg/g of U in equilibrium; a history of it
+describes a radon loss that was not always today's. The contents `U`, `Th` and
+`K` accept histories too:
+
+```python
+Sediment(U=2.0, Th=6.0, K=1.0, U_ra226=History([1.2, 2.0], breaks=[(10, 3)]))   # 40 % is lost, but only for 10 ka
+```
+
+The interface and the tables of samples have one change of water (*The water was
+different in the past*; columns `past_water`, `past_water_date` and
+`past_water_gradual`). The rest is for code.
 
 ---
 
@@ -633,8 +668,25 @@ fluence_to_dose(1e12)                              # Gy of 1e12 He+/cm2 of 1.5 M
 * **Decay.** U, Th and K were more abundant when the clay formed; it matters
   beyond some tens of Ma (`decay=False` leaves it out).
 
-U gained or lost since the clay formed is not modelled. Everything else
-(reports, records, tables, figures) works as with teeth. Checked against ten
+**Uranium that came or went.** A clay is a closed system by default. What is
+known about its past goes in the sediment as histories (dates in ka), and
+uranium that entered little by little in `uptake`:
+
+```python
+from eprdating import History, LinearUptake
+
+ClaySample(De=..., sediment=Sediment(U=History([11.5, 20], [(2000, 500)]), Th=25.3, water=History([0.05, 0.30], [2000])))
+ClaySample(De=..., sediment=..., uptake=LinearUptake())     # from none to today's, steadily
+clay.uranium_range()       # {0.5: 10309, 1.0: 6893, 2.0: 4146}: ages in ka if the mean uranium was 0.5, 1 or 2 times today's
+```
+
+Usually nothing in the clay fixes that history. `uranium_range` then shows how
+much depends on it (in this example, 4.1 to 10.3 Ma around 6.9 Ma), and the
+error budget and the report give it next to the age, never inside its error.
+226Ra or 234U out of equilibrium say that something moved in the last million
+years; equilibrium does not prove that nothing moved before.
+
+Everything else (reports, records, tables, figures) works as with teeth. Checked against ten
 published dose rates and ages: [Validation](validation.md#clays-published-dose-rates-and-ages).
 
 ---

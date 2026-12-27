@@ -13,6 +13,8 @@ from pathlib import Path
 
 import ipywidgets as w
 
+from .._types import as_value
+from ..history import History
 from ..i18n import get_language, language, tr
 from ..report import LINE_PATH, Aliquot  # noqa: F401 - Aliquot is used by the panels
 
@@ -258,6 +260,48 @@ class More:
 
 
 FULL = {"layout": w.Layout(width="100%")}
+
+
+class PastWater:
+    """Water of the sediment that was different in the past: its value, when it
+    changed and how. ``ka`` is the unit of the date in ka (1000 for Ma)."""
+
+    def __init__(self, T: Texts, v, unit: str = "ka") -> None:
+        self.ka = 1000.0 if unit == "Ma" else 1.0
+        self.water = v("Water before the change", 0.0, 0.0)
+        self.date = v("Date of the change (0: none)", 0.0, 0.0, unit)
+        self.gradual = checkbox(T, "It changed little by little from that date to today", value=False)
+        self.widget = More(T, "The water was different in the past", grid(self.water, self.date), self.gradual)
+
+    def of(self, today: tuple[float, float]) -> tuple[float, float] | History:
+        """Water for the sample, given today's."""
+        date = read_value(self.date)
+        if date[0] <= 0:
+            return today
+        return History([today, read_value(self.water)], [(date[0] * self.ka, date[1] * self.ka)],
+                       gradual=bool(self.gradual.value))
+
+    def fill(self, x) -> tuple[float, float]:
+        """Fill the fields from the water of a sample; returns today's."""
+        past = x if isinstance(x, History) and x.breaks else None
+        q = as_value(0.0) if past is None else past.values[1]
+        self.water.value_widget.value, self.water.sigma_widget.value = q.value, q.sigma
+        self.date.value_widget.value = 0.0 if past is None else past.breaks[0] / self.ka
+        self.date.sigma_widget.value = 0.0 if past is None else past.break_errors[0] / self.ka
+        self.gradual.value = past is not None and past.gradual
+        if past is not None:
+            self.widget.toggle(True)
+        q = x.values[0] if isinstance(x, History) else as_value(x)
+        return q.value, q.sigma
+
+    @staticmethod
+    def fits(x) -> bool:
+        """Whether the fields can hold this water."""
+        return not isinstance(x, History) or len(x.breaks) <= 1
+
+    def settings(self) -> dict:
+        return {"water": read_value(self.water), "date_ka": [q * self.ka for q in read_value(self.date)],
+                "gradual": self.gradual.value}
 
 
 def number(value: float = 0.0) -> w.FloatText:

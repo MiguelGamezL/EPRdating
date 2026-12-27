@@ -8,7 +8,24 @@
   can explain. It works in the Monte Carlo, the error budget, the joint age,
   the reports, the tables and the interface. Checked against the *n* and ages
   published for Fumane and Isoletta (`PUBLISHED_FINDINGS.md`).
+- **Histories.** The dates of a `History` can have an error, sampled in the
+  Monte Carlo and shown in the error budget, and a change can be gradual
+  (`gradual=True`). Besides the water, the cosmic and the gamma dose rates, the
+  contents of the sediment and its 226Ra (radon that escaped more or less in the
+  past) can change in time. Histories that change at the same date share it.
+- **Clays that were not a closed system.** Contents and water can follow a
+  `History`, uranium can enter steadily (`uptake`), and `uranium_range` gives
+  the ages if the mean uranium was half or twice today's, which the error budget
+  and the report show next to the age.
+- **Composition of the layers with its uncertainty:**
+  `ToothLayers(dentine_mineral=(0.70, 0.05), sediment_calcite=(0.2, 0.1))`.
+- One change of the water in the interface and in the tables of samples
+  (`past_water`, `past_water_date`, `past_water_gradual`), with the two
+  compositions and, for clays, how the uranium entered (`rock_uptake`).
 - `joint_age` takes one uptake model for each sample.
+- **Fix:** a sample with a history of exactly two dates was saved in a form that
+  could not be opened again (`TypeError`). Files saved like that by 0.3 and
+  0.4 now open.
 
 ## 0.4.0 — 2026-12-26
 

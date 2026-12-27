@@ -255,28 +255,24 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    the AU model, which assumes one continuous history: an uptake rate that
    changes linearly with time, with the uranium leaving at the 234U/238U it
    came in with. A sudden loss is not described by it.
-3. **Material compositions are inputs, not uncertainties.** Enamel is
-   hydroxyapatite, sediment silica and dentine 70 % mineral, 20 % collagen,
-   10 % water by default; any composition can be given (`compound`,
-   `mixture`, `sediment_material`, `dentine_material`). The Monte Carlo samples
-   thicknesses, stripping, densities and water contents, but not
-   compositions, which change the beta factors by 2–3 % at most (calcite
-   instead of quartz: −2 % in the sediment factor). The Geant4 curves were
+3. **Compositions.** Enamel is hydroxyapatite, sediment silica and dentine
+   70 % mineral, 20 % collagen, 10 % water by default; any composition can be
+   given (`compound`, `mixture`, `sediment_material`, `dentine_material`). The
+   mineral of the dentine and the calcite of the sediment accept an uncertainty;
+   both together change an age by less than 0.2 %. The Geant4 curves were
    simulated for silica and the default dentine, and take other compositions
    only through their stopping power and attenuation.
-4. **Environmental histories are piecewise constant.** Sediment water, cosmic
-   dose rate (from a burial-depth history, `cosmic_history`) and gamma can
-   change during burial (`History`); each segment value is sampled in the
-   Monte Carlo, the break times are fixed. The water of the dental tissues and
-   the beta factors of the tooth keep their present-day values.
+4. **Burial histories** (`History`) follow the water, contents and radon of the
+   sediment, the depth and the gamma dose rate. The water of the dental tissues
+   and the beta factors of the dentine and enamel keep their present-day values.
 5. **Alpha escape at layer surfaces** is optional (`alpha_escape=True`,
    needs a `ToothLayers` geometry; off by default). It matters only for enamel
    not stripped beyond the alpha range (12–40 µm): ~1 % of the enamel alpha
    dose for 300 µm, plus the alphas entering from dentine and sediment. Tracks
    are straight, with constant stopping per emitter.
 6. **Radon loss from the sediment** is entered as a 226Ra deficit
-   (`Sediment(U_ra226=...)`) and lowers only the 226Ra-onward part of the U
-   chain (about 58 % of its beta dose).
+   (`Sediment(U_ra226=...)`, constant or a `History`) and lowers only the
+   226Ra-onward part of the U chain (about 58 % of its beta dose).
 7. **Reference data.** Guérin et al. (2011) give no uncertainties for their
    conversion factors, so the relative ones of Adamiec & Aitken (1998) are
    used, as in DRAC. Under less than ~1.5 hg/cm² of cover (about 0.8 m of
@@ -285,9 +281,9 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 8. **Dentine thickness.** When it is unknown the default is 2000 µm; the beta
    dose it gives to the enamel is within 1–2 % of that of an infinitely thick
    dentine.
-9. **Clays.** Uranium and thorium are constant in time apart from their decay:
-   a gain or loss after the clay formed is not modelled, nor is a water content
-   that changes. The correction for quartz grains has been checked with one
+9. **Clays.** Uranium, thorium and water can change in time, but nothing in the
+   clay itself usually says how: `uranium_range` gives the ages between two
+   extremes, which are often further apart than the error. The correction for quartz grains has been checked with one
    published sample, and De from clay spectra has not been compared with another
    laboratory (`CLAY_FINDINGS.md`).
 

@@ -61,9 +61,9 @@ def test_inputs_without_uncertainty_are_listed(tooth):
 def test_budget_of_histories_and_useries(tooth):
     wet = replace(tooth, sediment=replace(tooth.sediment, water=History([(0.1, 0.05), (0.3, 0.1)], [20])))
     b = wet.error_budget()
-    assert b.row("sed_water#1").label == "Sediment water, period 2"
+    assert b.row("sed_water#1").label == "Sediment water, value 2 of its history"
     with language("es"):
-        assert b.row("sed_water#1").label == "Agua del sedimento, período 2"
+        assert b.row("sed_water#1").label == "Agua del sedimento, valor 2 de su historia"
         assert "Sediment water" in b.summary()  # the text summary stays in English
     us = USESRSample(tooth=tooth, enamel=UseriesData((0.15, 0.01), (1.2, 0.02)),
                      dentine=UseriesData((0.2, 0.01), (1.2, 0.02)))

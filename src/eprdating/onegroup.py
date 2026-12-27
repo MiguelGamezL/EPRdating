@@ -312,6 +312,12 @@ class ToothLayers:
     :class:`~eprdating.Value`; the uncertainties are sampled by
     :meth:`eprdating.ToothSample.age_mc`.
 
+    dentine_mineral : mass fraction of mineral in the dentine and cementum
+        (0.7 by default); the rest is collagen and water, two to one.
+    sediment_calcite : mass fraction of calcite in the dry sediment; the rest
+        is ``sediment`` (silica by default).
+        Both are for giving the composition with its uncertainty; ``dentine``,
+        ``cementum`` and ``sediment`` accept any other :class:`Material`.
     transport : "one-group" (the theory of ROSY, default) or "geant4", curves
         simulated with the full beta spectra (:mod:`eprdating.betakernel`).
         They give a smaller beta dose from dentine and sediment, by some 5-20 %,
@@ -336,9 +342,11 @@ class ToothLayers:
     sediment: Material = SILICA
     scatter_factor: float = 1.0
     transport: str = "one-group"
+    dentine_mineral: ValueLike | None = None
+    sediment_calcite: ValueLike | None = None
     _cache: dict = field(default_factory=dict, repr=False)
 
-    #: geometric inputs that may carry an uncertainty
+    #: inputs that may carry an uncertainty (see :meth:`inputs`)
     GEOMETRY = (
         "enamel_um", "dentine_um", "cementum_um", "strip_outer_um", "strip_inner_um",
         "enamel_density", "dentine_density", "cementum_density", "sediment_density",
@@ -347,6 +355,12 @@ class ToothLayers:
     def __post_init__(self) -> None:
         if self.transport not in ("one-group", "geant4"):
             raise ValueError('transport must be "one-group" or "geant4"')
+        for name in ("dentine_mineral", "sediment_calcite"):
+            x = getattr(self, name)
+            if x is not None and not 0 <= as_value(x).value <= 1:
+                raise ValueError(f"{name} is a mass fraction, between 0 and 1")
+        if self.dentine_mineral is not None and self.dentine != DENTINE:
+            raise ValueError("give the dentine as a material or by its mineral fraction, not both")
         self._cache = {}  # dataclasses.replace would share the factors of the other geometry
 
     def __setattr__(self, name: str, value) -> None:
@@ -357,8 +371,25 @@ class ToothLayers:
     def _x(self, name: str) -> float:
         return as_value(getattr(self, name)).value
 
+    def inputs(self) -> tuple[str, ...]:
+        """Names of the inputs that may carry an uncertainty: the geometry, and
+        the composition of the layers where it was given."""
+        return (*self.GEOMETRY, *(k for k in ("dentine_mineral", "sediment_calcite") if getattr(self, k) is not None))
+
     def nominal_values(self) -> dict:
-        return {k: self._x(k) for k in self.GEOMETRY}
+        return {k: self._x(k) for k in self.inputs()}
+
+    def materials(self) -> dict[str, Material]:
+        """Dry composition of each layer."""
+        dentine, cementum, sediment = self.dentine, self.cementum, self.sediment
+        if self.dentine_mineral is not None:
+            m = min(max(self._x("dentine_mineral"), 0.0), 1.0)
+            dentine = dentine_material(m, (1 - m) * 2 / 3, (1 - m) / 3)
+            cementum = dentine if cementum == DENTINE else cementum
+        if self.sediment_calcite is not None:
+            c = min(max(self._x("sediment_calcite"), 0.0), 1.0)
+            sediment = mixture("sediment", [(sediment, 1 - c), (CALCITE, c)])
+        return {"enamel": self.enamel, "dentine": dentine, "cementum": cementum, "sediment": sediment}
 
     def at(self, **values) -> ToothLayers:
         """Copy with the given fields set (floats), e.g. one Monte Carlo draw."""
@@ -372,18 +403,19 @@ class ToothLayers:
 
     def _stack(self, source: str) -> tuple[list[Layer], int]:
         x = self._x
-        sed = self.sediment.with_water(self.sediment_water)
+        mat = self.materials()
+        sed = mat["sediment"].with_water(self.sediment_water)
         # "sediment" is the sediment on both sides (the inner one matters when
         # there is little or no dentine); "sediment_outer"/"sediment_inner" split it
         layers = [Layer(sed, math.inf, 1.0 if source in ("sediment", "sediment_outer") else 0.0)]
         if x("cementum_um") > 0:
-            layers.append(Layer(self.cementum.with_water(self.cementum_water),
+            layers.append(Layer(mat["cementum"].with_water(self.cementum_water),
                                 x("cementum_um") * 1e-4 * x("cementum_density"),
                                 1.0 if source == "cementum" else 0.0))
         layers.append(Layer(self.enamel, x("enamel_um") * 1e-4 * x("enamel_density"),
                             1.0 if source == "enamel" else 0.0))
         target = len(layers) - 1
-        layers.append(Layer(self.dentine.with_water(self.dentine_water),
+        layers.append(Layer(mat["dentine"].with_water(self.dentine_water),
                             x("dentine_um") * 1e-4 * x("dentine_density"),
                             1.0 if source == "dentine" else 0.0))
         layers.append(Layer(sed, math.inf, 1.0 if source in ("sediment", "sediment_inner") else 0.0))

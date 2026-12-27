@@ -1,11 +1,22 @@
 """Clays: alpha dose, quartz, radon, decay of the parents and errors."""
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from eprdating import ClaySample, History, Sediment, error_budget, f_test, fit_dose_response, fluence_to_dose
+from eprdating import (
+    ClaySample,
+    History,
+    LinearUptake,
+    Sediment,
+    USModel,
+    error_budget,
+    f_test,
+    fit_dose_response,
+    fluence_to_dose,
+)
 from eprdating.clay import DECAY, shell_fraction
 
 ROCK = Sediment(U=(11.5, 0.6), Th=(25.3, 1.3), K=(0.02, 0.002), water=(0.05, 0.02))
@@ -103,10 +114,55 @@ def test_wrong_fractions(kw):
         ClaySample(De=1e5, sediment=ROCK, **kw)
 
 
-def test_water_history_is_refused():
-    water = History([0.1, 0.3], [10])
-    with pytest.raises(TypeError, match="water history"):
-        ClaySample(De=1e5, sediment=Sediment(U=1, Th=1, K=1, water=water))
+def test_histories_of_the_rock():
+    """Two periods, by hand; dates in ka."""
+    De, t1 = 334e3, 2000.0
+    kw = {"decay": False}
+    now = ClaySample(De=De, sediment=Sediment(U=10, Th=20, K=0.5, water=0.05), **kw).dose_rate()
+    then = ClaySample(De=De, sediment=Sediment(U=15, Th=20, K=0.5, water=0.40), **kw).dose_rate()
+    c = ClaySample(De=De, sediment=Sediment(U=History([10, 15], [t1]), Th=20, K=0.5, water=History([0.05, 0.40], [t1])),
+                   **kw)
+    assert c.dose_rate() == pytest.approx(now)
+    assert c.age().age == pytest.approx(t1 + (De - now * t1) / then, rel=1e-9)
+    # the two changes are one event: one date
+    b = ClaySample(De=De, sediment=Sediment(U=History([10, 15], [(t1, 500)]), Th=20, K=0.5,
+                                            water=History([0.05, 0.40], [(t1, 500)])), **kw).error_budget()
+    assert [r.key for r in b.rows] == ["change#0"]
+    assert b.rows[0].label == "Date of change 1" and b.rows[0].effect < 0  # more recent U-rich period: older
+    # with the decay of the parents, the same dose in the other direction
+    d = replace(c, decay=True)
+    T = d.age().age
+    assert T < c.age().age
+    assert d.dose_at(T).De == pytest.approx(De, rel=1e-9)
+    with pytest.raises(TypeError, match="cannot be a history"):
+        ClaySample(De=De, sediment=ROCK, quartz=History([0.1, 0.2], [10]))
+
+
+def test_uranium_that_entered_steadily():
+    rock = Sediment(U=10, Th=0, K=0)
+    closed = ClaySample(De=334e3, sediment=rock, decay=False)
+    steady = replace(closed, uptake=LinearUptake())
+    assert steady.age().age == pytest.approx(2 * closed.age().age, rel=1e-3)
+    assert replace(closed, uptake=USModel(-1.0)).age().age == pytest.approx(closed.age().age, rel=1e-9)
+    # a recent entry needs a long time; the thorium limits the age
+    with_th = ClaySample(De=334e3, sediment=Sediment(U=10, Th=20, K=0), uptake=USModel(2.0))
+    assert with_th.age().age < ClaySample(De=334e3, sediment=Sediment(U=0, Th=20, K=0)).age().age
+    with pytest.raises(ValueError, match="not both"):
+        ClaySample(De=1e5, sediment=Sediment(U=History([1, 2], [10])), uptake=LinearUptake())
+
+
+def test_uranium_range(clay):
+    r = clay.uranium_range()
+    assert r[1.0] == pytest.approx(clay.age().age)
+    assert r[2.0] < r[1.0] < r[0.5]
+    steady = replace(clay, uptake=LinearUptake()).age().age
+    assert r[0.5] == pytest.approx(steady, rel=0.01)
+    b = clay.error_budget()
+    assert b.uptake_range == {"mean uranium half of today's": r[0.5], "mean uranium twice today's": r[2.0]}
+    assert "Ma" in b.uptake_text()
+    assert ClaySample(De=1e5, sediment=ROCK, gamma=5.0).uranium_range()[2.0] > 0
+    with pytest.raises(ValueError, match="already given"):
+        replace(clay, uptake=LinearUptake()).uranium_range()
 
 
 def test_fluence():

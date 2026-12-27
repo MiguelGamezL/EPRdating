@@ -47,6 +47,8 @@ def _encode(x):
             v = getattr(x, f.name)
             if f.name == "partition" and v is not None and v == load_partition():
                 v = None  # the package's own table, loaded on first use
+            if isinstance(x, History) and isinstance(v, tuple):
+                v = list(v)  # two dates are not a value with its error
             out[f.name] = _encode(v)
         return out
     if isinstance(x, dict):
@@ -71,7 +73,10 @@ def _decode(x):
     if cls is None:
         raise ValueError(f"unknown class {x['class']!r} in the record")
     known = {f.name for f in dataclasses.fields(cls)}
-    return cls(**{k: _decode(v) for k, v in x.items() if k != "class" and k in known})
+    kw = {k: _decode(v) for k, v in x.items() if k != "class" and k in known}
+    if cls is History and isinstance(kw.get("breaks"), Value):  # written by 0.3 or 0.4: two dates
+        kw["breaks"] = [kw["breaks"].value, kw["breaks"].sigma]
+    return cls(**kw)
 
 
 def to_record(sample, **extra) -> dict:

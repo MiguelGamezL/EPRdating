@@ -36,7 +36,7 @@ from .dose_rate import (
     u_series_split,
     water_correction,
 )
-from .history import History, integrate
+from .history import Environment, History, integrate
 from .onegroup import ToothLayers
 from .series import USeries, load_partition
 from .uptake import USModel
@@ -54,7 +54,9 @@ class DoseRateComponent:
     profile: for a constant source whose rate changed in the past,
              ``(breaks, rates)``: piecewise-constant rates in ka before
              present (see :class:`eprdating.history.History`); ``rate`` is
-             then ``rates[0]``.
+             then today's.
+    dose   : the accumulated dose as a function of time (Gy, ka), when none
+             of the above describes it; ``rate`` is then only informative.
     """
 
     name: str
@@ -62,6 +64,7 @@ class DoseRateComponent:
     uptake: USModel | None = None
     G: Callable[[float], float] | None = None
     profile: tuple[Sequence[float], Sequence[float]] | None = None
+    dose: Callable[[float], float] | None = None
 
     def __post_init__(self) -> None:
         if self.profile is not None:
@@ -73,6 +76,8 @@ class DoseRateComponent:
 
     def accumulated(self, T: float) -> float:
         """Dose (Gy) delivered by this component over ``T`` ka."""
+        if self.dose is not None:
+            return self.dose(T)
         if self.profile is not None:
             return integrate(*self.profile, T)
         if self.rate == 0:
@@ -239,9 +244,10 @@ class ToothSample:
         wanted: :meth:`dose_at` and :meth:`dose_mc` work without it.
     enamel_U, dentine_U : present-day U in each tissue.
     sediment : U, Th, K and water content of the surrounding sediment. The
-        water may be a :class:`~eprdating.history.History` (wetter or drier
-        periods); the sediment beta and gamma dose rates then follow it,
-        and the present-day value (its first segment) is used elsewhere.
+        water, the contents and the 226Ra may be a
+        :class:`~eprdating.history.History` (wetter or drier periods, radon
+        that escaped more or less); the sediment beta and gamma dose rates then
+        follow it, and the present-day value is used elsewhere.
     beta : either fixed geometry factors (:class:`eprdating.beta.BetaGeometry`)
         or a layered geometry (:class:`eprdating.onegroup.ToothLayers`), in
         which case beta attenuation is computed with one-group theory for each
@@ -250,8 +256,8 @@ class ToothSample:
         :meth:`age_mc` together with the water contents.
     gamma : external gamma dose rate. If None, computed from ``sediment``
         as an infinite matrix (use in-situ measurements when available).
-        A measured value is taken as today's; with a water history it is
-        rescaled to the water of each period. A
+        A measured value is taken as today's; with a history of the sediment
+        it is rescaled to the water and contents of each period. A
         :class:`~eprdating.history.History` is used as given.
     cosmic : cosmic dose rate (see :func:`eprdating.dose_rate.cosmic_dose_rate`),
         or a :class:`~eprdating.history.History` of it, e.g. from a burial
@@ -340,27 +346,16 @@ class ToothSample:
     )
 
     # ---- parameter handling -------------------------------------------
-    def _environment(self) -> dict:
-        """External inputs that may be histories. In the value dicts a history
-        ``h`` of key ``k`` gives ``k#i`` for each segment and ``k`` = today."""
-        return {"cosmic": self.cosmic, "gamma": self.gamma, "sed_water": self.sediment.water}
-
-    def _histories(self) -> dict[str, History]:
-        return {k: x for k, x in self._environment().items() if isinstance(x, History)}
+    def _environment(self) -> Environment:
+        """External inputs, which may be histories."""
+        s = self.sediment
+        return Environment({"cosmic": self.cosmic, "gamma": self.gamma, "sed_water": s.water, "sed_U": s.U,
+                            "sed_Th": s.Th, "sed_K": s.K, "sed_U_ra226": s.U_ra226})
 
     def _nominal(self) -> dict[str, float]:
         v = {k: as_value(getattr(self, k)).value for k in self._SCALARS if k != "De"}
         v["De"] = np.nan if self.De is None else as_value(self.De).value
-        for key, x in self._environment().items():
-            if isinstance(x, History):
-                v.update({f"{key}#{i}": val for i, val in enumerate(x.nominal())})
-                v[key] = v[f"{key}#0"]
-            elif x is not None:
-                v[key] = as_value(x).value
-        for k in ("U", "Th", "K"):
-            v["sed_" + k] = as_value(getattr(self.sediment, k)).value
-        if self.sediment.U_ra226 is not None:
-            v["sed_U_ra226"] = as_value(self.sediment.U_ra226).value
+        v.update(self._environment().nominal())
         if isinstance(self.beta, BetaGeometry):
             for k, val in self.beta.values().items():
                 v["beta_" + k] = val.value
@@ -372,48 +367,33 @@ class ToothSample:
     def _sample(self, rng: np.random.Generator, n: int) -> dict[str, np.ndarray]:
         s = {k: as_value(np.nan if k == "De" and self.De is None else getattr(self, k)).sample(rng, n)
              for k in self._SCALARS}
-        for key, x in self._environment().items():
-            if isinstance(x, History):
-                s.update({f"{key}#{i}": arr for i, arr in enumerate(x.sample(rng, n))})
-                s[key] = s[f"{key}#0"]
-            elif x is not None:
-                s[key] = as_value(x).sample(rng, n)
-        for k in ("U", "Th", "K"):
-            s["sed_" + k] = as_value(getattr(self.sediment, k)).sample(rng, n)
-        if self.sediment.U_ra226 is not None:
-            s["sed_U_ra226"] = as_value(self.sediment.U_ra226).sample(rng, n)
+        s.update(self._environment().sample(rng, n))
         if isinstance(self.beta, BetaGeometry):
             for k, val in self.beta.values().items():
                 s["beta_" + k] = val.sample(rng, n)
         elif self.sample_geometry:
-            for k in self.beta.GEOMETRY:
+            for k in self.beta.inputs():
                 s["geo_" + k] = as_value(getattr(self.beta, k)).sample(rng, n)
         # physical constraints: no negative concentrations / fractions
         for k, arr in s.items():
             np.clip(arr, 0.0, None, out=arr)
-        for k in ("radon_loss_enamel", "radon_loss_dentine", "radon_loss_cementum"):
-            np.clip(s[k], 0.0, 1.0, out=s[k])
+        for k in ("radon_loss_enamel", "radon_loss_dentine", "radon_loss_cementum", "geo_dentine_mineral",
+                  "geo_sediment_calcite"):
+            if k in s:
+                np.clip(s[k], 0.0, 1.0, out=s[k])
         return s
 
     def _sigmas(self) -> dict[str, float]:
         """1-sigma uncertainty of every sampled input, by the keys of
-        :meth:`_nominal` (a history has one entry per segment)."""
+        :meth:`_nominal` (a history has one entry per value)."""
         s = {k: as_value(getattr(self, k)).sigma for k in self._SCALARS if k != "De"}
         s["De"] = 0.0 if self.De is None else as_value(self.De).sigma
-        for key, x in self._environment().items():
-            if isinstance(x, History):
-                s.update({f"{key}#{i}": q.sigma for i, q in enumerate(x.values)})
-            elif x is not None:
-                s[key] = as_value(x).sigma
-        for k in ("U", "Th", "K"):
-            s["sed_" + k] = as_value(getattr(self.sediment, k)).sigma
-        if self.sediment.U_ra226 is not None:
-            s["sed_U_ra226"] = as_value(self.sediment.U_ra226).sigma
+        s.update(self._environment().sigmas())
         if isinstance(self.beta, BetaGeometry):
             s.update({"beta_" + k: q.sigma for k, q in self.beta.values().items()})
         else:
             s.update({"geo_" + k: as_value(getattr(self.beta, k)).sigma if self.sample_geometry else 0.0
-                      for k in self.beta.GEOMETRY})
+                      for k in self.beta.inputs()})
         return s
 
     def _useries(self, tissue: str, v: dict[str, float]) -> USeries | None:
@@ -432,29 +412,36 @@ class ToothSample:
         return self.partition
 
     # ---- one-group beta factors ------------------------------------------
-    def _onegroup(self, v: dict[str, float], seg: int | None = None) -> dict:
-        """Per-source, per-chain/segment beta factors for the geometry and
-        water contents in ``v`` (nominal geometry if ``v`` has none);
-        ``seg`` selects a segment of a sediment-water history."""
-        wkey = "sed_water" if seg is None else f"sed_water#{seg}"
-        geo_vals = {k: v.get("geo_" + k, as_value(getattr(self.beta, k)).value) for k in self.beta.GEOMETRY}
+    def _geometry(self, v: dict[str, float]) -> dict[str, float]:
+        """Geometry and composition in ``v`` (nominal if ``v`` has none)."""
+        nominal = self.beta.nominal_values()
+        return {k: v.get("geo_" + k, x) for k, x in nominal.items()} if self.sample_geometry else nominal
+
+    def _onegroup(self, v: dict[str, float], sediment_water: float | None = None) -> dict:
+        """Per-source, per-chain/segment beta factors for the geometry and water
+        contents in ``v``. With ``sediment_water``, only those of the sediment,
+        for that water content."""
+        geo_vals = self._geometry(v)
         if not self.sample_geometry:
-            geo_vals = self.beta.nominal_values()
-            nom = self._nominal()
-            water = (nom[wkey], nom["dentine_water"], nom["cementum_water"])
-        else:
-            water = (v[wkey], v["dentine_water"], v["cementum_water"])
+            v = self._nominal()
+        only_sediment = sediment_water is not None
+        water = (sediment_water if only_sediment else v["sed_water"], v["dentine_water"], v["cementum_water"])
         b = self.beta
         key = (tuple(geo_vals.values()), water, b.transport, b.scatter_factor,
                *(m.key for m in (b.enamel, b.dentine, b.cementum, b.sediment)))
         cache = self.__dict__.setdefault("_og_cache", {})
-        if key not in cache:
-            geo = self.beta.at(**geo_vals, sediment_water=water[0], dentine_water=water[1],
-                               cementum_water=water[2])
-            segs = ("U238", "U234", "Th230", "Rn222", "U235", "Pa231")
-            if len(cache) > 8:  # keep the nominal entries, not every MC draw
-                cache.clear()
-            cache[key] = {
+        if key in cache:
+            return cache[key]
+        if only_sediment and (key, "sediment") in cache:
+            return cache[key, "sediment"]
+        geo = b.at(**geo_vals, sediment_water=water[0], dentine_water=water[1], cementum_water=water[2])
+        segs = ("U238", "U234", "Th230", "Rn222", "U235", "Pa231")
+        out = {
+            "sediment": {c: geo.chain_fraction("sediment", c) for c in ("U", "Th", "K")},
+            "sediment_seg": {s: geo.chain_fraction("sediment", s) for s in segs},
+        }
+        if not only_sediment:
+            out |= {
                 "enamel": {s: geo.chain_fraction("enamel", s) for s in segs},
                 "dentine": {s: geo.chain_fraction("dentine", s) for s in segs},
                 "enamel_U": geo.chain_fraction("enamel", "U"),
@@ -462,10 +449,11 @@ class ToothSample:
                 "cementum": ({s: geo.chain_fraction("cementum", s) for s in segs}
                              if geo_vals["cementum_um"] > 0 else None),
                 "cementum_U": geo.chain_fraction("cementum", "U") if geo_vals["cementum_um"] > 0 else 0.0,
-                "sediment": {c: geo.chain_fraction("sediment", c) for c in ("U", "Th", "K")},
-                "sediment_seg": {s: geo.chain_fraction("sediment", s) for s in segs},
             }
-        return cache[key]
+        if len(cache) > 64:  # keep the nominal entries, not every MC draw
+            cache.clear()
+        cache[(key, "sediment") if only_sediment else key] = out
+        return out
 
     # ---- model -----------------------------------------------------------
     def components(
@@ -544,19 +532,19 @@ class ToothSample:
         entering it from the neighbouring layers: ``(k_scale, G, components)``."""
         if not isinstance(self.beta, ToothLayers):
             raise TypeError("alpha_escape needs a ToothLayers geometry (thicknesses and stripping)")
-        geo = (self.beta.nominal_values() if not self.sample_geometry else
-               {k: v.get("geo_" + k, as_value(getattr(self.beta, k)).value) for k in self.beta.GEOMETRY})
+        geo = self._geometry(v)
         energy = self.alpha_efficiency == "energy"
-        outer = self.beta.cementum if geo["cementum_um"] > 0 else self.beta.sediment
+        mat = self.beta.at(**geo).materials()
+        outer, dentine = mat["cementum" if geo["cementum_um"] > 0 else "sediment"], mat["dentine"]
         key = (geo["enamel_um"], geo["strip_outer_um"], geo["strip_inner_um"], geo["enamel_density"],
-               energy, self.alpha_eref, outer.key, self.beta.enamel.key, self.beta.dentine.key)
+               energy, self.alpha_eref, outer.key, self.beta.enamel.key, dentine.key)
         cache = self.__dict__.setdefault("_alpha_cache", {})
         if key not in cache:
             if len(cache) > 8:
                 cache.clear()
             cache[key] = escape_fractions(*key[:4], energy=energy, e_ref=self.alpha_eref,
                                           material=self.beta.enamel, outer_material=outer,
-                                          inner_material=self.beta.dentine)
+                                          inner_material=dentine)
         esc = cache[key]
         seg_k = segment_k_ratios(self.alpha_eref) if energy else dict.fromkeys(esc["own"], 1.0)
         part = self._partition()["alpha"]
@@ -594,46 +582,56 @@ class ToothSample:
 
     def _external(self, v: dict[str, float], cf: ConversionFactors) -> list[DoseRateComponent]:
         """Sediment beta, gamma and cosmic components, following any history."""
-        hist = self._histories()
+        env = self._environment()
+        soil = ("sed_water", "sed_U", "sed_Th", "sed_K", "sed_U_ra226")
+        layers = not isinstance(self.beta, BetaGeometry)
+        nominal = None if self.sample_geometry or not layers else self._nominal()
 
-        def segments(key):
-            return [v[f"{key}#{i}"] for i in range(len(hist[key]))]
+        def dry(e: dict) -> dict[str, float]:
+            return matrix_dose_rates(e["sed_U"], e["sed_Th"], e["sed_K"], cf, U_ra226=e.get("sed_U_ra226"))
 
-        ura = v.get("sed_U_ra226")
-        dry = matrix_dose_rates(v["sed_U"], v["sed_Th"], v["sed_K"], cf, U_ra226=ura)
-        w_now = v["sed_water"]
-        if "sed_water" in hist:
-            waters, wbreaks = segments("sed_water"), hist["sed_water"].breaks
+        def beta(e: dict) -> float:
+            if not layers:
+                return v["beta_external"] * water_correction(dry(e)["beta"], e["sed_water"], "beta")
+            water = e["sed_water"]
+            if nominal is not None:  # factors of the nominal water of the same period
+                water = self._nominal_water(e["sed_water"], v, nominal)
+            return self._sediment_beta(e, cf, self._onegroup(v, water))
+
+        def matrix_gamma(e: dict) -> float:
+            return water_correction(dry(e)["gamma"], e["sed_water"], "gamma")
+
+        def component(name: str, keys: tuple[str, ...], rate) -> DoseRateComponent:
+            breaks, rates = env.profile(v, keys, rate)
+            today = rate({k: v[k] for k in keys if k in v})
+            return DoseRateComponent(name, today, profile=(breaks, rates) if breaks else None)
+
+        if "gamma" in env.histories:
+            gamma = component("gamma", ("gamma",), lambda e: e["gamma"])
+        elif "gamma" in v:  # measured today: rescaled to the water and contents of each period
+            now = {k: v[k] for k in soil if k in v}
+            contents = any(k in env.histories for k in soil[1:]) and dry(now)["gamma"] > 0
+            wet = lambda e: water_correction(1.0, e["sed_water"], "gamma")
+            relative = matrix_gamma if contents else wet
+            gamma = component("gamma", soil, lambda e: v["gamma"] * relative(e) / relative(now))
         else:
-            waters, wbreaks = [w_now], ()
-        sed_beta = [self._sediment_beta(v, cf, dry, w, i if "sed_water" in hist else None)
-                    for i, w in enumerate(waters)]
-        if "gamma" in hist:
-            gamma, gbreaks = segments("gamma"), hist["gamma"].breaks
-        elif "gamma" in v:  # measured today: rescale to the water of each period
-            gamma = [v["gamma"] * water_correction(1.0, w, "gamma") / water_correction(1.0, w_now, "gamma")
-                     for w in waters]
-            gbreaks = wbreaks
-        else:
-            gamma, gbreaks = [water_correction(dry["gamma"], w, "gamma") for w in waters], wbreaks
-        if "cosmic" in hist:
-            cosmic, cbreaks = segments("cosmic"), hist["cosmic"].breaks
-        else:
-            cosmic, cbreaks = [v["cosmic"]], ()
+            gamma = component("gamma", soil, matrix_gamma)
+        return [component("sediment beta", soil, beta), gamma, component("cosmic", ("cosmic",), lambda e: e["cosmic"])]
 
-        def component(name, rates, breaks):
-            return DoseRateComponent(name, rates[0], profile=(breaks, rates) if breaks else None)
+    def _nominal_water(self, water: float, v: dict[str, float], nominal: dict[str, float]) -> float:
+        """Nominal water of the period with ``water`` in ``v``, to reuse the
+        beta factors when the geometry is not sampled."""
+        keys = [k for k in nominal if k == "sed_water" or k.startswith("sed_water#")]
+        for k in keys:
+            if v[k] == water:
+                return nominal[k]
+        xs = sorted((v[k], nominal[k]) for k in keys)  # inside a gradual change
+        return round(float(np.interp(water, [a for a, _ in xs], [b for _, b in xs])), 3)
 
-        return [component("sediment beta", sed_beta, wbreaks), component("gamma", gamma, gbreaks),
-                component("cosmic", cosmic, cbreaks)]
-
-    def _sediment_beta(self, v: dict[str, float], cf: ConversionFactors, dry: dict, water: float,
-                       seg: int | None) -> float:
-        """Beta dose rate from the sediment into the enamel for one water content."""
-        if isinstance(self.beta, BetaGeometry):
-            return v["beta_external"] * water_correction(dry["beta"], water, "beta")  # diseq. via dry
-        og = self._onegroup(v, seg)
-        U, ura = v["sed_U"], v.get("sed_U_ra226")
+    def _sediment_beta(self, e: dict[str, float], cf: ConversionFactors, og: dict) -> float:
+        """Beta dose rate from the sediment into the enamel, for the water and
+        contents in ``e`` and the beta factors ``og``."""
+        U, ura = e["sed_U"], e.get("sed_U_ra226")
         u_beta = U * og["sediment"]["U"]
         if ura is not None and U > 0:
             # U chain out of equilibrium: rescale with the per-segment attenuation
@@ -649,8 +647,8 @@ class ToothSample:
             u_beta = ura * og["sediment"]["U"] * u_series_split("beta")[1]
         return (
             u_beta * cf.get("U", "beta").value
-            + sum(v["sed_" + nuc] * cf.get(nuc, "beta").value * og["sediment"][nuc] for nuc in ("Th", "K"))
-        ) / (1.0 + water)
+            + sum(e["sed_" + nuc] * cf.get(nuc, "beta").value * og["sediment"][nuc] for nuc in ("Th", "K"))
+        ) / (1.0 + e["sed_water"])
 
     # ---- dose rates without a De -----------------------------------------
     def dose_at(self, T: float) -> AgeResult:

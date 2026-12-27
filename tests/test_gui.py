@@ -389,7 +389,7 @@ def test_report_has_the_spectra_behind_the_age_and_opens_again(series, tmp_path)
 def test_opening_a_sample_the_form_cannot_hold(tmp_path):
     from eprdating import History, Sediment, ToothLayers, ToothSample, save_record
 
-    s = ToothSample(De=(60, 3), enamel_U=0.5, dentine_U=10, sediment=Sediment(U=2, water=History([0.1, 0.3], [20])),
+    s = ToothSample(De=(60, 3), enamel_U=0.5, dentine_U=10, sediment=Sediment(U=2, water=History([0.1, 0.3, 0.1], [20, 40])),
                     beta=ToothLayers(enamel_um=1000), cosmic=0.2)
     age = app().age
     age._guard(lambda: age.open_file(save_record(s, tmp_path / "s.json")), "open")
@@ -563,3 +563,33 @@ def test_plan_of_a_series(series):
     assert (p.model.value, p.unit.value) == ("LIN", "Gy")
     assert p.De.value_widget.value == pytest.approx(a.de.drc.De, rel=1e-3)
     assert p.compute() is p.plan
+
+
+def test_water_that_was_different_and_composition(tmp_path):
+    from eprdating import History, Sediment, ToothLayers, ToothSample, save_record
+
+    s = ToothSample(De=(60, 3), enamel_U=(0.5, 0.05), dentine_U=(10, 1), cosmic=0.2,
+                    sediment=Sediment(U=2, Th=6, K=1, water=History([(0.1, 0.02), (0.3, 0.05)], [(20, 3)], gradual=True)),
+                    beta=ToothLayers(enamel_um=1000, dentine_mineral=(0.65, 0.05), sediment_calcite=(0.3, 0.1)))
+    age = app().age
+    age.open_file(save_record(s, tmp_path / "s.json"))
+    back = age.sample()
+    assert back.sediment.water == s.sediment.water
+    assert back.beta.dentine_mineral == (0.65, 0.05) and back.beta.sediment_calcite == (0.3, 0.1)
+    assert age.settings()["past_water"]["date_ka"] == [20.0, 3.0]
+    age.past.date.value_widget.value = 0.0
+    assert not isinstance(age.sample().sediment.water, History)
+
+
+def test_clay_with_uranium_that_entered_steadily(tmp_path):
+    from eprdating import ClaySample, History, LinearUptake, Sediment, save_record
+    from eprdating.gui.clay import ClayPanel
+
+    c = ClaySample(De=(334e3, 47e3), sediment=Sediment(U=11.5, Th=25.3, K=0.02, water=History([0.1, 0.3], [(2000, 500)])),
+                   uptake=LinearUptake())
+    panel = ClayPanel()
+    panel.open_file(save_record(c, tmp_path / "c.json"))
+    back = panel.sample()
+    assert back.uptake == c.uptake and back.sediment.water == c.sediment.water
+    assert back.age().age == pytest.approx(c.age().age)
+    assert panel.compute().age == pytest.approx(c.age().age)

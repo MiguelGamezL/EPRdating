@@ -27,6 +27,7 @@ from ._common import (
     FilePool,
     More,
     PanelError,
+    PastWater,
     ReportMeta,
     Texts,
     add_class,
@@ -126,6 +127,8 @@ class AgePanel(ResultPanel):
                                             (tr("simulated with Geant4"), "geant4")])
         self.alpha_escape = checkbox(T, "Alphas crossing the enamel surfaces (as ROSY; matters when little is removed)",
                                      value=False)
+        self.mineral = v("Dentine mineral", 0.70, 0.0, "(0–1)")
+        self.calcite = v("Calcite in the sediment", 0.0, 0.0, "(0–1)")
         self.factors = w.Dropdown(options=available_factor_sets(), value="guerin_2011", **FULL)
 
         # sediment
@@ -138,6 +141,7 @@ class AgePanel(ResultPanel):
         self.sed_K = v("K (⁴⁰K)", 1.0, 0.05, "%")
         self.sed_Ura = v("²²⁶Ra, if measured apart (0: equilibrium)", 0.0, 0.0, "µg/g")
         self.sed_water = v("Water (water mass / dry mass)", 0.10, 0.05)
+        self.past = PastWater(T, v)
 
         # gamma and cosmic
         self.gamma_mode = T.options(w.Dropdown(options=["from the sediment", "measured in situ"],
@@ -171,7 +175,7 @@ class AgePanel(ResultPanel):
                                grid(self.dentine_water, self.enamel_water, self.k_alpha,
                                     field(T, "k with the alpha energy", self.alpha_mode), self.rn_e, self.rn_d,
                                     field(T, "Conversion factors", self.factors),
-                                    field(T, "Beta attenuation", self.transport)),
+                                    field(T, "Beta attenuation", self.transport), self.mineral, self.calcite),
                                self.by_segment, self.alpha_escape,
                                hint(T, "Cementum on the outer side of the enamel, if there is any:"),
                                grid(self.cem_U, self.cem_um, self.cem_water, self._up_c)).widget),
@@ -179,7 +183,8 @@ class AgePanel(ResultPanel):
                              hint(T, "Contents per dry mass, from the gamma step or from a study you already have. "
                                      "If only ²²⁶Ra was measured, leave U at 0."),
                              self.sed_unit,
-                             grid(self.sed_U, self.sed_Th, self.sed_K, self.sed_Ura, self.sed_water)),
+                             grid(self.sed_U, self.sed_Th, self.sed_K, self.sed_Ura, self.sed_water),
+                             self.past.widget.widget),
             "site": card(T, "Gamma and cosmic",
                          grid(field(T, "Gamma dose rate", self.gamma_mode), self.gamma,
                               field(T, "Cosmic dose rate", self.cosmic_mode), self.cosmic),
@@ -273,7 +278,13 @@ class AgePanel(ResultPanel):
             ra = None
         elif u[0] <= 0:  # only 226Ra measured: the chain in equilibrium with it
             u, ra = ra, None
-        return Sediment(U=u, Th=th, K=k, water=read_value(self.sed_water), U_ra226=ra)
+        return Sediment(U=u, Th=th, K=k, water=self.past.of(read_value(self.sed_water)), U_ra226=ra)
+
+    def _composition(self) -> dict:
+        """Composition of the layers, where it is not the default one."""
+        m, c = read_value(self.mineral), read_value(self.calcite)
+        return {**({"dentine_mineral": m} if tuple(m) != (0.7, 0.0) else {}),
+                **({"sediment_calcite": c} if max(c) > 0 else {})}
 
     def _need_De(self) -> tuple[float, float]:
         de = read_value(self.De)
@@ -296,7 +307,7 @@ class AgePanel(ResultPanel):
             raise PanelError(tr("Give the gamma dose rate measured in situ"))
         geo = ToothLayers(enamel_um=rv(self.enamel_um), dentine_um=rv(self.dentine_um), cementum_um=rv(self.cem_um),
                           strip_outer_um=rv(self.strip_out), strip_inner_um=rv(self.strip_in),
-                          transport=self.transport.value)
+                          transport=self.transport.value, **self._composition())
         if rv(self.cem_U)[0] > 0 and rv(self.cem_um)[0] <= 0:
             raise PanelError(tr("Give the thickness of the cementum"))
         return ToothSample(
@@ -355,8 +366,9 @@ class AgePanel(ResultPanel):
         if not isinstance(t, ToothSample):
             raise PanelError(tr("The file does not hold a tooth"))
         b = t.beta
-        if not isinstance(b, ToothLayers) or any(
-                isinstance(x, History) for x in (t.gamma, t.cosmic, t.sediment.water)) or not all(
+        s = t.sediment
+        if not isinstance(b, ToothLayers) or not PastWater.fits(s.water) or any(
+                isinstance(x, History) for x in (t.gamma, t.cosmic, s.U, s.Th, s.K, s.U_ra226)) or not all(
                 isinstance(m, USModel) for m in (t.uptake_enamel, t.uptake_dentine, t.uptake_cementum)):
             raise PanelError(tr("This sample uses options that the form does not have (periods in the past, fixed beta "
                                 "factors…); compute it from code"))
@@ -366,7 +378,6 @@ class AgePanel(ResultPanel):
             box.value_widget.value, box.sigma_widget.value = q.value, q.sigma
 
         self.sed_unit.value = "content"
-        s = t.sediment
         for box, x in (
             (self.enamel_U, t.enamel_U), (self.dentine_U, t.dentine_U), (self.enamel_um, b.enamel_um),
             (self.dentine_um, b.dentine_um), (self.strip_out, b.strip_outer_um), (self.strip_in, b.strip_inner_um),
@@ -374,7 +385,8 @@ class AgePanel(ResultPanel):
             (self.r_e, t.u234_u238_enamel), (self.r_d, t.u234_u238_dentine), (self.rn_e, t.radon_loss_enamel),
             (self.rn_d, t.radon_loss_dentine), (self.cem_U, t.cementum_U), (self.cem_um, b.cementum_um),
             (self.cem_water, t.cementum_water), (self.sed_U, s.U), (self.sed_Th, s.Th), (self.sed_K, s.K),
-            (self.sed_Ura, s.U_ra226 or 0.0), (self.sed_water, s.water), (self.cosmic, t.cosmic),
+            (self.sed_Ura, s.U_ra226 or 0.0), (self.sed_water, self.past.fill(s.water)), (self.cosmic, t.cosmic),
+            (self.mineral, 0.7 if b.dentine_mineral is None else b.dentine_mineral), (self.calcite, b.sediment_calcite or 0.0),
         ):
             put(box, x)
         self.cosmic_mode.value = "given"
@@ -457,11 +469,11 @@ class AgePanel(ResultPanel):
         boxes = {k: getattr(self, k) for k in (
             "De", "known_rate", "time", "enamel_U", "dentine_U", "enamel_um", "dentine_um", "strip_out", "strip_in",
             "dentine_water", "enamel_water", "k_alpha", "r_e", "r_d", "th_e", "th_d", "rn_e", "rn_d", "cem_U",
-            "cem_um", "cem_water", "sed_U", "sed_Th", "sed_K", "sed_Ura", "sed_water", "gamma", "cosmic")}
+            "cem_um", "cem_water", "mineral", "calcite", "sed_U", "sed_Th", "sed_K", "sed_Ura", "sed_water", "gamma", "cosmic")}
         return {
             "eprdating": __version__, "goal": self.goal, "dose_rate_source": self.source.value,
             **{k: read_value(b) for k, b in boxes.items()},
-            "sediment_unit": self.sed_unit.value,
+            "sediment_unit": self.sed_unit.value, "past_water": self.past.settings(),
             "alpha_efficiency": self.alpha_mode.value, "uptake": self.uptake_mode.value,
             "uptake_enamel": [self.up_e.value, self.p_e.value],
             "uptake_dentine": [self.up_d.value, self.p_d.value],

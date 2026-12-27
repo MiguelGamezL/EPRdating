@@ -65,7 +65,16 @@ ES: dict[str, str] = {
     "Dentine density": "Densidad de la dentina",
     "Cementum density": "Densidad del cemento",
     "Sediment density": "Densidad del sedimento",
-    "{name}, period {n}": "{name}, período {n}",
+    "Dentine mineral": "Mineral de la dentina",
+    "Calcite in the sediment": "Calcita del sedimento",
+    "Date of a change": "Fecha de un cambio",
+    "Date of change {n}": "Fecha del cambio {n}",
+    "{name}, value {n} of its history": "{name}, valor {n} de su historia",
+    "mean uranium half of today's": "uranio medio, la mitad del actual",
+    "mean uranium twice today's": "uranio medio, el doble del actual",
+    "today": "hoy",
+    "{t} ka ago": "hace {t} ka",
+    "changes gradually between those dates": "cambia de forma gradual entre esas fechas",
     # ---- figures
     "Magnetic field (mT)": "Campo magnético (mT)",
     "dχ″/dB (a.u.)": "dχ″/dB (u.a.)",
@@ -475,6 +484,15 @@ ES: dict[str, str] = {
     "taken into account": "tenido en cuenta",
     "not taken into account": "no tenido en cuenta",
     "Uranium and thorium": "Uranio y torio",
+    "contents that follow the history given, daughters in equilibrium except radon":
+        "contenidos según la historia indicada, hijos en equilibrio salvo el radón",
+    "Uranium of the rock": "Uranio de la roca",
+    "there since the clay formed": "presente desde que se formó la arcilla",
+    "entered steadily": "entró de forma constante",
+    "Water before the change": "Agua antes del cambio",
+    "Date of the change (0: none)": "Fecha del cambio (0: ninguno)",
+    "It changed little by little from that date to today": "Cambió poco a poco desde esa fecha hasta hoy",
+    "The water was different in the past": "El agua fue distinta en el pasado",
     "contents constant in time, daughters in equilibrium except radon":
         "contenidos constantes en el tiempo, hijos en equilibrio salvo el radón",
     "U, Th and K of the rock": "U, Th y K de la roca",
@@ -546,6 +564,17 @@ ES: dict[str, str] = {
     "232Th of the sediment, instead of sed_Th": "232Th del sedimento, en lugar de sed_Th",
     "40K of the sediment, instead of sed_K": "40K del sedimento, en lugar de sed_K",
     "water of the sediment, mass of water / dry mass": "agua del sedimento, masa de agua / masa seca",
+    "water of the sediment before past_water_date, if it was different":
+        "agua del sedimento antes de past_water_date, si fue distinta",
+    "when the water changed, before present": "cuándo cambió el agua, antes del presente",
+    "yes if the water changed little by little from that date to today":
+        "yes (o sí) si el agua cambió poco a poco desde esa fecha hasta hoy",
+    "{column}: write yes or no, not {text}": "{column}: escribe yes o no, no {text}",
+    "mass fraction of mineral in the dentine (0.7 by default)":
+        "fracción en masa de mineral en la dentina (0.7 por defecto)",
+    "mass fraction of calcite in the dry sediment": "fracción en masa de calcita en el sedimento seco",
+    "clays: how the U entered: EU (there since the start, default), LU (steadily) or p":
+        "arcillas: cómo entró el U: EU (desde el principio, por defecto), LU (de forma constante) o p",
     "gamma dose rate measured in situ": "tasa de dosis gamma medida en el sitio",
     "cosmic dose rate, instead of the depth and the site":
         "tasa de dosis cósmica, en lugar de la profundidad y el sitio",

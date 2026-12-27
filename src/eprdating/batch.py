@@ -42,6 +42,7 @@ from .age import ToothSample, age_from_dose_rate
 from .budget import error_budget, label_of
 from .clay import ClaySample
 from .dose_rate import Sediment, cosmic_dose_rate
+from .history import History
 from .i18n import tr
 from .joint import JointAge, joint_age
 from .onegroup import ToothLayers
@@ -64,6 +65,9 @@ COLUMNS: dict[str, tuple[str, str, str, str]] = {
     "sed_Th232_Bq": ("232Th of the sediment, instead of sed_Th", "Bq/kg", "", ""),
     "sed_K40_Bq": ("40K of the sediment, instead of sed_K", "Bq/kg", "", ""),
     "sed_water": ("water of the sediment, mass of water / dry mass", "", "0.10", "0.05"),
+    "past_water": ("water of the sediment before past_water_date, if it was different", "", "", ""),
+    "past_water_date": ("when the water changed, before present", "ka", "", ""),
+    "past_water_gradual": ("yes if the water changed little by little from that date to today", "", "", ""),
     "gamma": ("gamma dose rate measured in situ", "Gy/ka", "", ""),
     "cosmic": ("cosmic dose rate, instead of the depth and the site", "Gy/ka", "", ""),
     "depth_m": ("depth", "m", "1.5", ""),
@@ -86,6 +90,8 @@ COLUMNS: dict[str, tuple[str, str, str, str]] = {
     "uptake_enamel": ("EU, LU or the value of p", "", "LU", ""),
     "uptake_dentine": ("EU, LU or the value of p", "", "LU", ""),
     "uptake_cementum": ("EU, LU or the value of p", "", "", ""),
+    "dentine_mineral": ("mass fraction of mineral in the dentine (0.7 by default)", "", "", ""),
+    "sediment_calcite": ("mass fraction of calcite in the dry sediment", "", "", ""),
     "beta_transport": ("beta attenuation: one-group (default) or geant4", "", "", ""),
     "model": ("US, US-AU, AU or CSUS to obtain the uptake from the U-series ratios", "", "", ""),
     "u234_u238_enamel": ("234U/238U of the enamel", "", "", ""),
@@ -104,17 +110,20 @@ COLUMNS: dict[str, tuple[str, str, str, str]] = {
     "Th_in_clay": ("clays: fraction of the Th whose alphas reach the clay", "", "", ""),
     "radon": ("clays: 222Rn activity over its parent's", "", "", ""),
     "thoron": ("clays: 220Rn activity over its parent's", "", "", ""),
+    "rock_uptake": ("clays: how the U entered: EU (there since the start, default), LU (steadily) or p", "", "", ""),
     "factors": ("set of conversion factors", "", "", ""),
 }
 #: columns that are not a measured quantity: no error
 _TEXT = {"sample", "level", "material", "uptake_enamel", "uptake_dentine", "uptake_cementum", "model", "factors",
-         "beta_transport"}
+         "beta_transport", "past_water_gradual", "rock_uptake"}
 _NO_ERROR = _TEXT | {"depth_m", "overburden_density", "latitude", "longitude", "altitude_m"}
 _ERRORS = {"De": ("3", "47000"), "sed_U": ("0.1", "0.6"), "sed_Th": ("0.3", "1.3"), "sed_K": ("0.05", ""),
            "sed_water": ("0.05", "0.02"), "enamel_U": ("0.05", ""), "dentine_U": ("2", ""), "enamel_um": ("100", ""),
            "removed_outer_um": ("20", ""), "removed_inner_um": ("20", "")}
-_TOOTH_ONLY = ("enamel", "dentine", "cementum", "removed", "uptake", "model", "beta_transport", "u234", "th230", "radon_loss")
-_CLAY_ONLY = ("quartz", "clay", "U_in", "Th_in", "radon", "thoron")
+_TOOTH_ONLY = ("enamel", "dentine", "cementum", "removed", "uptake", "model", "beta_transport",
+               "u234", "th230", "radon_loss",
+               "sediment_calcite")
+_CLAY_ONLY = ("quartz", "clay", "U_in", "Th_in", "radon", "thoron", "rock_uptake")
 
 
 def _only(name: str, kind: str) -> bool:
@@ -264,7 +273,19 @@ def _sediment(row: _Row) -> Sediment:
         if ra is not None and U.value == 0:
             U, ra = ra, None
     return Sediment(U=U, Th=row.value("sed_Th") or bq.Th, K=row.value("sed_K") or bq.K,
-                    water=row.value("sed_water") or 0.0, U_ra226=ra)
+                    water=_water(row), U_ra226=ra)
+
+
+def _water(row: _Row) -> Value | History:
+    """Water of the sediment, with its change in the past if there is one."""
+    today = row.value("sed_water") or Value(0.0)
+    if not row.has("past_water", "past_water_date", "past_water_gradual"):
+        return today
+    _need(row, "past_water", "past_water_date")
+    word = row.text("past_water_gradual").lower()
+    if word not in ("", "no", "yes", "si", "sí"):
+        raise ValueError(tr("{column}: write yes or no, not {text}", column="past_water_gradual", text=word))
+    return History([today, row.value("past_water")], [row.value("past_water_date")], gradual=word not in ("", "no"))
 
 
 def _cosmic(row: _Row) -> Value | None:
@@ -308,14 +329,16 @@ def sample_from_row(row: Mapping[str, str] | _Row):
     if kind == "clay":
         return ClaySample(De=De, sediment=sed, cosmic=cosmic if cosmic is not None else 0.0, **common, **row.given(
             quartz="quartz", quartz_radius_um="quartz_radius_um", clay="clay", U_in_clay="U_in_clay",
-            Th_in_clay="Th_in_clay", radon="radon", thoron="thoron"))
+            Th_in_clay="Th_in_clay", radon="radon", thoron="thoron"),
+            uptake=_uptake(row.text("rock_uptake"), "rock_uptake", row.decimal_comma) if row.has("rock_uptake") else None)
     _need(row, "enamel_U", "enamel_um")
     if cosmic is None:
         raise ValueError(tr("give cosmic, or depth_m with the site"))
     if row.has("beta_transport") and row.text("beta_transport").lower() not in ("one-group", "geant4"):
         raise ValueError(tr("beta_transport: write one-group or geant4, not {text}", text=row.text("beta_transport")))
-    layers = ToothLayers(transport=row.text("beta_transport", "one-group").lower(), **row.given(enamel_um="enamel_um", dentine_um="dentine_um", cementum_um="cementum_um",
-                                     strip_outer_um="removed_outer_um", strip_inner_um="removed_inner_um"))
+    layers = ToothLayers(transport=row.text("beta_transport", "one-group").lower(), **row.given(
+        enamel_um="enamel_um", dentine_um="dentine_um", cementum_um="cementum_um", strip_outer_um="removed_outer_um",
+        strip_inner_um="removed_inner_um", dentine_mineral="dentine_mineral", sediment_calcite="sediment_calcite"))
     tissues = ("enamel", "dentine", "cementum")
     kw = {f"uptake_{t}": _uptake(row.text(f"uptake_{t}"), f"uptake_{t}", row.decimal_comma) for t in tissues
           if row.has(f"uptake_{t}")}

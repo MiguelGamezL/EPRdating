@@ -14,7 +14,7 @@ when the age responds almost linearly to each input; :meth:`ToothSample.age_mc`
 remains the error to report. Two things are not in the budget: inputs given
 without an uncertainty (listed in ``without_sigma``) and the uptake model,
 which is a choice, not a measurement (``uptake_range`` gives the EU and LU
-ages).
+ages; for clays, those with a mean uranium of half and twice today's).
 """
 
 from __future__ import annotations
@@ -25,6 +25,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 
 from ._types import format_value
+from .history import History
 from .i18n import language, tr
 from .uptake import USModel
 
@@ -63,6 +64,9 @@ LABELS = {
     "geo_dentine_density": ("Dentine density", "g/cm³"),
     "geo_cementum_density": ("Cementum density", "g/cm³"),
     "geo_sediment_density": ("Sediment density", "g/cm³"),
+    "geo_dentine_mineral": ("Dentine mineral", ""),
+    "geo_sediment_calcite": ("Calcite in the sediment", ""),
+    "change": ("Date of a change", "ka"),
     "clay_quartz": ("Quartz fraction", ""),
     "clay_radius": ("Quartz grain radius", "µm"),
     "clay_fraction": ("Clay fraction", ""),
@@ -84,15 +88,17 @@ _TABULATED = {"geo_enamel_density", "geo_dentine_density", "geo_cementum_density
 
 
 #: inputs that cannot be above 1
-_FRACTIONS = {"clay_quartz", "clay_fraction", "clay_U_in", "clay_Th_in"}
+_FRACTIONS = {"geo_dentine_mineral", "geo_sediment_calcite", "clay_quartz", "clay_fraction", "clay_U_in", "clay_Th_in"}
 
 
 def label_of(key: str) -> tuple[str, str]:
     """Label and unit of an input key, in the current language
-    (``sed_water#1`` is the second period of a history)."""
+    (``sed_water#1`` is the second value of a history)."""
     base, _, seg = key.partition("#")
     name, unit = LABELS.get(base, (base, ""))
-    return (tr("{name}, period {n}", name=tr(name), n=int(seg) + 1) if seg else tr(name)), unit
+    if base == "change":
+        return tr("Date of change {n}", n=int(seg) + 1), unit
+    return (tr("{name}, value {n} of its history", name=tr(name), n=int(seg) + 1) if seg else tr(name)), unit
 
 
 @dataclass(frozen=True)
@@ -122,7 +128,7 @@ class ErrorBudget:
     age: float
     rows: list[BudgetRow]
     without_sigma: list[str] = field(default_factory=list)  # keys of inputs given as exact
-    uptake_range: dict[str, float] | None = None  # EU and LU ages (ka)
+    uptake_range: dict[str, float] | None = None  # EU and LU ages (ka); for clays, other mean U
     unit: str = "ka"  # unit for writing the ages: "ka", or "Ma" for clays
 
     @property
@@ -156,9 +162,12 @@ class ErrorBudget:
         if self.without_sigma:
             lines.append("  given without uncertainty: " + ", ".join(label_of(k)[0] for k in self.without_sigma))
         if self.uptake_range:
-            lines.append("  uptake model (not in the budget): "
-                         + ", ".join(f"{k} {a:.4g} ka" for k, a in self.uptake_range.items()))
+            lines.append("  uptake model (not in the budget): " + self.uptake_text())
         return "\n".join(lines)
+
+    def uptake_text(self) -> str:
+        """The ages of ``uptake_range``, written."""
+        return "; ".join(f"{tr(k)}: {self.scale * a:.4g} {self.unit}" for k, a in (self.uptake_range or {}).items())
 
 
 def _solver(sample, model: str) -> Callable[[dict], float]:
@@ -191,7 +200,13 @@ def _displaced(v: dict, key: str, x: float) -> dict:
 
 def _uptake_range(sample) -> dict[str, float] | None:
     from .age import ToothSample
+    from .clay import ClaySample
 
+    if isinstance(sample, ClaySample):
+        if isinstance(sample.sediment.U, History) or sample.uptake is not None:
+            return None
+        half, twice = sample.uranium_range((0.5, 2.0)).values()
+        return {"mean uranium half of today's": half, "mean uranium twice today's": twice}
     if not isinstance(sample, ToothSample):
         return None
     v = sample._nominal()

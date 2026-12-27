@@ -16,6 +16,7 @@ import math
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
+from itertools import pairwise
 
 import numpy as np
 
@@ -205,9 +206,13 @@ def cosmic_history(
 
     Each segment gets :func:`cosmic_dose_rate` at its depth, with the
     ``rel_sigma`` uncertainty combined in quadrature with that of the depth
-    (propagated through the local slope of the depth curve). A gradual
-    burial is approximated by several short segments.
+    (propagated through the local slope of the depth curve). A gradual burial
+    (``History(..., gradual=True)``) gives a gradual cosmic history with the
+    mean dose rate of the depths crossed in each interval.
     """
+    def rate(d: float) -> float:
+        return cosmic_dose_rate(max(d, 0.0), density, lat_deg, lon_deg, altitude_m).value
+
     out = []
     for d in depth_m.values:
         dc = cosmic_dose_rate(d.value, density, lat_deg, lon_deg, altitude_m, rel_sigma)
@@ -215,15 +220,26 @@ def cosmic_history(
         if d.sigma > 0:
             h = max(1e-3, 0.01 * d.sigma)
             lo, hi = max(d.value - h, 0.0), d.value + h
-            slope = (cosmic_dose_rate(hi, density, lat_deg, lon_deg, altitude_m).value
-                     - cosmic_dose_rate(lo, density, lat_deg, lon_deg, altitude_m).value) / (hi - lo)
+            slope = (rate(hi) - rate(lo)) / (hi - lo)
         out.append(Value(dc.value, math.hypot(dc.sigma, slope * d.sigma)))
-    return History(out, depth_m.breaks)
+    mid = None
+    if depth_m.gradual:
+        d = depth_m.nominal()
+        mid = []
+        for a, b in pairwise(d):  # the middle that gives the parabola the mean dose rate of the burial
+            mean = float(np.mean([rate(a + (b - a) * (i + 0.5) / 200) for i in range(200)]))
+            mid.append(3 * mean / (rate(a) + rate(b)) - 0.5)
+    return History(out, depth_m.breaks, gradual=depth_m.gradual, break_errors=depth_m.break_errors, mid_ratio=mid)
 
 
 # --------------------------------------------------------------------------
 # Convenience for a sediment/soil source
 # --------------------------------------------------------------------------
+
+
+def _today(x: ValueLike | History) -> Value:
+    """Present-day value of an input that may be a history."""
+    return x.values[0] if isinstance(x, History) else as_value(x)
 
 
 @dataclass
@@ -233,16 +249,17 @@ class Sediment:
     ``U_ra226``: 226Ra and its daughters as ppm of U in equilibrium, when it
     differs from the 238U content ``U`` (e.g. from gamma spectrometry, 214Pb
     and 214Bi lines vs 234Th and 234mPa). ``None`` means equilibrium.
-    ``water`` (mass of water / dry mass) may be a
-    :class:`~eprdating.history.History` when it changed during burial; its
-    first value is the present-day one.
+    ``water`` (mass of water / dry mass), the contents and ``U_ra226`` may be a
+    :class:`~eprdating.history.History` when they changed during burial; its
+    first value is the present-day one. ``U_ra226=History(...)`` describes a
+    radon loss that was not always the same.
     """
 
-    U: ValueLike = 0.0
-    Th: ValueLike = 0.0
-    K: ValueLike = 0.0
+    U: ValueLike | History = 0.0
+    Th: ValueLike | History = 0.0
+    K: ValueLike | History = 0.0
     water: ValueLike | History = 0.0
-    U_ra226: ValueLike | None = None
+    U_ra226: ValueLike | History | None = None
 
     @classmethod
     def from_activity(cls, *, U238: ValueLike | None = None, Ra226: ValueLike | None = None, Th232: ValueLike = 0.0,
@@ -269,23 +286,20 @@ class Sediment:
         return cls(U=u, Th=content(Th232, "Th"), K=content(K40, "K"), water=water, U_ra226=ra)
 
     def activities(self) -> dict[str, Value]:
-        """Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K."""
+        """Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K, today."""
         ra = self.U if self.U_ra226 is None else self.U_ra226
         out = {}
         for name, x, element in (("U238", self.U, "U"), ("Ra226", ra, "U"), ("Th232", self.Th, "Th"),
                                  ("K40", self.K, "K")):
-            v = as_value(x)
+            v = _today(x)
             out[name] = Value(v.value * BQ_PER_KG[element], v.sigma * BQ_PER_KG[element])
         return out
 
     def dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values=None) -> float:
-        """Wet dose rate for one radiation type, with the present-day water.
+        """Wet dose rate for one radiation type, with the present-day water and contents.
         ``values`` overrides the inputs (used by the Monte Carlo engine)."""
-        if values is None and isinstance(self.water, History):
-            values = {k: as_value(getattr(self, k)).value for k in ("U", "Th", "K")}
-            values["water"] = self.water.nominal()[0]
-        v = values or {k: as_value(getattr(self, k)).value for k in ("U", "Th", "K", "water")}
-        ura = v.get("U_ra226", None if self.U_ra226 is None else as_value(self.U_ra226).value)
+        v = values or {k: _today(getattr(self, k)).value for k in ("U", "Th", "K", "water")}
+        ura = v.get("U_ra226", None if self.U_ra226 is None else _today(self.U_ra226).value)
         dry = matrix_dose_rates(v["U"], v["Th"], v["K"], factors, U_ra226=ura)[radiation]
         return water_correction(dry, v["water"], radiation)
 

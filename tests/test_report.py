@@ -70,7 +70,7 @@ def test_report_holds_the_sample(tooth, epr, tmp_path):
     p = write_report(tmp_path / "r.html", tooth, dose_response=drc, aliquots=aliquots, n=30,
                      name="S1 </script> & co", notes="a\nb", lang="es")
     text = p.read_text(encoding="utf-8")
-    assert '<html lang="es">' in text and "Dosis equivalente" in text and "Agua del sedimento, período 2" in text
+    assert '<html lang="es">' in text and "Dosis equivalente" in text and "Agua del sedimento, valor 2 de su historia" in text
     assert "S1 &lt;/script&gt;" in text
     assert text.count("<script") == text.count("</script>") == 1
     assert "http" not in text.split("<main>")[0]  # nothing is loaded from outside

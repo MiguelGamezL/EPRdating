@@ -42,12 +42,13 @@ from .age import AgeMC, DoseMC, ToothSample, age_from_dose_rate
 from .beta import BetaGeometry
 from .budget import ErrorBudget, error_budget, label_of
 from .clay import ClaySample
-from .dose_rate import Sediment, conversion_factors, matrix_dose_rates, water_correction
+from .dose_rate import Sediment, _today, conversion_factors, matrix_dose_rates, water_correction
 from .doseresponse import DoseResponseResult
 from .history import History
 from .i18n import get_language, language, tr
 from .onegroup import ToothLayers
 from .record import to_record
+from .uptake import AUModel
 from .usesr import USESRMC, USESRSample
 
 
@@ -187,6 +188,8 @@ def _uptake_name(m) -> str:
         return tr("linear (LU, p = 0)")
     if p is not None:
         return f"US, p = {p:.3g}"
+    if isinstance(m, AUModel):
+        return f"AU, n = {m.n:.3g} ka⁻¹"
     return tr("at once, {t} ka ago", t=f"{m.t_uptake:.4g}")
 
 
@@ -220,12 +223,23 @@ def _tooth_section(tooth: ToothSample, us: USESRSample | None) -> str:
         geo.append([tr("Densities (g/cm³)"), "; ".join(
             f"{tr(t.capitalize()).lower()} {_q(getattr(b, t + '_density'))}"
             for t in ("enamel", "dentine", "sediment"))])
+        for k in ("dentine_mineral", "sediment_calcite"):
+            if getattr(b, k) is not None:
+                geo.append([label_of(f"geo_{k}")[0], _q(getattr(b, k))])
     else:
         geo = [[label_of("beta_" + k)[0], _q(x)] for k, x in b.values().items()]
     return out + f"<h3>{_e(tr('Geometry'))}</h3>" + _table(geo)
 
 
 def _history_rows(name: str, h: History, unit: str = "") -> list[list[str]]:
+    dates = [_q((b, e)) for b, e in zip(h.breaks, h.break_errors, strict=True)]
+    if h.gradual:
+        when = [tr("today"), *(tr("{t} ka ago", t=d) for d in dates)]
+        rows = [[f"{name}, {w}", _q(x, unit)] for w, x in zip(when, h.values, strict=True)]
+        return [*rows, [name, tr("changes gradually between those dates")]] if h.breaks else rows
+    if any(h.break_errors):
+        when = [f"{a}–{b} ka" for a, b in zip(["0", *dates], dates)] + [f"> {dates[-1]} ka"]
+        return [[f"{name}, {w}", _q(x, unit)] for w, x in zip(when, h.values, strict=True)]
     lims = [0.0, *h.breaks]
     out = []
     for i, x in enumerate(h.values):
@@ -236,19 +250,23 @@ def _history_rows(name: str, h: History, unit: str = "") -> list[list[str]]:
 
 def _sediment_section(sed: Sediment, gamma=None) -> str:
     act = sed.activities()
-    rows = [["U (²³⁸U)", _q(sed.U, "µg/g"), _q(act["U238"], "Bq/kg")]]
+    U, Th, K, water = (_today(getattr(sed, k)) for k in ("U", "Th", "K", "water"))
+    rows = [["U (²³⁸U)", _q(U, "µg/g"), _q(act["U238"], "Bq/kg")]]
     if sed.U_ra226 is not None:
-        rows.append([tr("U from ²²⁶Ra"), _q(sed.U_ra226, "µg/g"), _q(act["Ra226"], "Bq/kg")])
-    rows += [["Th (²³²Th)", _q(sed.Th, "µg/g"), _q(act["Th232"], "Bq/kg")],
-             ["K (⁴⁰K)", _q(sed.K, "%"), _q(act["K40"], "Bq/kg")]]
+        rows.append([tr("U from ²²⁶Ra"), _q(_today(sed.U_ra226), "µg/g"), _q(act["Ra226"], "Bq/kg")])
+    rows += [["Th (²³²Th)", _q(Th, "µg/g"), _q(act["Th232"], "Bq/kg")],
+             ["K (⁴⁰K)", _q(K, "%"), _q(act["K40"], "Bq/kg")]]
     out = f"<h2>{_e(tr('Sediment'))}</h2>" + _table(rows, ["", tr("Content (dry mass)"), tr("Activity (dry mass)")])
-    hist = isinstance(sed.water, History)
-    wet = sed.water.nominal()[0] if hist else as_value(sed.water).value
-    wrows = _history_rows(tr("Water (per dry mass)"), sed.water) if hist else \
+    wet = water.value
+    names = {"U": ("U (²³⁸U)", "µg/g"), "U_ra226": (tr("U from ²²⁶Ra"), "µg/g"), "Th": ("Th (²³²Th)", "µg/g"),
+             "K": ("K (⁴⁰K)", "%")}
+    wrows = [r for k, (name, unit) in names.items() if isinstance(getattr(sed, k), History)
+             for r in _history_rows(name, getattr(sed, k), unit)]
+    wrows += _history_rows(tr("Water (per dry mass)"), sed.water) if isinstance(sed.water, History) else \
         [[tr("Water (per dry mass)"), _q(sed.water)]]
     out += _table(wrows)
-    ura = None if sed.U_ra226 is None else as_value(sed.U_ra226).value
-    dry = matrix_dose_rates(as_value(sed.U).value, as_value(sed.Th).value, as_value(sed.K).value, U_ra226=ura)
+    ura = None if sed.U_ra226 is None else _today(sed.U_ra226).value
+    dry = matrix_dose_rates(U.value, Th.value, K.value, U_ra226=ura)
     out += f"<h3>{_e(tr('Infinite-matrix dose rates (Gy/ka)'))}</h3>"
     out += _table([[tr(k), f"{dry[k]:.3f}", f"{water_correction(dry[k], wet, k):.3f}"] for k in dry],
                   ["", tr("Dry"), tr("With {w} water", w=f"{100 * wet:.3g} %")], num=(1, 2))
@@ -385,7 +403,10 @@ def _clay_conventions(c: ClaySample, mc) -> str:
                                   "in their outer {r} µm", r=f"{c.alpha_range_um:g}")],
             [tr("Alpha efficiency k"), _q(c.k_alpha)],
             [tr("Decay of the parents"), tr("taken into account") if c.decay else tr("not taken into account")],
-            [tr("Uranium and thorium"), tr("contents constant in time, daughters in equilibrium except radon")],
+            [tr("Uranium and thorium"), tr("contents that follow the history given, daughters in equilibrium except radon")
+             if any(isinstance(getattr(c.sediment, k), History) for k in ("U", "Th")) else
+             tr("contents constant in time, daughters in equilibrium except radon")],
+            *([[tr("Uranium uptake"), _uptake_name(c.uptake)]] if c.uptake is not None else []),
             [tr("Water"), tr("mass of water / mass of dry material")]]
     if mc is not None:
         rows.append([tr("Uncertainty"), tr("Monte Carlo with {n} draws; every ± is one standard deviation",
@@ -466,8 +487,8 @@ def _budget_section(b: ErrorBudget) -> str:
         out += "<p class=warn>" + _e(tr("Given without uncertainty, so not in the age error: {names}.",
                                         names=", ".join(label_of(k)[0] for k in b.without_sigma))) + "</p>"
     if b.uptake_range:
-        out += "<p class=note>" + _e(tr("The uptake model is a choice, not part of the error: {ages}.", ages="; ".join(
-            f"{k} {a:.4g} ka" for k, a in b.uptake_range.items()))) + "</p>"
+        out += "<p class=note>" + _e(tr("The uptake model is a choice, not part of the error: {ages}.", 
+                                        ages=b.uptake_text())) + "</p>"
     return out
 
 
@@ -663,7 +684,7 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
             big += [(tr("Equivalent dose"), _q((drc.De, drc.De_sigma), dose_unit)),
                     (tr("Dose-response model"), drc.model), (tr("Points in the fit"), str(drc.dose.size))]
         if sed is not None:
-            big += [("U", _q(sed.U, "µg/g")), ("Th", _q(sed.Th, "µg/g")), ("K", _q(sed.K, "%"))]
+            big += [("U", _q(_today(sed.U), "µg/g")), ("Th", _q(_today(sed.Th), "µg/g")), ("K", _q(_today(sed.K), "%"))]
 
     if isinstance(mc, (AgeMC, USESRMC)):
         body.append(_age_section(mc))

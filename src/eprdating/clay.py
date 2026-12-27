@@ -28,9 +28,15 @@ equivalent dose over the dose rate, as for enamel. What changes:
   with ``decay=True`` (default) their decay is taken into account. It is
   negligible for a few Ma and lowers an age of 500 Ma by some 4-15 %.
 
-Contents are of the whole rock around the clay, per dry mass. The dose rate is
-taken as constant apart from the decay: uranium gained or lost since the clay
-formed is not modelled. Ages are in ka inside the package and written in Ma.
+* **Uranium gained or lost, and water that changed.** By default the rock is a
+  closed system. Known changes go in the :class:`~eprdating.Sediment` as
+  histories (``Sediment(U=History(...), water=History(...))``, contents as they
+  would be measured today); uranium that entered little by little, in
+  ``uptake``. When nothing fixes that history, :meth:`ClaySample.uranium_range`
+  gives the ages between two extremes.
+
+Contents are of the whole rock around the clay, per dry mass. Ages are in ka
+inside the package and written in Ma.
 
 References: Balan et al. (2005) Geochim. Cosmochim. Acta 69, 2193; Allard et
 al. (2018) Chem. Geol. 479, 136; Allard et al. (2025) Am. J. Sci.
@@ -41,15 +47,16 @@ from __future__ import annotations
 import math
 import warnings
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
 from ._types import ValueLike, as_value
 from .age import AgeMC, AgeResult, DoseMC, DoseRateComponent, solve_age
 from .dose_rate import DEFAULT_FACTORS, RA226_SHARE_OF_TH230, Sediment, conversion_factors, water_correction
-from .history import History
+from .history import Environment, History, integrate
 from .series import load_partition
+from .uptake import USModel
 
 #: range of the natural alphas in silicates, µm
 ALPHA_RANGE_UM = 20.0
@@ -81,12 +88,9 @@ def shell_fraction(radius_um: float, range_um: float = ALPHA_RANGE_UM) -> float:
     return a * (a * a - 3 * a + 3)
 
 
-def _grown(rates: dict[str, float]) -> Callable[[float], float] | None:
-    """Time integral of the activity relative to today's, for a mixture of parents."""
-    total = sum(rates.values())
-    if total <= 0:
-        return None
-    return lambda t: sum(r * math.expm1(DECAY[p] * t) / DECAY[p] for p, r in rates.items() if r) / total
+def _grown(parent: str) -> Callable[[float], float]:
+    """Time integral of the activity of a parent relative to today's."""
+    return lambda t: math.expm1(DECAY[parent] * t) / DECAY[parent]
 
 
 @dataclass
@@ -96,6 +100,7 @@ class ClaySample:
     De : equivalent dose (paleodose), Gy. ``None`` for the dose rates alone.
     sediment : U, Th, K and water of the rock around the clay
         (:class:`~eprdating.Sediment`; ``U_ra226`` if ²²⁶Ra was measured apart).
+        Any of them may be a :class:`~eprdating.History`, with dates in ka.
     quartz, quartz_radius_um : mass fraction of quartz (or other grains without
         uranium) and mean radius of the grains. With a radius of 0 the grains are
         taken as fine as the clay and change nothing.
@@ -107,6 +112,9 @@ class ClaySample:
     k_alpha : efficiency of the natural alphas relative to the radiation used to
         measure De; 1 for He⁺ ions. For gamma-irradiated aliquots give a
         measured value.
+    uptake : how the uranium of the rock entered (:class:`~eprdating.USModel`,
+        e.g. ``LinearUptake()``); ``None`` if it was there when the clay formed.
+        Its daughters are taken in equilibrium.
     decay : the parents were more abundant in the past (see the module).
     factors : name of the conversion-factor set.
     """
@@ -124,6 +132,7 @@ class ClaySample:
     gamma: ValueLike | None = None
     k_alpha: ValueLike = 1.0
     alpha_range_um: float = ALPHA_RANGE_UM
+    uptake: USModel | None = None
     decay: bool = True
     factors: str = DEFAULT_FACTORS
 
@@ -135,28 +144,31 @@ class ClaySample:
     }
 
     def __post_init__(self) -> None:
-        if isinstance(self.sediment.water, History):
-            raise TypeError("a water history is not supported for clays")
+        for k, a in self._KEYS.items():
+            if isinstance(getattr(self, a), History):
+                raise TypeError(f"{a} cannot be a history ({k}); those of the sediment can")
+        if self.uptake is not None and isinstance(self.sediment.U, History):
+            raise ValueError("give the uranium as a history or as an uptake model, not both")
         q = as_value(self.quartz).value
         c = 1.0 - q if self.clay is None else as_value(self.clay).value
         if not 0 <= q < 1 or not 0 < c <= 1 or q + c > 1 + 1e-9:
             raise ValueError("quartz and clay are mass fractions: each between 0 and 1, and at most 1 together")
 
-    def _inputs(self) -> dict:
-        x = {k: getattr(self, a) for k, a in self._KEYS.items()}
+    def _environment(self) -> Environment:
         s = self.sediment
-        return {**x, "sed_U": s.U, "sed_Th": s.Th, "sed_K": s.K, "sed_water": s.water, "sed_U_ra226": s.U_ra226}
+        return Environment({**{k: getattr(self, a) for k, a in self._KEYS.items()}, "sed_U": s.U, "sed_Th": s.Th,
+                            "sed_K": s.K, "sed_water": s.water, "sed_U_ra226": s.U_ra226})
 
     def _nominal(self) -> dict[str, float]:
-        v = {k: as_value(x).value for k, x in self._inputs().items() if x is not None}
+        v = self._environment().nominal()
         v.setdefault("De", math.nan)
         return v
 
     def _sigmas(self) -> dict[str, float]:
-        return {k: as_value(x).sigma for k, x in self._inputs().items() if x is not None}
+        return self._environment().sigmas()
 
     def _sample(self, rng: np.random.Generator, n: int) -> dict[str, np.ndarray]:
-        s = {k: np.clip(as_value(x).sample(rng, n), 0.0, None) for k, x in self._inputs().items() if x is not None}
+        s = {k: np.clip(x, 0.0, None) for k, x in self._environment().sample(rng, n).items()}
         s.setdefault("De", np.full(n, np.nan))
         for k in ("clay_quartz", "clay_fraction", "clay_U_in", "clay_Th_in"):
             if k in s:
@@ -176,37 +188,62 @@ class ClaySample:
         """Dose rates received by the clay today, and how they were in the past."""
         v = v or self._nominal()
         cf = conversion_factors(self.factors)
-        U, Th, K, water = v["sed_U"], v["sed_Th"], v["sed_K"], v["sed_water"]
-        ra = v.get("sed_U_ra226", U)
-        part = load_partition()
+        part, env = load_partition(), self._environment()
+        soil = ("sed_U", "sed_Th", "sed_K", "sed_water", "sed_U_ra226")
+        concentration = v["k_alpha"] * self.alpha_concentration(v)
 
-        def rates(rad: str) -> dict[str, float]:
-            """Dry dose rate of each parent."""
+        def rates(rad: str, e: dict[str, float]) -> dict[str, float]:
+            """Wet dose rate of each parent, for the contents and water in ``e``."""
+            U, ra = e["sed_U"], e.get("sed_U_ra226", e["sed_U"])
             p, share = part[rad], RA226_SHARE_OF_TH230[rad]
             u = cf.get("U", rad).value
             before = TH_BEFORE_THORON[rad]
+            wet = water_correction(1.0, e["sed_water"], rad)
             return {
-                "U238": u * (U * (p["U238"] + p["U234"] + p["Th230"] * (1 - share))
-                             + ra * (p["Th230"] * share + p["Rn222"] * v["clay_radon"])),
-                "U235": u * U * (p["U235"] + p["Pa231"]),
-                "Th232": Th * cf.get("Th", rad).value * (before + (1 - before) * v["clay_thoron"]),
-                "K40": K * cf.get("K", rad).value,
+                "U238": wet * u * (U * (p["U238"] + p["U234"] + p["Th230"] * (1 - share))
+                                   + ra * (p["Th230"] * share + p["Rn222"] * v["clay_radon"])),
+                "U235": wet * u * U * (p["U235"] + p["Pa231"]),
+                "Th232": wet * e["sed_Th"] * cf.get("Th", rad).value * (before + (1 - before) * v["clay_thoron"]),
+                "K40": wet * e["sed_K"] * cf.get("K", rad).value,
             }
 
-        def component(name: str, r: dict[str, float], scale: float) -> DoseRateComponent:
-            return DoseRateComponent(name, scale * sum(r.values()), G=_grown(r) if self.decay else None)
+        def component(name: str, rad: str, parents: tuple[str, ...], scale: float, today: float | None = None
+                      ) -> DoseRateComponent:
+            """Dose rate of some parents; ``today`` replaces its present value, if measured."""
+            now = rates(rad, {k: v[k] for k in soil if k in v})
+            total = sum(now[p] for p in parents)
+            if today is not None:
+                if total <= 0:
+                    return DoseRateComponent(name, today)
+                scale = today / total
+            histories = {p: env.profile(v, soil, lambda e, p=p: rates(rad, e)[p]) for p in parents}
 
-        a, b, g = rates("alpha"), rates("beta"), rates("gamma")
-        wet = {rad: water_correction(1.0, water, rad) for rad in ("alpha", "beta", "gamma")}
-        alpha = v["k_alpha"] * self.alpha_concentration(v) * wet["alpha"]
-        gamma = component("gamma", g, wet["gamma"])
-        if "gamma" in v:
-            gamma = DoseRateComponent("gamma", v["gamma"], G=gamma.G)
+            def dose(T: float) -> float:
+                out = 0.0
+                for p, (breaks, r) in histories.items():
+                    G = _grown(p) if self.decay else None
+                    if self.uptake is not None and p.startswith("U"):
+                        # each part of the uranium irradiates since it arrived
+                        out += sum(w * integrate(breaks, r, tau, G) for tau, w in arrivals(T))
+                    else:
+                        out += integrate(breaks, r, T, G)
+                return scale * out
+
+            return DoseRateComponent(name, scale * total, dose=dose)
+
+        def arrivals(T: float) -> list[tuple[float, float]]:
+            """Time in the rock and weight of the parts in which the uranium entered."""
+            edges = T * np.linspace(0.0, 1.0, 65) ** 2
+            weights = np.diff(self.uptake.fraction(edges, T))
+            parts = [(float(T - (a + b) / 2), float(w)) for a, b, w in zip(edges[:-1], edges[1:], weights)]
+            first = float(self.uptake.fraction(0.0, T))
+            return [(T, first), *parts] if first else parts
+
         return [
-            component("alpha, uranium", {k: a[k] for k in ("U238", "U235")}, alpha * v["clay_U_in"]),
-            component("alpha, thorium", {"Th232": a["Th232"]}, alpha * v["clay_Th_in"]),
-            component("beta", b, wet["beta"]),
-            gamma,
+            component("alpha, uranium", "alpha", ("U238", "U235"), concentration * v["clay_U_in"]),
+            component("alpha, thorium", "alpha", ("Th232",), concentration * v["clay_Th_in"]),
+            component("beta", "beta", ("U238", "U235", "Th232", "K40"), 1.0),
+            component("gamma", "gamma", ("U238", "U235", "Th232", "K40"), 1.0, v.get("gamma")),
             DoseRateComponent("cosmic", v["cosmic"]),
         ]
 
@@ -222,8 +259,7 @@ class ClaySample:
 
     def age(self) -> AgeResult:
         """Nominal age, with the central value of every input."""
-        if self.De is None:
-            raise ValueError("give De to compute an age; dose_at(T) gives the dose and the dose rates without it")
+        self._need_De()
         return self._solve(self._nominal())
 
     def age_mc(self, n: int = 5000, seed: int | None = None) -> AgeMC:
@@ -240,6 +276,34 @@ class ClaySample:
                     pass
         ok = np.isfinite(ages)
         return AgeMC(samples=ages[ok], nominal=nominal, n_failed=int((~ok).sum()))
+
+    def uranium_range(self, mean: tuple[float, ...] = (0.5, 1.0, 2.0)) -> dict[float, float]:
+        """Ages (ka) if the uranium of the rock had been, on average since the
+        clay formed, ``mean`` times that of today.
+
+        1 is a closed system; 0.5 is uranium that entered steadily, from none
+        to today's; 2 is uranium that was lost steadily, from three times
+        today's. Nothing in the clay itself says which one is right: 226Ra and
+        234U out of equilibrium only show changes of the last million years.
+        """
+        if isinstance(self.sediment.U, History) or self.uptake is not None:
+            raise ValueError("the history of the uranium is already given")
+        self._need_De()
+        v, out = self._nominal(), {}
+        for f in mean:
+            w = {**v, "sed_U": f * v["sed_U"]}
+            if "sed_U_ra226" in v:
+                w["sed_U_ra226"] = f * v["sed_U_ra226"]
+            if "gamma" in v:
+                g = {k: next(c.rate for c in replace(self, gamma=None).components(x) if c.name == "gamma")
+                     for k, x in (("now", v), ("then", w))}
+                w["gamma"] = v["gamma"] * g["then"] / g["now"] if g["now"] > 0 else v["gamma"]
+            out[float(f)] = self._solve(w).age
+        return out
+
+    def _need_De(self) -> None:
+        if self.De is None:
+            raise ValueError("give De to compute an age; dose_at(T) gives the dose and the dose rates without it")
 
     def _dose(self, T: float, v: dict[str, float]) -> AgeResult:
         comps = self.components(v)

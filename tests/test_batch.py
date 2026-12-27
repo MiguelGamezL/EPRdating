@@ -59,8 +59,10 @@ def test_every_column_is_used(name):
         return {k: v for k, v in row.items() if not k.startswith(stems)}
 
     row = dict(TOOTH)
-    if name in ("quartz", "quartz_radius_um", "clay", "U_in_clay", "Th_in_clay", "radon", "thoron"):
+    if name in ("quartz", "quartz_radius_um", "clay", "U_in_clay", "Th_in_clay", "radon", "thoron", "rock_uptake"):
         row = dict(CLAY)
+    elif name.startswith("past_water"):
+        row |= {"past_water": "0.4", "past_water_date": "20"}
     elif name in SITE:
         row = {**without(row, "cosmic"), **SITE}
     elif name in ACTIVITY:
@@ -69,7 +71,7 @@ def test_every_column_is_used(name):
         row |= US | (CEMENTUM if "cementum" in name else {})
     other = {"model": "CSUS", "uptake_enamel": "LU", "uptake_dentine": "0.5", "uptake_cementum": "LU",
              "factors": "adamiec_aitken_1998", "clay": "0.8", "quartz": "0.15", "longitude": "100",
-             "beta_transport": "geant4"}.get(name)
+             "beta_transport": "geant4", "rock_uptake": "LU", "past_water_gradual": "yes"}.get(name)
     if name == "uptake_cementum":
         row |= CEMENTUM
         row = without(row, "u234_u238", "th230_u234")
@@ -113,6 +115,8 @@ def test_u_series_rows():
     ({"material": "wood"}, "tooth or clay"),
     ({"quartz": "0.2"}, "not for this material"),
     ({"uptake_enamel": "XU"}, "EU, LU"),
+    ({"past_water": "0.4"}, "past_water_date"),
+    ({"past_water": "0.4", "past_water_date": "20", "past_water_gradual": "maybe"}, "yes or no"),
     ({"th230_u234_enamel": "0.3"}, "US, US-AU, AU or CSUS in model"),
 ])
 def test_a_wrong_row_does_not_stop_the_others(change, message):
