@@ -79,10 +79,10 @@ Dose over the infinite-matrix dose of the source, 1000 µm of enamel and
 | Source | DosiVox | One-group theory (default) | Curves from Geant4 |
 |---|---|---|---|
 | U in the enamel | 0.718 | 0.702 (−2 %) | 0.722 (+1 %) |
-| U in the dentine | 0.132 | 0.140 (+6 %) | 0.132 (0 %) |
-| U in the sediment | 0.136 | 0.149 (+9 %) | 0.137 (+1 %) |
+| U in the dentine | 0.132 | 0.140 (+6 %) | 0.131 (−1 %) |
+| U in the sediment | 0.136 | 0.149 (+9 %) | 0.138 (+1 %) |
 | Th in the dentine | 0.116 | 0.129 (+11 %) | 0.116 (0 %) |
-| Th in the sediment | 0.120 | 0.137 (+14 %) | 0.119 (−1 %) |
+| Th in the sediment | 0.120 | 0.137 (+14 %) | 0.120 (−1 %) |
 
 - The one-group theory, used by ROSY and by EPRdating by default, replaces
   the spectrum of each emitter by electrons of its mean energy. From outside

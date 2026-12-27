@@ -14,14 +14,28 @@
   {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.2632, "U234": 0.002418, "Th230": 0.009158, "Rn222": 0.1904, "U235": 0.01005, "Pa231": 0.1817, "Th": 0.1904, "K": 0.2109}},
   {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.2555, "U234": 4.729e-06, "Th230": 0.001027, "Rn222": 0.1761, "U235": 0.001512, "Pa231": 0.1688, "Th": 0.1783, "K": 0.1986}},
   {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "enamel", "fraction": {"U238": 0.3563, "U234": 0.9916, "Th230": 0.9684, "Rn222": 0.5015, "U235": 0.9653, "Pa231": 0.5101, "Th": 0.5081, "K": 0.4266}},
-  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.3712, "U234": 0.9987, "Th230": 0.9948, "Rn222": 0.5333, "U235": 0.9945, "Pa231": 0.5385, "Th": 0.5369, "K": 0.4498}}
+  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.3712, "U234": 0.9987, "Th230": 0.9948, "Rn222": 0.5333, "U235": 0.9945, "Pa231": 0.5385, "Th": 0.5369, "K": 0.4498}},
+  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "dentine", "fraction": {"U238": 0.2998, "U234": 0.003837, "Th230": 0.01464, "Rn222": 0.2294, "U235": 0.0161, "Pa231": 0.2298, "Th": 0.2297, "K": 0.2688}},
+  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "dentine", "fraction": {"U238": 0.2932, "U234": 7.909e-06, "Th230": 0.002038, "Rn222": 0.2155, "U235": 0.002963, "Pa231": 0.2172, "Th": 0.2171, "K": 0.2586}},
+  {"enamel_um": 1000, "dentine_um": 500, "sediment_water": 0, "removed_um": 0, "source": "dentine", "fraction": {"U238": 0.1082, "U234": 0.001172, "Th230": 0.004403, "Rn222": 0.07934, "U235": 0.004834, "Pa231": 0.08261, "Th": 0.082, "K": 0.09796}},
+  {"enamel_um": 1000, "dentine_um": 500, "sediment_water": 0, "removed_um": 50, "source": "dentine", "fraction": {"U238": 0.103, "U234": 1.886e-06, "Th230": 0.0004501, "Rn222": 0.0697, "U235": 0.0006621, "Pa231": 0.07368, "Th": 0.07424, "K": 0.08859}},
+  {"enamel_um": 1000, "dentine_um": 500, "sediment_water": 0, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.2352, "U234": 0.001207, "Th230": 0.004567, "Rn222": 0.1479, "U235": 0.005008, "Pa231": 0.127, "Th": 0.1521, "K": 0.1374}},
+  {"enamel_um": 1000, "dentine_um": 500, "sediment_water": 0, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.2253, "U234": 2.107e-06, "Th230": 0.0004503, "Rn222": 0.1353, "U235": 0.0006597, "Pa231": 0.1144, "Th": 0.1409, "K": 0.1234}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0.2, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.1721, "U234": 0.001178, "Th230": 0.004431, "Rn222": 0.1166, "U235": 0.004878, "Pa231": 0.1049, "Th": 0.1173, "K": 0.1175}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0.2, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.1644, "U234": 2.08e-06, "Th230": 0.0004414, "Rn222": 0.1053, "U235": 0.0006456, "Pa231": 0.09401, "Th": 0.1077, "K": 0.1056}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "enamel", "fraction": {"U238": 0.7991, "U234": 0.9987, "Th230": 0.9951, "Rn222": 0.8659, "U235": 0.9945, "Pa231": 0.8847, "Th": 0.8662, "K": 0.8731}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.8126, "U234": 1.0, "Th230": 1.0, "Rn222": 0.8816, "U235": 0.9997, "Pa231": 0.9004, "Th": 0.8805, "K": 0.8907}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "dentine", "fraction": {"U238": 0.09213, "U234": 0.0005869, "Th230": 0.002237, "Rn222": 0.06043, "U235": 0.00245, "Pa231": 0.05299, "Th": 0.06135, "K": 0.05839}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "dentine", "fraction": {"U238": 0.08593, "U234": 1.462e-06, "Th230": 0.0002212, "Rn222": 0.05326, "U235": 0.0003209, "Pa231": 0.0457, "Th": 0.05478, "K": 0.05017}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.09708, "U234": 0.0006027, "Th230": 0.002271, "Rn222": 0.06603, "U235": 0.002498, "Pa231": 0.0552, "Th": 0.06442, "K": 0.06101}},
+  {"enamel_um": 2000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.09051, "U234": 1.465e-06, "Th230": 0.0002199, "Rn222": 0.05841, "U235": 0.0003202, "Pa231": 0.0476, "Th": 0.05753, "K": 0.05246}}
  ],
  "dosivox": [
   {"enamel_um": 1000, "source": "enamel", "fraction": {"U": 0.7175, "Th": 0.7511, "K": 0.7604}},
   {"enamel_um": 1000, "source": "dentine", "fraction": {"U": 0.1318, "Th": 0.1159, "K": 0.1137}},
   {"enamel_um": 1000, "source": "sediment", "fraction": {"U": 0.1362, "Th": 0.1203, "K": 0.1161}},
-  {"enamel_um": 500, "source": "enamel", "fraction": {"U": 0.5625}},
-  {"enamel_um": 500, "source": "dentine", "fraction": {"U": 0.2052}},
-  {"enamel_um": 500, "source": "sediment", "fraction": {"U": 0.2188}}
+  {"enamel_um": 500, "source": "enamel", "fraction": {"U": 0.5625, "Th": 0.6087}},
+  {"enamel_um": 500, "source": "dentine", "fraction": {"U": 0.2052, "Th": 0.1856, "K": 0.201}},
+  {"enamel_um": 500, "source": "sediment", "fraction": {"U": 0.2188, "Th": 0.1919}}
  ]
 }

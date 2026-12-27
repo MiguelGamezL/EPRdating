@@ -10,9 +10,9 @@ boundary (``tools/beta_kernels.py``, ``tests/validation/geant4``).
 
 A source layer of finite thickness is a half-space minus the half-space that
 starts at its far side, and the layers in between count as the thickness of
-enamel with the same collision stopping power. The curves were simulated for
-silica and for the default dentine; other compositions change them only
-through their stopping power. The tests compare the result with simulations
+enamel that attenuates the same (the ratio is that of the one-group theory).
+The curves were simulated for silica and for the default dentine; the dose of
+other compositions changes only through their stopping power. The tests compare the result with simulations
 of whole teeth and with DosiVox.
 """
 
@@ -26,7 +26,7 @@ from importlib import resources
 import numpy as np
 from scipy.interpolate import PchipInterpolator
 
-#: energy (MeV) of the stopping powers that convert the materials; the ratios hardly depend on it
+#: energy (MeV) of the coefficients that convert the materials; their ratios hardly depend on it
 E_RATIO = 0.5
 
 
@@ -58,10 +58,15 @@ def segment_fraction(layers, target: int, z0: float, z1: float, segment: str) ->
     if z1 <= z0:
         raise ValueError("empty averaging interval")
     stop = lambda m: m.coefficients(E_RATIO)[0]
-    enamel = stop(HYDROXYAPATITE)
+
+    def attenuation(m):
+        """Of the one-group theory: it joins stopping and scattering."""
+        a, s = m.coefficients(E_RATIO)
+        return math.sqrt(a * (a + s))
+
     medium = ["silica" if i in (0, len(layers) - 1) else "dentine" for i in range(len(layers))]
     simulated = {"silica": stop(SILICA), "dentine": stop(DENTINE)}
-    s = [stop(L.material) / enamel for L in layers]
+    s = [attenuation(L.material) / attenuation(HYDROXYAPATITE) for L in layers]
     st = s[target]
     a, b, T = z0 * st, z1 * st, layers[target].thickness * st
     total = layers[target].source
@@ -71,7 +76,7 @@ def segment_fraction(layers, target: int, z0: float, z1: float, segment: str) ->
             t = layers[i].thickness * s[i]
             if layers[i].source:
                 far = 0.0 if math.isinf(t) else _mean(medium[i], "in", segment, lo + t, hi + t)
-                k = simulated[medium[i]] / stop(layers[i].material) * st
+                k = simulated[medium[i]] / stop(layers[i].material) * stop(layers[target].material) / stop(HYDROXYAPATITE)
                 total += layers[i].source * k * (_mean(medium[i], "in", segment, lo, hi) - far)
             lo, hi = lo + t, hi + t
     return total

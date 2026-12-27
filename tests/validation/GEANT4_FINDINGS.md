@@ -36,15 +36,19 @@ DosiVox, 2000 µm of dentine. Dose over the infinite-matrix dose, and difference
 | 1000 | enamel | U | 0.718 | −2 % | +1 % |
 | 1000 | enamel | Th | 0.751 | −3 % | +1 % |
 | 1000 | enamel | K | 0.760 | −7 % | 0 % |
-| 1000 | dentine | U | 0.132 | +6 % | 0 % |
+| 1000 | dentine | U | 0.132 | +6 % | −1 % |
 | 1000 | dentine | Th | 0.116 | +11 % | 0 % |
 | 1000 | dentine | K | 0.114 | +22 % | +2 % |
 | 1000 | sediment | U | 0.136 | +9 % | +1 % |
 | 1000 | sediment | Th | 0.120 | +14 % | −1 % |
 | 1000 | sediment | K | 0.116 | +26 % | +3 % |
 | 500 | enamel | U | 0.562 | −6 % | 0 % |
+| 500 | enamel | Th | 0.609 | −9 % | +1 % |
 | 500 | dentine | U | 0.205 | +8 % | 0 % |
-| 500 | sediment | U | 0.219 | +8 % | −2 % |
+| 500 | dentine | Th | 0.186 | +12 % | 0 % |
+| 500 | dentine | K | 0.201 | +16 % | +3 % |
+| 500 | sediment | U | 0.219 | +8 % | −1 % |
+| 500 | sediment | Th | 0.192 | +16 % | −1 % |
 
 Whole teeth with Geant4, difference of each option with them:
 
@@ -58,18 +62,36 @@ Whole teeth with Geant4, difference of each option with them:
 | 1000 | 2000 | 0 | 50 | sediment | +9 %, 0 % | +15 %, 0 % | +25 %, 0 % |
 | 500 | 2000 | 0 | 0 | enamel | −7 %, 0 % | −9 %, 0 % | −11 %, 0 % |
 | 500 | 2000 | 0 | 50 | enamel | −7 %, 0 % | −9 %, 0 % | −12 %, 0 % |
-| 500 | 2000 | 0 | 0 | dentine | +10 %, +3 % | +15 %, +3 % | +15 %, +2 % |
-| 500 | 2000 | 0 | 50 | dentine | +12 %, +3 % | +16 %, +3 % | +17 %, +2 % |
+| 500 | 2000 | 0 | 0 | dentine | +10 %, +2 % | +15 %, +2 % | +15 %, +2 % |
+| 500 | 2000 | 0 | 50 | dentine | +12 %, +2 % | +16 %, +2 % | +17 %, +2 % |
 | 500 | 2000 | 0 | 0 | sediment | +10 %, 0 % | +16 %, 0 % | +16 %, 0 % |
-| 500 | 2000 | 0 | 50 | sediment | +11 %, 0 % | +18 %, 0 % | +18 %, 0 % |
+| 500 | 2000 | 0 | 50 | sediment | +11 %, +1 % | +18 %, 0 % | +18 %, 0 % |
 | 300 | 2000 | 0 | 0 | enamel | −12 %, −1 % | −16 %, −1 % | −16 %, −1 % |
 | 300 | 2000 | 0 | 50 | enamel | −13 %, −1 % | −16 %, −1 % | −17 %, −1 % |
+| 300 | 2000 | 0 | 0 | dentine | +11 %, +3 % | +17 %, +3 % | +13 %, +3 % |
+| 300 | 2000 | 0 | 50 | dentine | +13 %, +3 % | +18 %, +3 % | +14 %, +2 % |
+| 1000 | 500 | 0 | 0 | dentine | +13 %, +2 % | +17 %, +2 % | +13 %, +2 % |
+| 1000 | 500 | 0 | 50 | dentine | +14 %, +2 % | +17 %, +2 % | +15 %, +2 % |
+| 1000 | 500 | 0 | 0 | sediment | +7 %, 0 % | +13 %, 0 % | +28 %, −1 % |
+| 1000 | 500 | 0 | 50 | sediment | +7 %, +1 % | +13 %, 0 % | +32 %, 0 % |
+| 1000 | 2000 | 0.2 | 0 | sediment | +8 %, −1 % | +15 %, −1 % | +22 %, −2 % |
+| 1000 | 2000 | 0.2 | 50 | sediment | +9 %, −1 % | +15 %, −1 % | +25 %, −1 % |
+| 2000 | 2000 | 0 | 0 | enamel | −1 %, +1 % | −2 %, +1 % | −3 %, +1 % |
+| 2000 | 2000 | 0 | 50 | enamel | 0 %, +1 % | −1 %, +1 % | −3 %, +1 % |
+| 2000 | 2000 | 0 | 0 | dentine | +6 %, +1 % | +12 %, +1 % | +23 %, +1 % |
+| 2000 | 2000 | 0 | 50 | dentine | +6 %, +1 % | +12 %, +1 % | +27 %, 0 % |
+| 2000 | 2000 | 0 | 0 | sediment | +6 %, −1 % | +14 %, −1 % | +24 %, −2 % |
+| 2000 | 2000 | 0 | 50 | sediment | +6 %, −1 % | +14 %, −1 % | +28 %, −2 % |
 
 - **The one-group theory gives more dose from outside the enamel**, and less
   from the enamel's own uranium. The difference is smallest for U, larger
-  for Th and largest for K, and inside the enamel it grows as it gets thinner. The cause is in the theory: each emitter is replaced by
-  electrons of its mean energy, moving in two directions.
-- **The curves agree with both simulations**: within 3 % with the whole teeth and within 2 % with DosiVox for U and Th.
+  for Th and largest for K, and inside the enamel it grows as it gets
+  thinner. It comes from the simplifications of the theory (one energy for each
+  emitter, electrons that move in two directions). Electrons of a single energy
+  already show it: with 1000 µm of enamel, those from the dentine give 0.062
+  with the theory and 0.035 with Geant4 at 0.3 MeV, 0.227 and 0.168 at 1 MeV, and
+  0.255 and 0.276 at 2 MeV.
+- **The curves agree with both simulations**: within 3 % with the whole teeth and within 1.5 % with DosiVox for U and Th.
 - **⁴⁰K.** The spectrum of DosiVox has a mean energy of 0.51 MeV and that of the
   dose-rate tables 0.56 MeV, so part of the difference in K is not in the transport.
 
@@ -104,7 +126,10 @@ reports.
   that of the tables. Without scaling, the dose from the ⁴⁰K outside would be 5 % larger.
 - *Limits of the curves.* Plane layers; a boundary is treated as if the enamel behind it
   had no end, which makes up to 4 % of difference at 300 µm; and other
-  compositions than silica and the default dentine enter only through their stopping power.
+  compositions than silica and the default dentine enter only through their
+  stopping power and attenuation. The teeth with half a millimetre of dentine
+  decided how the layers in between are converted: with the ratio of stopping
+  powers alone they differed by 4–6 %, and with that of the attenuation by 2 %.
 - *DosiVox under a current Linux.* Its program was run with Geant4 10.1.1 compiled
   from source, stand-ins for the visualisation libraries (not used without a
   screen) and the low-energy data G4EMLOW 7.7.

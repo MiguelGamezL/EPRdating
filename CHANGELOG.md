@@ -19,15 +19,21 @@
 - **Plan of a dose series.** `plan_series` gives the added doses that measure
   De best and the error to expect, before irradiating.
 - **Beta attenuation checked with DosiVox and Geant4**
-  (`tests/validation/GEANT4_FINDINGS.md`), and `ToothLayers(transport="geant4")`
-  to use the simulated curves instead of the one-group theory, which stays
-  as the default.
+  (`tests/validation/GEANT4_FINDINGS.md`). With 1 mm of enamel the one-group
+  theory gives 6-14 % more beta dose from U and Th outside the enamel, and some
+  20 % more from K. `ToothLayers(transport="geant4")` uses simulated curves
+  instead, which make most ages 2-5 % older. The theory stays as the default,
+  so ages do not change unless the option is chosen.
 - Interface: cards for clays, several samples and the plan of a series; the
   step of the equivalent dose works in Gy or kGy and tests whether the linear
   part of EXPLIN is needed (`f_test`).
 - **Fix:** `fit_dose_response` stopped with an error when the series had four
   or more aliquots with the lowest dose (e.g. several naturals). It also
   asks for enough different doses for the model.
+- **Fix:** a `ToothLayers` copied with `dataclasses.replace`, or with a field
+  changed after being used, kept the beta factors of the original in
+  `fraction` and `chain_fraction`. Ages were only affected if the
+  composition of a layer was changed in a sample already dated.
 - Figures `plot_ages` and `plot_series_plan`; records of clays;
   `load_records` reads back all the samples of a batch report.
 

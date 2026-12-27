@@ -14,9 +14,9 @@ boundary (`tools/beta_kernels.py`, `tests/validation/geant4`).
 
 A source layer of finite thickness is a half-space minus the half-space that
 starts at its far side, and the layers in between count as the thickness of
-enamel with the same collision stopping power. The curves were simulated for
-silica and for the default dentine; other compositions change them only
-through their stopping power. The tests compare the result with simulations
+enamel that attenuates the same (the ratio is that of the one-group theory).
+The curves were simulated for silica and for the default dentine; the dose of
+other compositions changes only through their stopping power. The tests compare the result with simulations
 of whole teeth and with DosiVox.
 
 **Contents:** [`segment_fraction`](#segment_fraction)
