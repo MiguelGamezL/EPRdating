@@ -43,7 +43,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from scipy.integrate import quad
-from scipy.optimize import brentq
+from scipy.optimize import brentq, minimize_scalar
 
 from ._types import ValueLike, as_value
 from .age import AgeResult, ToothSample, age_result, solve_age
@@ -125,32 +125,36 @@ def _au_ratio(T: float, n: float, u234_u238: float) -> tuple[float, float]:
 
 def solve_n(T: float, th230_u234_meas: float, u234_u238: float) -> float | None:
     """Parameter n (1/ka) of the AU model for a tissue of age T, or None if no
-    n reproduces the ratios: an uptake later than U ~ t², or a ratio beyond what
-    leaching can give with a positive 234U/238U in the incoming uranium."""
-    g = lambda x: _au_ratio(T, x / T, u234_u238)[0] - th230_u234_meas  # x = n T, from -2 up
+    n reproduces the ratios: an uptake later than U ~ t², or more 230Th than
+    leaching can leave with a positive 234U/238U in the incoming uranium."""
+    g = lambda x: _au_ratio(T, x / T, u234_u238)[0] - th230_u234_meas  # x = n T, falls as n grows
     if th230_u234_meas <= 0:
         return None
-    if g(0.0) >= 0:  # 230Th/234U falls as n grows
+    if g(0.0) >= 0:
         hi = 1.0
         while g(hi) > 0:
             hi *= 4.0
             if hi > 1e6:
                 return None
         return brentq(g, 0.0, hi, xtol=1e-12) / T
-    x, step = 0.0, 0.05
-    while step > 1e-9:
-        if x - step > -2.0:
-            y = g(x - step)
-            if y >= 0:
-                if math.isinf(y):
-                    step /= 2.0
-                    continue
-                n = brentq(g, x - step, x, xtol=1e-13) / T
-                return n if _au_ratio(T, n, u234_u238)[1] >= 0 else None
-            x -= step
-        else:
-            step /= 2.0
-    return None
+    # n where the incoming 234U/238U would be infinite (or, if the measured one is below 1, zero)
+    l4, c = LAMBDA["U234"], max(1.0 - u234_u238, 0.0)
+    e = -math.expm1(-l4 * T) / l4
+    end = -2.0 if u234_u238 == 1.0 else (c * T - e) / ((T - e) / (l4 * T) - c * T / 2.0)
+    if not -2.0 <= end < 0.0:
+        return None
+    if u234_u238 < 1.0:  # the ratio has a maximum before that end
+        low = minimize_scalar(lambda x: -g(x), bounds=(end * (1 - 1e-9), 0.0), method="bounded",
+                              options={"xatol": 1e-9}).x
+        if g(low) < 0:
+            return None
+    else:  # it grows without limit towards the end
+        gap = 0.1
+        while g(low := end * (1 - gap)) < 0:
+            gap /= 4.0
+            if gap < 1e-12:
+                return None
+    return brentq(g, low, 0.0, xtol=1e-13) / T
 
 
 @dataclass
@@ -412,42 +416,41 @@ class USESRSample:
             steps = [(0.0, tuple(tissues))]
         lowest = max((x for x in closed.values() if math.isfinite(x)), default=0.0)
         for low, au in steps:
-            T = self._largest_age(v, au, low) if math.isfinite(low) else None
+            T = self._au_age(v, au, low) if math.isfinite(low) else None
             if T is not None:
                 return self._result(T, v, au, lowest, model)
         return USESRResult(None, None, None, None, None, lowest, "no_solution", model=model)
 
-    def _largest_age(self, v: dict, au: tuple[str, ...], low: float) -> float | None:
-        """Largest T above ``low`` whose dose is De. With
-        leaching the dose grows again at short ages, because the uranium that
-        left was there: the age that continues the US model is the largest one."""
+    def _au_age(self, v: dict, au: tuple[str, ...], low: float) -> float | None:
+        """Age above ``low`` whose dose is De. The dose grows with the age up to
+        one at which no n fits the ratios."""
         De = v["De"]
 
-        def excess(T: float) -> float | None:
+        def excess(T: float) -> float | None:  # None: too old for the ratios
             try:
                 return self._dose(T, v, au) - De
             except ValueError:
                 return None
 
-        # above this age the uptake would have to be later than U ~ t², the limit of the model for large n
-        top = min((_age_of_ratio(v[f"us_{t}_th"], v[f"us_{t}_r"], 1.0) for t in au), default=math.inf) * (1 - 1e-6)
-        high = max(2.0 * low, 1.0)
-        while high < top and ((e := excess(high)) is None or e < 0):
-            high *= 2.0
-            if high > 1e5:
-                return None
-        high = min(high, top)
-        if high <= low:
+        young = max(low * (1 + 1e-9), 1e-3)
+        e = excess(young)
+        if e is None or e >= 0:  # the dose of the uranium that the ratios ask for is already above De
             return None
-        low = max(low * (1 + 1e-9), 1e-3 * high)
-        steps = max(int(math.log(high / low) / 0.07) + 1, 2)
-        T, upper = high, excess(high)
-        for T_next in np.geomspace(high, low, steps + 1)[1:]:
-            e = excess(float(T_next))
-            if e is not None and upper is not None and upper >= 0 > e:
-                return brentq(excess, float(T_next), T, xtol=1e-8, rtol=1e-10)
-            T, upper = float(T_next), e
-        return None
+        old = max(2.0 * low, 1.0)
+        while (e := excess(old)) is not None and e < 0:
+            young, old = old, 2.0 * old
+            if old > 1e5:
+                return None
+        while e is None:
+            if old - young < 1e-9 * old:
+                return None
+            middle = (young + old) / 2.0
+            e = excess(middle)
+            if e is not None and e < 0:
+                young, e = middle, None
+            else:
+                old = middle
+        return brentq(excess, young, old, xtol=1e-8, rtol=1e-10)
 
     def _solve(self, v: dict, model: str = "US") -> USESRResult:
         model = model.upper()
@@ -484,7 +487,7 @@ class USESRSample:
             if rins[t] is not None:
                 vv[f"u234_u238_{t}"] = rins[t]
         comps = self._components(vv, ups)
-        # with leaching De can have two ages: keep the one found
+        # n is that of this age: with another age the same n may leave no uranium
         detail = solve_age(v["De"], comps) if not au else age_result(T, v["De"], comps)
         p = {t: ups[t].p for t in self._tissues if self._has(t, v) and t not in au}
         n = {t: ups[t].n for t in self._tissues if self._has(t, v) and t in au}

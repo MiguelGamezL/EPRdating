@@ -124,8 +124,8 @@ incoming ratio r_in.
 `solve_n(T: float, th230_u234_meas: float, u234_u238: float) -> float | None`
 
 Parameter n (1/ka) of the AU model for a tissue of age T, or None if no
-n reproduces the ratios: an uptake later than U ~ t², or a ratio beyond what
-leaching can give with a positive 234U/238U in the incoming uranium.
+n reproduces the ratios: an uptake later than U ~ t², or more 230Th than
+leaching can leave with a positive 234U/238U in the incoming uranium.
 
 ### `solve_p`
 

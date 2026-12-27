@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pytest
 from scipy.integrate import solve_ivp
 
@@ -233,6 +234,24 @@ def test_au_without_solution():
     assert r.status == "no_solution" and "No AU-ESR solution" in r.summary()
     assert solve_n(100.0, enamel[0], enamel[1]) is None
     assert "no draw has a solution" in us.age_mc(n=3, seed=1, model="AU").summary()
+
+
+def test_au_finds_every_age_that_the_ratios_allow():
+    """Random teeth, also with 234U/238U below 1 and at the oldest age that they allow."""
+    rng = np.random.default_rng(3)
+    for _ in range(25):
+        data = {k: UseriesData(rng.uniform(0.1, 1.4), rng.uniform(0.85, 1.6)) for k in ("enamel", "dentine")}
+        us = USESRSample(ToothSample(De=1.0, **BASE), **data)
+        v, ages, doses = us._nominal(), np.geomspace(1, 1500, 25), []
+        for T in ages:
+            try:
+                doses.append(us._dose(float(T), v, ("enamel", "dentine")))
+            except ValueError:
+                break
+        assert np.all(np.diff(doses) > 0)
+        for i in (0, len(doses) // 2, -1):
+            r = us._solve({**v, "De": doses[i]}, "AU")
+            assert r.age == pytest.approx(ages[:len(doses)][i], rel=1e-5)
 
 
 @pytest.mark.parametrize("sample,T,tissue,th,r,n,err", [
