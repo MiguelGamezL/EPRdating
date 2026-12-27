@@ -9,7 +9,7 @@
 
 or from a terminal::
 
-    python -m eprdating.batch samples.csv -o ages.csv
+    python -m eprdating samples.csv -o ages.csv
 
 The table is a CSV file with one sample per row and the column names of
 :data:`COLUMNS`; the error of a quantity goes in a column with ``_err`` after
@@ -536,10 +536,10 @@ def write_template(path: str | Path, kind: str = "both", sep: str = ",") -> Path
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """``python -m eprdating.batch``."""
+    """``python -m eprdating``."""
     import argparse
 
-    p = argparse.ArgumentParser(prog="python -m eprdating.batch", description="Ages of the samples of a CSV table.")
+    p = argparse.ArgumentParser(prog="python -m eprdating", description="Ages of the samples of a CSV table.")
     p.add_argument("table", help="CSV file with the samples (or the file to write, with --template)")
     p.add_argument("-o", "--output", help="CSV file for the results")
     p.add_argument("-n", type=int, default=0, help="Monte Carlo draws (default 0: first-order errors)")
@@ -563,6 +563,3 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 __all__ = ["COLUMNS", "BatchResult", "BatchRow", "read_table", "run_batch", "sample_from_row", "template",
            "write_template"]
-
-if __name__ == "__main__":
-    raise SystemExit(main())

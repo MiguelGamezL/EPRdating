@@ -640,7 +640,7 @@ to be there; a wrong or misspelt column is reported, never ignored, and a row
 with a problem does not stop the others. A row can be a tooth, a clay, a
 US-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate. The errors come from the
 error budget unless `n=` asks for a Monte Carlo. From a terminal:
-`python -m eprdating.batch samples.csv -o ages.csv --joint`.
+`python -m eprdating samples.csv -o ages.csv --joint`.
 
 ### Joint age
 

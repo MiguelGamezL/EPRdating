@@ -228,7 +228,7 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); CSUS-ESR (Grün 2000) with `age(model="CSUS")`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
 | `clay` | dose rate and age of clays, He⁺ fluence to dose |
-| `batch` | ages of the samples of a table (`python -m eprdating.batch`) |
+| `batch` | ages of the samples of a table (`python -m eprdating`) |
 | `joint` | joint age of several samples, with own and shared errors |
 | `plan` | doses, aliquots and scans of a series, and the error of De to expect |
 | `budget` | error budget: the part of every input in the age error |

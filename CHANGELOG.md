@@ -10,7 +10,7 @@
 - **Several samples from a table.** `run_batch` dates every row of a CSV or
   Excel table (teeth, clays, US-ESR, or De with a total dose rate),
   `write_template` writes the table to fill in, `write_batch_report` puts all
-  the ages in one report, and `python -m eprdating.batch` does it from a
+  the ages in one report, and `python -m eprdating` does it from a
   terminal. A row with a problem is explained and does not stop the others.
 - **Joint age.** `joint_age` joins the ages of several samples keeping apart
   their own errors and those they share (sediment, water, cosmic rays, alpha

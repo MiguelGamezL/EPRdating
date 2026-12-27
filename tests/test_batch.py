@@ -1,5 +1,9 @@
 """Ages of the samples of a table."""
 
+import os
+import subprocess
+import sys
+
 import pytest
 
 from eprdating import (
@@ -182,6 +186,15 @@ def test_command_line(tmp_path, capsys):
     out = (tmp_path / "ages.csv").read_text(encoding="utf-8")
     assert "main_error_source" in out
     assert "T1" in capsys.readouterr().out
+
+
+def test_module_runs(tmp_path):
+    write_template(tmp_path / "t.csv")
+    r = subprocess.run([sys.executable, "-m", "eprdating", str(tmp_path / "t.csv")], capture_output=True, text=True,
+                       encoding="utf-8", env={**os.environ, "PYTHONIOENCODING": "utf-8"}, check=False)
+    assert r.returncode == 0, r.stderr
+    assert "2 of 2 samples dated" in r.stdout
+    assert "Warning" not in r.stderr
 
 
 def test_sediment_by_activity():

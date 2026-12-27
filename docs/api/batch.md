@@ -14,7 +14,7 @@ Many samples at once, from a table.
 or from a terminal:
 
 ```
-python -m eprdating.batch samples.csv -o ages.csv
+python -m eprdating samples.csv -o ages.csv
 ```
 
 The table is a CSV file with one sample per row and the column names of
