@@ -451,6 +451,8 @@ def _conventions(tooth: ToothSample, us: USESRSample | None, model: str, mc) -> 
     else:
         how = tr("one factor per segment of the uranium chain") if tooth.beta_by_segment else \
             tr("one factor for the whole uranium chain")
+        if tooth.beta.radius_mm is not None:
+            how += ", " + tr("corrected for the curvature of the enamel")
         rows.append([tr("Beta attenuation"), tr("curves simulated with Geant4, plane layers, {how}", how=how)
                      if tooth.beta.transport == "geant4" else tr("one-group theory in plane layers, {how}", how=how)])
     how = tr("constant") if tooth.alpha_efficiency == "constant" else \

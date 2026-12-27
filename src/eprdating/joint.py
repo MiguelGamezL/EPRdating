@@ -42,7 +42,7 @@ from .budget import error_budget, label_of
 from .i18n import language
 
 #: inputs that can be one measurement for all the samples of a level
-_SHAREABLE = ("sed_", "gamma", "cosmic", "k_alpha")
+_SHAREABLE = ("sed_", "gamma", "cosmic", "k_alpha", "change#", "geo_sediment_")
 
 
 @dataclass

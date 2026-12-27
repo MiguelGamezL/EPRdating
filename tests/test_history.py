@@ -233,3 +233,11 @@ def test_composition_of_the_layers_with_its_error():
         ToothLayers(1000, sediment_calcite=1.2)
     with pytest.raises(ValueError, match="not both"):
         ToothLayers(1000, dentine=SILICA, dentine_mineral=0.7)
+
+
+def test_the_date_of_a_change_is_shared_by_the_teeth_of_a_level():
+    from eprdating import joint_age
+
+    water = History([(0.1, 0.02), (0.3, 0.05)], [(20, 4)])
+    a, b = (_external_only(water, De=(d, 2.0)) for d in (50.0, 52.0))
+    assert "change#0" in joint_age([a, b]).common
