@@ -1,8 +1,10 @@
 # EPRdating user guide
 
-From raw measurements to an ESR age in three steps: the equivalent dose from
+From raw measurements to an ESR age of tooth enamel in three steps: the equivalent dose from
 the EPR spectra, the sediment dose rate from gamma spectrometry, and the age
 with its Monte Carlo uncertainty. Each step can be used on its own.
+[Clays](#4-clays) have their own dose rate, and [several samples](#5-several-samples)
+can be dated from a table and joined in one age.
 
 ```bash
 pip install eprdating                # core (numpy, scipy)
@@ -46,11 +48,16 @@ It starts by asking what is needed and then shows only those steps:
   rate. The uptake can be early, linear, with a given *p*, US-ESR or CSUS-ESR.
 * **Everything, from the spectra.** The three steps in order; the De and the
   sediment go into the last one.
+* **The age of a clay** ([Clays](#4-clays)), with De in kGy and the age in Ma. With the
+  doses of the equivalent-dose step in kGy, its De goes there.
+* **Several samples at once.** Download the table, fill it in with a
+  spreadsheet and upload it as CSV or Excel ([Several samples](#5-several-samples)).
+* **Plan a dose series** before measuring it ([Planning](#planning-the-doses)).
 
-The Age step also shows where the uncertainty comes from. Every step ends
+The age steps also show where the uncertainty comes from. Every step ends
 with *Create report* ([Reports](#reports-and-records)), and a report or a
-saved sample can be opened again in the Age step. The steps are also objects
-(`a.de`, `a.gamma`, `a.age`) that can be driven from code.
+saved sample can be opened again in the Age and Clay steps. The steps are also objects
+(`a.de`, `a.gamma`, `a.age`, `a.clay`, `a.batch`, `a.plan`) that can be driven from code.
 
 ![The equivalent-dose step](img/gui_de.png)
 
@@ -294,6 +301,47 @@ plot.plot_dose_response(drc, excluded=[(400, 31.0, 1.2)])
 
 ---
 
+`f_test` compares a model with a richer one. A usual rule is to add the linear
+term of EXPLIN only when it improves the fit (p < 0.1):
+
+```python
+from eprdating import f_test
+
+f_test(fit_dose_response(D, I, "SSE", sigma=S), fit_dose_response(D, I, "EXPLIN", sigma=S))
+```
+
+### Planning the doses
+
+`plan_series` looks for the added doses that measure De best with the
+aliquots available, and says which error to expect, before anything is
+irradiated:
+
+```python
+from eprdating import plan_series
+
+p = plan_series(De=(150, 50), D0=1500, aliquots=12, scatter=0.03, noise=0.05)
+print(p.summary())
+p.doses                        # the added dose of every aliquot
+p.error(aliquots=20)           # expected error of De (Gy) with twice as many
+p.aliquots_for(0.04)           # aliquots for a 4 % error
+plot.plot_series_plan(p)
+```
+
+![Plan of a dose series](img/plan.png)
+
+De is what is to be measured, so it is given with how far off it may be, and
+the series is the best on average over that range. `scatter` is the relative
+scatter between aliquots (mass, position, dose given), which more scans do
+not reduce; `noise` is the noise of one scan relative to the natural signal,
+which falls with their square root. The errors come from the information that
+the points give about the curve; `p.simulate()` checks them by fitting
+simulated series. From `eprdating.plan`, `with_doses(p, doses)` compares your own doses,
+`plan_from_pilot(fit)` takes De, D0, scatter and noise from a first series, and
+`useful_De_error(sample.error_budget())` gives the error of De below which
+measuring it better hardly improves the age.
+
+---
+
 ## 2. Sediment U, Th, K from gamma spectrometry (HPGe)
 
 The comparative method: sample and reference materials measured in the same
@@ -489,6 +537,22 @@ gibbsite = compound("gibbsite", {"Al": 1, "O": 3, "H": 3})   # any formula
 Compositions are fixed inputs; the Monte Carlo samples the thicknesses,
 densities and water contents.
 
+### Beta attenuation: theory or simulation
+
+By default the beta doses are attenuated with the one-group theory, as ROSY
+does. `ToothLayers(..., transport="geant4")` takes curves simulated with Geant4 and the full beta
+spectra instead:
+
+```python
+geo = ToothLayers(enamel_um=1100, dentine_um=2000, transport="geant4")
+```
+
+Compared with DosiVox, the theory gives 6–14 % more beta dose from U and Th in the
+dentine and the sediment in a 1 mm enamel, and the curves agree within 2 %
+([Validation](validation.md#beta-attenuation-dosivox-and-geant4)). The ages come out 2–5 % older with the
+curves, more in thin enamel or with much uranium in the dentine. Say in a publication
+which one was used; the reports do.
+
 ### Burial history
 
 The sediment water, the burial depth and the gamma dose rate can change in
@@ -513,6 +577,95 @@ period), and the cosmic dose rate follows the depth. Each segment value is
 sampled in the Monte Carlo; the break times are fixed. The tooth's own
 components keep the present-day dentine, enamel and cementum water. A
 gradual change is approximated with several short segments.
+
+---
+
+## 4. Clays
+
+Kaolinite and other clays keep radiation defects that are stable over millions
+of years (in kaolinite the A-centre, g∥ ≈ 2.049 and g⊥ ≈ 2.002). Their
+crystals are thinner than the range of the alphas, so they take the whole
+alpha dose of the rock, some nine tenths of the total:
+
+```python
+from eprdating import ClaySample, Sediment, fluence_to_dose
+
+clay = ClaySample(
+    De=(334e3, 47e3),                              # Gy
+    sediment=Sediment(U=(11.5, 0.6), Th=(25.3, 1.3), K=0.02, water=(0.05, 0.02)),   # the whole rock
+    quartz=(0.10, 0.02), quartz_radius_um=(80, 15),
+    U_in_clay=1.0, Th_in_clay=(0.8, 0.1),          # the rest is inside coarse minerals
+    radon=(0.9, 0.1),                              # activity of 222Rn over its parent's
+)
+print(clay.age().summary())                        # in Ma, doses in kGy
+clay.age_mc(n=2000, seed=1), clay.error_budget()
+fluence_to_dose(1e12)                              # Gy of 1e12 He+/cm2 of 1.5 MeV in 4 um
+```
+
+* **Dose response.** The aliquots are usually irradiated with He⁺ ions, and De
+  comes from `fit_dose_response` as in enamel (SSE, or EXPLIN if the F-test asks
+  for it). The De is then an alpha dose, so `k_alpha` is 1.
+* **Quartz grains** have no uranium and only their outer 20 µm take alphas: they
+  concentrate the alpha dose in the clay.
+* **U and Th in coarse minerals** (zircon) and **radon** decide the dose rate
+  more than the analytical errors. When they are not known, calculate the age
+  with both ends.
+* **Decay.** U, Th and K were more abundant when the clay formed; it matters
+  beyond some tens of Ma (`decay=False` leaves it out).
+
+U gained or lost since the clay formed is not modelled. Everything else
+(reports, records, tables, figures) works as with teeth. Checked against ten
+published dose rates and ages: [Validation](validation.md#clays-published-dose-rates-and-ages).
+
+---
+
+## 5. Several samples
+
+### From a table
+
+```python
+from eprdating import run_batch, write_batch_report, write_template
+
+write_template("samples.csv", kind="tooth")  # or "clay", "both"; sep=";" for decimal commas
+ages = run_batch("samples.csv")              # CSV or .xlsx
+print(ages.summary())
+ages["T1"].sample                            # the ToothSample of that row
+ages.to_csv("ages.csv")
+write_batch_report("ages.html", ages)        # ages, error sources, joint age of each level, inputs
+```
+
+One row per sample. The error of a quantity goes in the column ending in
+`_err`, or in the same cell (`60 ± 3`). Only the columns that are needed have
+to be there; a wrong or misspelt column is reported, never ignored, and a row
+with a problem does not stop the others. A row can be a tooth, a clay, a
+US-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate. The errors come from the
+error budget unless `n=` asks for a Monte Carlo. From a terminal:
+`python -m eprdating.batch samples.csv -o ages.csv --joint`.
+
+### Joint age
+
+Teeth of one level share the sediment, the water, the cosmic dose rate and
+the alpha efficiency. An error in them moves all the ages together and does
+not average out:
+
+```python
+from eprdating import joint_age
+
+j = joint_age({"T1": tooth1, "T2": tooth2, "T3": tooth3}, dose_calibration=0.02)
+print(j.summary())
+j.sigma_own, j.sigma_common      # what falls with more teeth, and what does not
+plot.plot_ages(j)
+```
+
+![Joint age](img/joint.png)
+
+The thick bars are the errors of each tooth's own data, the thin ones the
+total. Inputs of the environment with the same value and error in every
+sample are taken as one measurement (`common=` chooses them by hand). If the ages scatter more
+than their own errors explain, the summary says so and the extra
+scatter goes into the error; a large one means that the teeth may not be of
+the same age. `combine_ages` joins ages calculated elsewhere. In a table,
+samples with the same text in `level` are joined with `ages.joint()`.
 
 Every function and its options: [API reference](api/index.md).
 What has been validated: [Validation](validation.md).

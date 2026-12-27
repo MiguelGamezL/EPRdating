@@ -81,6 +81,28 @@ for `ToothSample.age_mc` and `USESRSample.age_mc`.
 
 ![Age](img/age.png)
 
+## Several samples — `plot_ages`
+
+```python
+plot.plot_ages(joint_age([tooth1, tooth2, tooth3]))   # or a table: run_batch("samples.csv")
+```
+
+Ages one under another. With a joint age, its band, and for each sample the
+error of its own data (thick) and the total (thin).
+
+![Joint age](img/joint.png)
+
+## Plan of a dose series — `plot_series_plan`
+
+```python
+plot.plot_series_plan(plan_series(De=(150, 50), D0=1500, aliquots=12))
+```
+
+The curve expected, the planned points with their errors and repeats, and De
+with the error to expect.
+
+![Plan](img/plan.png)
+
 ## Gamma spectrometry
 
 ### Spectrum and analysed lines — `plot_gamma_spectrum`

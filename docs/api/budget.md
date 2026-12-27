@@ -41,7 +41,7 @@ One input: its value ± sigma and the age error it causes (ka).
 
 ### `ErrorBudget`
 
-*dataclass* `ErrorBudget(age: float, rows: list[BudgetRow], without_sigma: list[str] = <factory>, uptake_range: dict[str, float] | None = None)`
+*dataclass* `ErrorBudget(age: float, rows: list[BudgetRow], without_sigma: list[str] = <factory>, uptake_range: dict[str, float] | None = None, unit: str = 'ka')`
 
 Result of `error_budget`; `rows` go from the largest share down.
 
@@ -49,6 +49,7 @@ Result of `error_budget`; `rows` go from the largest share down.
 
 - `if_halved(self, *keys: str) -> float` — Age error (ka) if the uncertainty of these inputs were halved.
 - `row(self, key: str) -> BudgetRow`
+- `scale` *(property)* — From ka to `unit`.
 - `sigma` *(property)* — Age error from all the inputs, added in quadrature (ka).
 - `summary(self) -> str`
 
@@ -56,8 +57,9 @@ Result of `error_budget`; `rows` go from the largest share down.
 
 `error_budget(sample, *, model: str = 'US') -> ErrorBudget`
 
-Error budget of a `ToothSample` or a
-`USESRSample` (`model` "US" or "CSUS").
+Error budget of a `ToothSample`, a
+`ClaySample` or a `USESRSample`
+(`model` "US" or "CSUS").
 
 ### `label_of`
 

@@ -292,6 +292,10 @@ TH232_EMITTERS = [Emitter("Ra-228", 0.01, 0.01), Emitter("Ac-228", 0.413, 0.413)
 K40_EMITTERS = [Emitter("K-40", 0.501 / 0.893, 0.501)]
 
 
+#: weight of the 238U and 235U chains in natural uranium (abundance 99.29 % / 0.71 %)
+_NATURAL_U = ((U238_EMITTERS, 0.9929 * 0.143 / 2.28), (U235_EMITTERS, 0.0071 * 0.515 / 1.27))
+
+
 def weighted_fraction(emitters, frac_fn) -> float:
     """Energy-weighted mean of ``frac_fn(E)`` over a list of emitters."""
     tot = sum(e.weight for e in emitters)
@@ -307,6 +311,11 @@ class ToothLayers:
     Geometric inputs accept a number, a ``(value, sigma)`` tuple or a
     :class:`~eprdating.Value`; the uncertainties are sampled by
     :meth:`eprdating.ToothSample.age_mc`.
+
+    transport : "one-group" (the theory of ROSY, default) or "geant4", curves
+        simulated with the full beta spectra (:mod:`eprdating.betakernel`).
+        They give a smaller beta dose from dentine and sediment, by some 5-20 %,
+        and a larger one from the enamel's own uranium.
     """
 
     enamel_um: ValueLike
@@ -326,6 +335,7 @@ class ToothLayers:
     cementum: Material = DENTINE
     sediment: Material = SILICA
     scatter_factor: float = 1.0
+    transport: str = "one-group"
     _cache: dict = field(default_factory=dict, repr=False)
 
     #: geometric inputs that may carry an uncertainty
@@ -333,6 +343,16 @@ class ToothLayers:
         "enamel_um", "dentine_um", "cementum_um", "strip_outer_um", "strip_inner_um",
         "enamel_density", "dentine_density", "cementum_density", "sediment_density",
     )
+
+    def __post_init__(self) -> None:
+        if self.transport not in ("one-group", "geant4"):
+            raise ValueError('transport must be "one-group" or "geant4"')
+        self._cache = {}  # dataclasses.replace would share the factors of the other geometry
+
+    def __setattr__(self, name: str, value) -> None:
+        object.__setattr__(self, name, value)
+        if name != "_cache" and self.__dict__.get("_cache"):
+            object.__setattr__(self, "_cache", {})
 
     def _x(self, name: str) -> float:
         return as_value(getattr(self, name)).value
@@ -342,7 +362,7 @@ class ToothLayers:
 
     def at(self, **values) -> ToothLayers:
         """Copy with the given fields set (floats), e.g. one Monte Carlo draw."""
-        geo = replace(self, _cache={}, **values)
+        geo = replace(self, **values)
         en = geo._x("enamel_um")
         if en <= 0:
             raise ValueError("enamel thickness must be positive")
@@ -372,7 +392,7 @@ class ToothLayers:
     def fraction(self, source: str, E: float) -> float:
         """Mean dose in the dated enamel per unit infinite-matrix dose of
         ``source`` ('enamel', 'dentine', 'cementum', 'sediment' — both sides —,
-        'sediment_outer', 'sediment_inner') for energy E."""
+        'sediment_outer', 'sediment_inner') for energy E, with the one-group method."""
         key = (source, round(E, 6))
         if key not in self._cache:
             layers, t = self._stack(source)
@@ -389,6 +409,9 @@ class ToothLayers:
         ``chain``: 'U' (U-238 + U-235 in equilibrium), 'Th', 'K', or a
         U-series segment name ('U238', 'U234', 'Th230', 'Rn222', 'U235', 'Pa231').
         """
+        if self.transport == "geant4":
+            return self._simulated_fraction(source, chain)
+
         def f(E):
             return self.fraction(source, E)
         if chain == "Th":
@@ -402,9 +425,27 @@ class ToothLayers:
         if chain == "U":
             # natural U: weight segments by their beta dose (abundance 99.29 % / 0.71 %)
             parts = []
-            for segs, w in ((U238_EMITTERS, 0.9929 * 0.143 / 2.28), (U235_EMITTERS, 0.0071 * 0.515 / 1.27)):
+            for segs, w in _NATURAL_U:
                 for emitters in segs.values():
                     for e in emitters:
                         parts.append(Emitter(e.name, e.energy, w * e.weight))
             return weighted_fraction(parts, f)
         raise ValueError(f"unknown chain {chain!r}")
+
+    def _simulated_fraction(self, source: str, chain: str) -> float:
+        """:meth:`chain_fraction` with the curves of :mod:`eprdating.betakernel`."""
+        if chain == "U":
+            w = {s: k * sum(e.weight for e in em) for segs, k in _NATURAL_U for s, em in segs.items()}
+            return sum(k * self._simulated_fraction(source, s) for s, k in w.items()) / sum(w.values())
+        if chain not in ("Th", "K", *U238_EMITTERS, *U235_EMITTERS):
+            raise ValueError(f"unknown chain {chain!r}")
+        key = (source, chain)
+        if key not in self._cache:
+            from .betakernel import segment_fraction
+
+            layers, t = self._stack(source)
+            x = self._x
+            rho = x("enamel_density") * 1e-4
+            self._cache[key] = segment_fraction(layers, t, x("strip_outer_um") * rho,
+                                                (x("enamel_um") - x("strip_inner_um")) * rho, chain)
+        return self._cache[key]

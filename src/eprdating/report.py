@@ -424,10 +424,10 @@ def _conventions(tooth: ToothSample, us: USESRSample | None, model: str, mc) -> 
     if isinstance(tooth.beta, BetaGeometry):
         rows.append([tr("Beta attenuation"), tr("fixed factors, given")])
     else:
-        rows.append([tr("Beta attenuation"), tr("one-group theory in plane layers, {how}",
-                                                how=tr("one factor per segment of the uranium chain")
-                                                if tooth.beta_by_segment
-                                                else tr("one factor for the whole uranium chain"))])
+        how = tr("one factor per segment of the uranium chain") if tooth.beta_by_segment else \
+            tr("one factor for the whole uranium chain")
+        rows.append([tr("Beta attenuation"), tr("curves simulated with Geant4, plane layers, {how}", how=how)
+                     if tooth.beta.transport == "geant4" else tr("one-group theory in plane layers, {how}", how=how)])
     how = tr("constant") if tooth.alpha_efficiency == "constant" else \
         tr("follows the alpha energy, value at {e} MeV", e=f"{tooth.alpha_eref:g}")
     rows.append([tr("Alpha efficiency k"), f"{_q(tooth.k_alpha)}, {how}"])

@@ -33,9 +33,9 @@ Monte Carlo age distribution.
 
 ### `AgeResult`
 
-*dataclass* `AgeResult(age: float, De: float, components: dict[str, float], accumulated: dict[str, float])`
+*dataclass* `AgeResult(age: float, De: float, components: dict[str, float], accumulated: dict[str, float], unit: str = 'ka')`
 
-AgeResult(age: 'float', De: 'float', components: 'dict[str, float]', accumulated: 'dict[str, float]')
+AgeResult(age: 'float', De: 'float', components: 'dict[str, float]', accumulated: 'dict[str, float]', unit: 'str' = 'ka')
 
 **Members**
 

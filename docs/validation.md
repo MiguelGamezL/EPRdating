@@ -64,6 +64,36 @@ teeth this gives up to 40 % more dentine beta dose than DATA's single chain
 factor; at 2 Ma the two agree. The campaign also exposed a bug, now fixed:
 with sediment on both sides of the enamel, only one side was counted.
 
+## Beta attenuation: DosiVox and Geant4
+
+The beta dose that the enamel receives from its own uranium, the dentine and
+the sediment was compared with simulations of the same plane tooth: the
+original DosiVox program (Martin et al. 2015) and Geant4 11.3 directly. Details:
+[`tests/validation/GEANT4_FINDINGS.md`](../tests/validation/GEANT4_FINDINGS.md).
+
+![Beta dose in the enamel: theory and simulations](img/beta_check.png)
+
+Dose over the infinite-matrix dose of the source, 1000 µm of enamel and
+2000 µm of dentine:
+
+| Source | DosiVox | One-group theory (default) | Curves from Geant4 |
+|---|---|---|---|
+| U in the enamel | 0.718 | 0.702 (−2 %) | 0.722 (+1 %) |
+| U in the dentine | 0.132 | 0.140 (+6 %) | 0.132 (0 %) |
+| U in the sediment | 0.136 | 0.149 (+9 %) | 0.137 (+1 %) |
+| Th in the dentine | 0.116 | 0.129 (+11 %) | 0.116 (0 %) |
+| Th in the sediment | 0.120 | 0.137 (+14 %) | 0.119 (−1 %) |
+
+- The one-group theory, used by ROSY and by EPRdating by default, replaces
+  the spectrum of each emitter by electrons of its mean energy. From outside
+  the enamel it gives 6–18 % more dose for U and Th and some 20 % more for K; from
+  inside, 2–12 % less, the more the thinner the enamel. That makes the ages 2–5 % younger, mostly.
+- `ToothLayers(transport="geant4")` uses curves simulated with the full
+  spectra instead. They follow the simulations of whole teeth within 3 %.
+- With those curves the mean difference with the 58 published ages of the next
+  section goes from −3.2 % to −0.3 %.
+- The default has not changed, so ages calculated with earlier versions stay the same.
+
 ## Published ages from nine studies
 
 Following DRAC's validation, 58 published tooth ages from nine studies were
@@ -88,6 +118,13 @@ Colombia, with ages from 3 ka to 720 ka. Details:
   a Tourville sample without a solution at its nominal inputs.
 - Nine of the 18 studies collected give all the inputs needed; the others
   mostly lack the enamel thickness.
+
+## Clays: published dose rates and ages
+
+Ten cases of three clays from Allard et al. (2018, 2025), with closed and open
+systems, thorium in the clay or in coarse minerals, and quartz grains: dose
+rates within 3 % and ages from 1 to 45 Ma within 3 %. Details:
+[`tests/validation/CLAY_FINDINGS.md`](../tests/validation/CLAY_FINDINGS.md).
 
 ## US-ESR: published ages
 

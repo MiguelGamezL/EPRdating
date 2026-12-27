@@ -10,8 +10,8 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23192194.svg)](https://doi.org/10.5281/zenodo.23192194)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MiguelGamezL/EPRdating/blob/main/examples/quickstart.ipynb)
 
-Open ESR (EPR) dating of tooth enamel in Python, from raw measurements to an
-age with its uncertainty:
+Open ESR (EPR) dating of tooth enamel and clays in Python, from raw
+measurements to an age with its uncertainty:
 
 ```
 EPR spectra ──► intensities ──► dose response ──► De ──────┐
@@ -30,10 +30,15 @@ tooth U-series data ─► uptake model ─────┘
   calibration and a 226Ra/238U equilibrium check.
 - **Dose rate:** conversion factors (Adamiec & Aitken 1998, Guérin et al.
   2011, Liritzis et al. 2013), water, cosmic, U-series ingrowth with radon
-  loss, one-group beta attenuation per U-series segment in
-  sediment/cementum/enamel/dentine layers, energy-dependent alpha efficiency.
+  loss, beta attenuation per U-series segment in
+  sediment/cementum/enamel/dentine layers (one-group theory, or curves
+  simulated with Geant4), energy-dependent alpha efficiency.
 - **Age:** EU, LU and US uptake, combined U-series/ESR (US-ESR) and CSUS-ESR;
   Monte Carlo over every input, geometry included.
+- **Clays:** kaolinite and others, with the alpha dose of the rock, quartz
+  grains, radon and the decay of the parents; ages in Ma.
+- **Several samples:** ages from a table (CSV or Excel), joint age that keeps
+  own and shared errors apart, and a planner for the dose series.
 - **Reproducibility:** every validation case and every recomputed published
   study is stored as JSON with the provenance of each value.
 
@@ -50,6 +55,8 @@ validated against both programs run as black boxes.
 > | DATA: EU and LU ages, one beta factor for the U chain as DATA | −2.6 to +1.6 % (`DATA_FINDINGS.md`) |
 > | Real dose series: Calio P4 enamel (Hakim et al. 2025, public MS5000 spectra), SSE De | 2259 ± 142 Gy vs published 2267 ± 99 Gy (`docs/validation.md`) |
 > | DATA: US-ESR and CS-US ages | −1.4 to +0.7 %; CS-US within DATA's 1 ka rounding |
+> | DosiVox and Geant4: beta attenuation in a plane tooth | one-group theory +6 to +14 % for U and Th outside the enamel (K some +20 %) and −2 to −7 % inside; optional Geant4 curves within 3 % (`GEANT4_FINDINGS.md`) |
+> | Clays: ten published dose rates and ages (Allard et al. 2018, 2025) | within 3 % (`CLAY_FINDINGS.md`) |
 > | 58 published ages from nine studies (DATA, USESR, ROSY) | −9.5 to +3.4 %, 56 within the published 1σ (`PUBLISHED_FINDINGS.md`) |
 >
 > An article describing the library is in preparation. See *Known
@@ -148,13 +155,26 @@ age_from_dose_rate((60, 3), (1.2, 0.1))            # De and dose rate obtained e
 Sediment.from_activity(Ra226=(25, 2), Th232=(38, 3), K40=(410, 20))   # contents in Bq/kg
 ```
 
+Clays, several samples and the plan of a series
+([guide](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/guide.md#4-clays)):
+
+```python
+from eprdating import ClaySample, joint_age, plan_series, run_batch, write_template
+
+ClaySample(De=(334e3, 47e3), sediment=Sediment(U=(11.5, 0.6), Th=(25.3, 1.3), K=0.02)).age()
+write_template("samples.csv"); run_batch("samples.csv").summary()
+joint_age([tooth1, tooth2, tooth3]).summary()
+plan_series(De=(150, 50), D0=1500, aliquots=12).doses
+```
+
 ### Interface (optional)
 
 For Jupyter and Google Colab, an interface in English and Spanish runs the
 same calculations without code. It asks first what is needed and shows only
 those steps: only the equivalent dose, only the sediment, only the dose rate,
 the age from data already at hand (De and contents in µg/g or Bq/kg, or the
-total dose rate), or everything from the spectra. Each step ends with a
+total dose rate), everything from the spectra, the age of a clay, several
+samples from a table, or the plan of a dose series. Each step ends with a
 report. It needs the `gui` extra; the rest of the package does not.
 
 ```python
@@ -170,7 +190,7 @@ app()        # app("es") in Spanish
 The steps are also objects that can be driven from code (`a = app()`, then
 `a.de.load(files)`, `a.de.compute()`, `a.de.fit()`, `a.de.compare_methods()`).
 
-Units: Gy, Gy/ka, ka, ppm (U, Th), % (K), mT, GHz.
+Units: Gy, Gy/ka, ka (clays: kGy, Ma), ppm (U, Th), % (K), mT, GHz.
 
 **Documentation:** [overview](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/index.md) · [user guide](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/guide.md) ·
 [figures](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/plotting.md) · [API reference](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/api/index.md) ·
@@ -202,10 +222,15 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `uptake` | US model `U(t) = U_m (t/T)^(p+1)`; EU (p = −1), LU (p = 0) |
 | `series` | U-series ingrowth after uptake (234U, 230Th, 231Pa), radon loss, measured or initial 234U/238U |
 | `onegroup` | one-group (double-P0) beta transport in planar layers (O'Brien et al. 1964; Brennan et al. 1997), per emitter and per U-series segment |
+| `betakernel` | beta attenuation curves simulated with Geant4, `ToothLayers(transport="geant4")` |
 | `beta` | fixed beta geometry factors, as an alternative to `onegroup` |
 | `alpha` | energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
 | `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); CSUS-ESR (Grün 2000) with `age(model="CSUS")`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
+| `clay` | dose rate and age of clays, He⁺ fluence to dose |
+| `batch` | ages of the samples of a table (`python -m eprdating.batch`) |
+| `joint` | joint age of several samples, with own and shared errors |
+| `plan` | doses, aliquots and scans of a series, and the error of De to expect |
 | `budget` | error budget: the part of every input in the age error |
 | `report`, `record` | report of a calculation as one HTML file; samples saved to a file and read back |
 | `plot` | figures: stacked spectra with fits, dose-response with De, dose-rate budget, age distribution, error budget, gamma spectra and per-line contents |
@@ -260,12 +285,16 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    (`Sediment(U_ra226=...)`) and lowers only the 226Ra-onward part of the U
    chain (about 59 % of its beta dose). Published USESR values behave as if
    the loss removed the whole U-chain beta (Rising Star, `PUBLISHED_FINDINGS.md`).
-7. **Dentine thickness.** When it is unknown the default is 2000 µm, within
+7. **One-group beta attenuation.** The theory gives more beta dose from the
+   dentine and the sediment than Monte Carlo transport (6–14 % for U and Th
+   and some 20 % for K, with 1 mm of enamel), so ages come out 2–5 % younger than with
+   `ToothLayers(transport="geant4")`. It stays as the default because it is
+   the method of ROSY and of the validation above.
+8. **Dentine thickness.** When it is unknown the default is 2000 µm, within
    ~1 % of an infinitely thick dentine for the beta dose to the enamel.
 
 ## Roadmap
 
-- Age calculations for clays.
 - Isotropic correction for enamel fragments.
 - Article in *Quaternary Geochronology* (in preparation).
 

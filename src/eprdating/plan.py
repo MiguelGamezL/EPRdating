@@ -2,7 +2,7 @@
 
     from eprdating import plan_series
 
-    p = plan_series(De=(60, 20), D0=900, aliquots=10)
+    p = plan_series(De=(150, 50), D0=1500, aliquots=12)
     print(p.summary())
     p.doses                        # added dose of every aliquot
 
@@ -216,7 +216,7 @@ def plan_series(De: ValueLike, D0: float | None = None, *, model: str = "SSE", a
                 linear: float = 0.0, round_doses: bool = True, unit: str = "Gy") -> SeriesPlan:
     """Best practical dose series for a De that is only roughly known.
 
-    De       : the De expected, with its uncertainty: ``(60, 20)``.
+    De       : the De expected, with its uncertainty: ``(150, 50)``.
     D0       : saturation dose of the material, in the same unit (not for "LIN").
     aliquots : number of aliquots, the natural ones included.
     scatter  : relative scatter between aliquots (0.03: 3 %).

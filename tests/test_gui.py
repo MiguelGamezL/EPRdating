@@ -545,7 +545,7 @@ def test_plan_of_a_series(series):
     assert p.doses_csv().splitlines()[0] == "aliquot,dose_Gy"
     assert len(p.doses_csv().splitlines()) == 11
     error = p.plan.relative
-    p.mine.value = "0, 20, 40, 60, 80, 100 120 140; 160 180"
+    p.mine.value = "0, 25, 50, 75, 100, 125 150 175; 200 225"
     p.compare.click()
     assert p.other.relative > error
     assert "With your doses" in p.mine_html.value
@@ -553,7 +553,7 @@ def test_plan_of_a_series(series):
     p.compare.click()
     assert "only numbers" in p.status.value
     p.unit.value = "kGy"
-    assert p.De.value_widget.value == pytest.approx(0.06)
+    assert p.De.value_widget.value == pytest.approx(0.1)
     assert p.compute().relative == pytest.approx(error, rel=0.05)
     a.de.load(paths)
     a.de.compute()

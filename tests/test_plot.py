@@ -86,7 +86,7 @@ def test_ages_of_several_samples():
 
 
 def test_series_plan():
-    p = plan_series(60, 900, aliquots=8)
+    p = plan_series(150, 1500, aliquots=8)
     ax = plot.plot_series_plan(p)
     assert "Expected error" in ax.get_title(loc="left")
     assert ax.get_xlabel() == "Added dose (Gy)"

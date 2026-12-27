@@ -64,7 +64,8 @@ def test_every_column_is_used(name):
     elif name in US or name in CEMENTUM or name.startswith("radon_loss"):
         row |= US | (CEMENTUM if "cementum" in name else {})
     other = {"model": "CSUS", "uptake_enamel": "LU", "uptake_dentine": "0.5", "uptake_cementum": "LU",
-             "factors": "adamiec_aitken_1998", "clay": "0.8", "quartz": "0.15", "longitude": "100"}.get(name)
+             "factors": "adamiec_aitken_1998", "clay": "0.8", "quartz": "0.15", "longitude": "100",
+             "beta_transport": "geant4"}.get(name)
     if name == "uptake_cementum":
         row |= CEMENTUM
         row = without(row, "u234_u238", "th230_u234")

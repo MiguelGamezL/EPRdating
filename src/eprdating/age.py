@@ -429,7 +429,7 @@ class ToothSample:
 
     # ---- one-group beta factors ------------------------------------------
     def _onegroup(self, v: dict[str, float], seg: int | None = None) -> dict:
-        """Per-source, per-chain/segment one-group factors for the geometry and
+        """Per-source, per-chain/segment beta factors for the geometry and
         water contents in ``v`` (nominal geometry if ``v`` has none);
         ``seg`` selects a segment of a sediment-water history."""
         wkey = "sed_water" if seg is None else f"sed_water#{seg}"
@@ -440,7 +440,9 @@ class ToothSample:
             water = (nom[wkey], nom["dentine_water"], nom["cementum_water"])
         else:
             water = (v[wkey], v["dentine_water"], v["cementum_water"])
-        key = (tuple(geo_vals.values()), water)
+        b = self.beta
+        key = (tuple(geo_vals.values()), water, b.transport, b.scatter_factor,
+               *(m.key for m in (b.enamel, b.dentine, b.cementum, b.sediment)))
         cache = self.__dict__.setdefault("_og_cache", {})
         if key not in cache:
             geo = self.beta.at(**geo_vals, sediment_water=water[0], dentine_water=water[1],
@@ -543,7 +545,7 @@ class ToothSample:
         energy = self.alpha_efficiency == "energy"
         outer = self.beta.cementum if geo["cementum_um"] > 0 else self.beta.sediment
         key = (geo["enamel_um"], geo["strip_outer_um"], geo["strip_inner_um"], geo["enamel_density"],
-               energy, self.alpha_eref, outer.key)
+               energy, self.alpha_eref, outer.key, self.beta.enamel.key, self.beta.dentine.key)
         cache = self.__dict__.setdefault("_alpha_cache", {})
         if key not in cache:
             if len(cache) > 8:

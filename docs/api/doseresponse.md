@@ -19,7 +19,7 @@ Models (`x = D + De`):
 "LIN"     linear m * x (only for doses far below saturation)
 ```
 
-**Contents:** [`DoseResponseResult`](#doseresponseresult), [`bootstrap_De`](#bootstrap_de), [`fit_dose_response`](#fit_dose_response)
+**Contents:** [`DoseResponseResult`](#doseresponseresult), [`bootstrap_De`](#bootstrap_de), [`f_test`](#f_test), [`fit_dose_response`](#fit_dose_response)
 
 ### `DoseResponseResult`
 
@@ -41,6 +41,15 @@ Outcome of `fit_dose_response`.
 `bootstrap_De(result: DoseResponseResult, n: int = 1000, seed: int | None = None) -> np.ndarray`
 
 Residual bootstrap of De. Returns the array of resampled De values.
+
+### `f_test`
+
+`f_test(simple: DoseResponseResult, richer: DoseResponseResult) -> float`
+
+p-value of the F-test between two fits of the same points, `richer`
+having more parameters (e.g. "SSE" and "EXPLIN"). A small value (below 0.1
+is usual) means that the extra parameters are worth it; otherwise keep the
+simple model.
 
 ### `fit_dose_response`
 

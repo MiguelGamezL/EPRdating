@@ -556,6 +556,8 @@ ES: dict[str, str] = {
     "water of the dentine": "agua de la dentina",
     "water of the cementum": "agua del cemento",
     "EU, LU or the value of p": "EU, LU o el valor de p",
+    "beta attenuation: one-group (default) or geant4": "atenuación beta: one-group (por defecto) o geant4",
+    "beta_transport: write one-group or geant4, not {text}": "beta_transport: escribe one-group o geant4, no {text}",
     "US or CSUS to obtain the uptake from the U-series ratios":
         "US o CSUS para obtener la incorporación de las razones de series de U",
     "234U/238U of the enamel": "234U/238U del esmalte",
@@ -579,6 +581,10 @@ ES: dict[str, str] = {
     "set of conversion factors": "conjunto de factores de conversión",
     "reading Excel files needs openpyxl (pip install openpyxl); or save the table as CSV":
         "para leer archivos de Excel hace falta openpyxl (pip install openpyxl); o guarda la tabla como CSV",
+    # ---- beta attenuation
+    "curves simulated with Geant4, plane layers, {how}": "curvas simuladas con Geant4, capas planas, {how}",
+    "one-group theory (as ROSY)": "teoría de un grupo (como ROSY)",
+    "simulated with Geant4": "simulada con Geant4",
     # ---- interface: clays
     "ESR dating of tooth enamel and clays": "Datación ESR de esmalte dental y arcillas",
     "The age of a clay": "La edad de una arcilla",

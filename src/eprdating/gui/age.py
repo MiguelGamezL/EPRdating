@@ -119,6 +119,9 @@ class AgePanel(ResultPanel):
         self.cem_water = v("Cementum water", 0.0, 0.0)
         self.by_segment = checkbox(T, "Beta attenuation per segment of the uranium chain (as ROSY; untick for a "
                                       "single factor, as DATA)")
+        self.transport = T.options(w.Dropdown(options=["one-group", "geant4"], value="one-group", **FULL),
+                                   lambda: [(tr("one-group theory (as ROSY)"), "one-group"),
+                                            (tr("simulated with Geant4"), "geant4")])
         self.alpha_escape = checkbox(T, "Alphas crossing the enamel surfaces (as ROSY; matters when little is removed)",
                                      value=False)
         self.factors = w.Dropdown(options=available_factor_sets(), value="guerin_2011", **FULL)
@@ -165,7 +168,8 @@ class AgePanel(ResultPanel):
                           More(T, "Advanced options",
                                grid(self.dentine_water, self.enamel_water, self.k_alpha,
                                     field(T, "k with the alpha energy", self.alpha_mode), self.rn_e, self.rn_d,
-                                    field(T, "Conversion factors", self.factors)),
+                                    field(T, "Conversion factors", self.factors),
+                                    field(T, "Beta attenuation", self.transport)),
                                self.by_segment, self.alpha_escape,
                                hint(T, "Cementum on the outer side of the enamel, if there is any:"),
                                grid(self.cem_U, self.cem_um, self.cem_water, self._up_c)).widget),
@@ -289,7 +293,8 @@ class AgePanel(ResultPanel):
         if gamma is not None and gamma[0] <= 0:
             raise PanelError(tr("Give the gamma dose rate measured in situ"))
         geo = ToothLayers(enamel_um=rv(self.enamel_um), dentine_um=rv(self.dentine_um), cementum_um=rv(self.cem_um),
-                          strip_outer_um=rv(self.strip_out), strip_inner_um=rv(self.strip_in))
+                          strip_outer_um=rv(self.strip_out), strip_inner_um=rv(self.strip_in),
+                          transport=self.transport.value)
         if rv(self.cem_U)[0] > 0 and rv(self.cem_um)[0] <= 0:
             raise PanelError(tr("Give the thickness of the cementum"))
         return ToothSample(
@@ -381,6 +386,7 @@ class AgePanel(ResultPanel):
         self.alpha_mode.value = t.alpha_efficiency
         self.factors.value = t.factors
         self.by_segment.value, self.alpha_escape.value = t.beta_by_segment, t.alpha_escape
+        self.transport.value = b.transport
         if us is not None:
             for d, th, r in ((us.enamel, self.th_e, self.r_e), (us.dentine, self.th_d, self.r_d)):
                 if d is not None:
@@ -454,7 +460,7 @@ class AgePanel(ResultPanel):
             "uptake_enamel": [self.up_e.value, self.p_e.value],
             "uptake_dentine": [self.up_d.value, self.p_d.value],
             "uptake_cementum": [self.up_c.value, self.p_c.value], "beta_by_segment": self.by_segment.value,
-            "alpha_escape": self.alpha_escape.value,
+            "alpha_escape": self.alpha_escape.value, "beta_transport": self.transport.value,
             "factors": self.factors.value, "gamma_mode": self.gamma_mode.value,
             "cosmic_mode": self.cosmic_mode.value,
             "site": {"depth_m": self.depth.value, "density": self.density.value, "lat": self.lat.value,

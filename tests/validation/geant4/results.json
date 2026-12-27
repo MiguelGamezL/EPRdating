@@ -1,0 +1,27 @@
+{
+ "about": "Mean beta dose in the enamel over the infinite-matrix dose of the source. teeth: Geant4 11.3.2 (option 4 of the standard electromagnetic physics) with its decay data; removed: um taken off each side. dosivox: the DosiVox program (Geant4 10.1) with its own beta spectra, 2000 um of dentine.",
+ "teeth": [
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "enamel", "fraction": {"U238": 0.6413, "U234": 0.9974, "Th230": 0.9904, "Rn222": 0.7609, "U235": 0.9894, "Pa231": 0.7796, "Th": 0.7546, "K": 0.7527}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.6572, "U234": 1.001, "Th230": 0.9997, "Rn222": 0.7847, "U235": 0.9998, "Pa231": 0.8024, "Th": 0.775, "K": 0.7774}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "dentine", "fraction": {"U238": 0.1664, "U234": 0.001154, "Th230": 0.00442, "Rn222": 0.1087, "U235": 0.004856, "Pa231": 0.1028, "Th": 0.114, "K": 0.1155}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "dentine", "fraction": {"U238": 0.1593, "U234": 2.64e-06, "Th230": 0.0004562, "Rn222": 0.09785, "U235": 0.0006604, "Pa231": 0.0923, "Th": 0.1047, "K": 0.104}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.1751, "U234": 0.001206, "Th230": 0.004588, "Rn222": 0.1182, "U235": 0.00503, "Pa231": 0.1065, "Th": 0.1193, "K": 0.1196}},
+  {"enamel_um": 1000, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.1674, "U234": 2.457e-06, "Th230": 0.0004715, "Rn222": 0.1068, "U235": 0.0006845, "Pa231": 0.09559, "Th": 0.1096, "K": 0.1077}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "enamel", "fraction": {"U238": 0.4663, "U234": 0.9949, "Th230": 0.9807, "Rn222": 0.6178, "U235": 0.9789, "Pa231": 0.6282, "Th": 0.6123, "K": 0.5686}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.4821, "U234": 1.001, "Th230": 0.9982, "Rn222": 0.6478, "U235": 0.9978, "Pa231": 0.6555, "Th": 0.6377, "K": 0.5945}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "dentine", "fraction": {"U238": 0.2485, "U234": 0.002315, "Th230": 0.008782, "Rn222": 0.1756, "U235": 0.009634, "Pa231": 0.1745, "Th": 0.1809, "K": 0.2027}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "dentine", "fraction": {"U238": 0.2415, "U234": 5.281e-06, "Th230": 0.0009995, "Rn222": 0.162, "U235": 0.001451, "Pa231": 0.1621, "Th": 0.1696, "K": 0.191}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "sediment", "fraction": {"U238": 0.2632, "U234": 0.002418, "Th230": 0.009158, "Rn222": 0.1904, "U235": 0.01005, "Pa231": 0.1817, "Th": 0.1904, "K": 0.2109}},
+  {"enamel_um": 500, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "sediment", "fraction": {"U238": 0.2555, "U234": 4.729e-06, "Th230": 0.001027, "Rn222": 0.1761, "U235": 0.001512, "Pa231": 0.1688, "Th": 0.1783, "K": 0.1986}},
+  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 0, "source": "enamel", "fraction": {"U238": 0.3563, "U234": 0.9916, "Th230": 0.9684, "Rn222": 0.5015, "U235": 0.9653, "Pa231": 0.5101, "Th": 0.5081, "K": 0.4266}},
+  {"enamel_um": 300, "dentine_um": 2000, "sediment_water": 0, "removed_um": 50, "source": "enamel", "fraction": {"U238": 0.3712, "U234": 0.9987, "Th230": 0.9948, "Rn222": 0.5333, "U235": 0.9945, "Pa231": 0.5385, "Th": 0.5369, "K": 0.4498}}
+ ],
+ "dosivox": [
+  {"enamel_um": 1000, "source": "enamel", "fraction": {"U": 0.7175, "Th": 0.7511, "K": 0.7604}},
+  {"enamel_um": 1000, "source": "dentine", "fraction": {"U": 0.1318, "Th": 0.1159, "K": 0.1137}},
+  {"enamel_um": 1000, "source": "sediment", "fraction": {"U": 0.1362, "Th": 0.1203, "K": 0.1161}},
+  {"enamel_um": 500, "source": "enamel", "fraction": {"U": 0.5625}},
+  {"enamel_um": 500, "source": "dentine", "fraction": {"U": 0.2052}},
+  {"enamel_um": 500, "source": "sediment", "fraction": {"U": 0.2188}}
+ ]
+}

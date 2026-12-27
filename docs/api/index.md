@@ -6,6 +6,10 @@ Generated from the docstrings by `tools/gen_api_docs.py`.
 - [Dose-response and De](doseresponse.md) — `eprdating.doseresponse`
 - [Ages](age.md) — `eprdating.age`
 - [US-ESR](usesr.md) — `eprdating.usesr`
+- [Clays](clay.md) — `eprdating.clay`
+- [Tables of samples](batch.md) — `eprdating.batch`
+- [Joint age](joint.md) — `eprdating.joint`
+- [Plan of a dose series](plan.md) — `eprdating.plan`
 - [Error budget](budget.md) — `eprdating.budget`
 - [Reports](report.md) — `eprdating.report`
 - [Records](record.md) — `eprdating.record`
@@ -14,6 +18,7 @@ Generated from the docstrings by `tools/gen_api_docs.py`.
 - [Uranium uptake](uptake.md) — `eprdating.uptake`
 - [U-series ingrowth](series.md) — `eprdating.series`
 - [One-group beta attenuation](onegroup.md) — `eprdating.onegroup`
+- [Beta attenuation curves from Geant4](betakernel.md) — `eprdating.betakernel`
 - [Fixed beta factors](beta.md) — `eprdating.beta`
 - [Alpha efficiency](alpha.md) — `eprdating.alpha`
 - [EPR spectra: reading](spectra.io.md) — `eprdating.spectra.io`

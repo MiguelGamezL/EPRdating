@@ -3,8 +3,8 @@
 ![EPRdating](img/logo/eprdating_logo.svg#only-light){ width="560" }
 ![EPRdating](img/logo/eprdating_logo_dark.svg#only-dark){ width="560" }
 
-Open ESR (EPR) dating of tooth enamel in Python, from raw measurements to an
-age with its uncertainty:
+Open ESR (EPR) dating of tooth enamel and clays in Python, from raw
+measurements to an age with its uncertainty:
 
 ```text
 EPR spectra ──► intensities ──► dose-response ──► De ─┐
@@ -22,6 +22,8 @@ its uncertainty.
 | **Sediment** | HPGe gamma spectra (ORTEC, Canberra, N42, ASCII…) analysed by the comparative method against IAEA reference materials, with automatic energy calibration and a 226Ra/238U equilibrium check. |
 | **Dose rate** | Conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013), water, cosmic (Prescott & Hutton 1994), U uptake (EU, LU, US), U-series ingrowth with radon loss, one-group beta attenuation in enamel/dentine/cementum layers, energy-dependent alpha efficiency, sediment disequilibrium. |
 | **Age** | Early, linear and US uptake, combined U-series/ESR (US-ESR) and CSUS-ESR; Monte Carlo over every input, geometry included. |
+| **Clays** | Alpha dose of the rock, quartz grains, radon, decay of the parents; ages in Ma. |
+| **Several samples** | Ages from a table (CSV or Excel), joint age with own and shared errors apart, plan of the dose series. |
 | **Figures** | Spectra, dose-response, dose-rate budget, age distribution, gamma spectra and per-line contents. |
 
 The physics is validated against ROSY 2.0 (ages within −0.6 to +0.7 %),
@@ -54,7 +56,7 @@ and read your files after uploading them or mounting Google Drive
 
 ## Where to go next
 
-- **[User guide](guide.md)** — the three steps with working code.
+- **[User guide](guide.md)** — the three steps, clays and several samples, with working code.
   An optional interface for Jupyter/Colab (`pip install "eprdating[gui]"`) runs
   the same steps without code.
 - **[Figures](plotting.md)** — what each plotting function draws.
@@ -63,7 +65,7 @@ and read your files after uploading them or mounting Google Drive
 
 ## Units
 
-Field in mT, frequency in GHz, dose in Gy, dose rate in Gy/ka, age in ka,
+Field in mT, frequency in GHz, dose in Gy, dose rate in Gy/ka, age in ka (clays: written in Ma and kGy),
 U and Th in µg/g (ppm), K in %. Inputs accept a number, a `(value, sigma)`
 tuple or a `Value`.
 

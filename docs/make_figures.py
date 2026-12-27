@@ -9,6 +9,7 @@ Monte Carlo, and HPGe spectra of a soil and the IAEA reference materials.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import matplotlib
@@ -23,6 +24,8 @@ from eprdating import (
     ToothLayers,
     ToothSample,
     fit_dose_response,
+    joint_age,
+    plan_series,
     plot,
 )
 from eprdating.gamma import (
@@ -90,6 +93,12 @@ tooth = ToothSample(
 )
 save(plot.plot_dose_rate(tooth.age()), "dose_rate")
 save(plot.plot_age_distribution(tooth.age_mc(n=2000, seed=3), title="Monte Carlo age"), "age")
+
+# -------------------------------------------- several samples, plan of a series
+level = {f"T{i}": replace(tooth, De=(De, 2.2), dentine_U=(U, U / 10))
+         for i, (De, U) in enumerate(((40, 12), (43, 15), (38, 11), (41, 9)), 1)}
+save(plot.plot_ages(joint_age(level)), "joint")
+save(plot.plot_series_plan(plan_series(De=(150, 50), D0=1500, aliquots=12, scatter=0.03, noise=0.05)), "plan")
 
 # ------------------------------------------------------------------ gamma
 TRUE = Calibration((2.2, 0.35175), (0.33, 0.0004))

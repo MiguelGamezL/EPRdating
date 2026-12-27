@@ -66,7 +66,7 @@ class PlanPanel(Panel):
         self.unit = w.ToggleButtons(options=["Gy", "kGy"], value="Gy")
         self.unit.style.button_width = "auto"
         self.unit.observe(self._convert, names="value")
-        self.De = value_field(T, "Expected De", 60.0, 20.0, "Gy")
+        self.De = value_field(T, "Expected De", 100.0, 30.0, "Gy")
         self.model = T.options(w.Dropdown(options=MODELS, value="SSE", **FULL),
                                lambda: [(f"{m} · {tr(MODEL_NAMES[m])}", m) for m in MODELS])
         self.D0 = number(1000.0)

@@ -14,7 +14,7 @@ The reports of `report` carry the same record, so
 written, defaults included: a record keeps its meaning if a default changes
 in a later version. Records hold data only; reading one runs no code.
 
-**Contents:** [`from_record`](#from_record), [`load_record`](#load_record), [`save_record`](#save_record), [`to_record`](#to_record)
+**Contents:** [`from_record`](#from_record), [`load_record`](#load_record), [`load_records`](#load_records), [`save_record`](#save_record), [`to_record`](#to_record)
 
 ### `from_record`
 
@@ -27,6 +27,13 @@ The object stored by `to_record`.
 `load_record(path: str | Path)`
 
 Read a sample back from a record (`.json`) or a report (`.html`).
+
+### `load_records`
+
+`load_records(path: str | Path) -> dict[str, object]`
+
+All the samples of a report made with
+`write_batch_report`, by name.
 
 ### `save_record`
 

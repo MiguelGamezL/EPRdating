@@ -19,21 +19,21 @@ def test_expected_error_of_a_line():
 
 
 def test_the_plan_is_what_simulated_series_give():
-    p = plan_series(60, 900, aliquots=10, scatter=0.03)
+    p = plan_series(150, 1500, aliquots=12, scatter=0.02)
     sim = p.simulate(n=200, seed=1)
     assert p.De_sigma == pytest.approx(sim["std"], rel=0.15)
 
 
 def test_the_plan_beats_a_short_series():
-    p = plan_series(60, 900, aliquots=10, scatter=0.03)
-    short = with_doses(p, np.linspace(0, 180, 10))
+    p = plan_series(150, 1500, aliquots=12, scatter=0.02)
+    short = with_doses(p, np.linspace(0, 400, 12))
     assert p.De_sigma < 0.6 * short.De_sigma
     assert p.doses.min() == 0
-    assert len(p.doses) == 10
+    assert len(p.doses) == 12
 
 
 def test_more_aliquots_and_scans():
-    p = plan_series(60, 900, aliquots=8, scatter=0.03, noise=0.1)
+    p = plan_series(150, 1500, aliquots=8, scatter=0.03, noise=0.1)
     assert p.error(aliquots=16) < p.error()
     assert p.error(scans=10) < p.error()
     n = p.aliquots_for(0.05)

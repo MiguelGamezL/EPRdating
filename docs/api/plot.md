@@ -17,6 +17,8 @@ plot_dose_response      intensity vs added dose, fit and De
 plot_dose_rate          contribution of each dose-rate component
 plot_age_distribution   Monte Carlo age distribution
 plot_error_budget       share of each input in the age error
+plot_ages               ages of several samples and their joint age
+plot_series_plan        error of De expected from a dose series
 plot_gamma_spectrum     HPGe spectrum with the analysed lines
 plot_gamma_lines        content from each gamma line, per group
 ```
@@ -25,16 +27,25 @@ plot_gamma_lines        content from each gamma line, per group
 - `Colours`: series follow a fixed categorical order, ordered series (doses) a
 single-hue ramp, text stays in neutral inks, and grids are hairlines.
 
-**Contents:** [`plot_age_distribution`](#plot_age_distribution), [`plot_dose_rate`](#plot_dose_rate), [`plot_dose_response`](#plot_dose_response), [`plot_error_budget`](#plot_error_budget), [`plot_gamma_lines`](#plot_gamma_lines), [`plot_gamma_spectrum`](#plot_gamma_spectrum), [`plot_spectra`](#plot_spectra), [`plot_spectrum`](#plot_spectrum), [`ramp`](#ramp)
+**Contents:** [`plot_age_distribution`](#plot_age_distribution), [`plot_ages`](#plot_ages), [`plot_dose_rate`](#plot_dose_rate), [`plot_dose_response`](#plot_dose_response), [`plot_error_budget`](#plot_error_budget), [`plot_gamma_lines`](#plot_gamma_lines), [`plot_gamma_spectrum`](#plot_gamma_spectrum), [`plot_series_plan`](#plot_series_plan), [`plot_spectra`](#plot_spectra), [`plot_spectrum`](#plot_spectrum), [`ramp`](#ramp)
 
 ### `plot_age_distribution`
 
-`plot_age_distribution(mc, *, ax = None, bins: int = 50, unit: str = 'ka', reference: tuple | None = None, title: str | None = None)`
+`plot_age_distribution(mc, *, ax = None, bins: int = 50, unit: str | None = None, reference: tuple | None = None, title: str | None = None)`
 
 Histogram of Monte Carlo ages with the 68 % interval.
 
 - `mc`: `AgeMC` or a US-ESR Monte Carlo result.
+- `unit`: text for the axis; by default the unit of the result, ka or Ma.
 - `reference`: optional `(low, high)` range to compare with (e.g. the archaeological context), drawn as a band.
+
+### `plot_ages`
+
+`plot_ages(result, *, ax = None, unit: str | None = None, title: str | None = None)`
+
+Ages of several samples, one under another.
+
+- `result`: a `BatchResult`, or a `JointAge`: its band is then the joint age, the thick bars the samples' own errors and the thin ones the total.
 
 ### `plot_dose_rate`
 
@@ -56,7 +67,7 @@ Additive-dose points, fitted curve extrapolated to zero and De.
 
 ### `plot_error_budget`
 
-`plot_error_budget(budget, *, ax = None, n: int = 8, unit: str = 'ka', title: str | None = None)`
+`plot_error_budget(budget, *, ax = None, n: int = 8, unit: str | None = None, title: str | None = None)`
 
 Age error caused by each input, the largest first.
 
@@ -78,6 +89,13 @@ disequilibrium.
 `plot_gamma_spectrum(spec, *, ax = None, lines = None, energy_range: tuple[float, float] | None = (30, 2700), log: bool = True, label_lines: bool = True, title: str | None = None)`
 
 Calibrated HPGe spectrum with the analysed lines marked by group.
+
+### `plot_series_plan`
+
+`plot_series_plan(plan, *, ax = None, title: str | None = None)`
+
+The curve expected for a planned dose series, with the points and their
+errors, and De with the error expected.
 
 ### `plot_spectra`
 

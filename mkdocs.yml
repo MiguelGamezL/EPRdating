@@ -1,5 +1,5 @@
 site_name: EPRdating
-site_description: Open ESR dating of tooth enamel in Python, from spectra to ages
+site_description: Open ESR dating of tooth enamel and clays in Python, from spectra to ages
 repo_url: https://github.com/MiguelGamezL/EPRdating
 docs_dir: docs
 theme:
@@ -42,6 +42,10 @@ nav:
       - Dose-response: api/doseresponse.md
       - Ages: api/age.md
       - US-ESR: api/usesr.md
+      - Clays: api/clay.md
+      - Tables of samples: api/batch.md
+      - Joint age: api/joint.md
+      - Plan of a dose series: api/plan.md
       - Error budget: api/budget.md
       - Reports: api/report.md
       - Records: api/record.md
@@ -50,6 +54,7 @@ nav:
       - Uranium uptake: api/uptake.md
       - U-series: api/series.md
       - One-group beta: api/onegroup.md
+      - Beta curves from Geant4: api/betakernel.md
       - Fixed beta factors: api/beta.md
       - Alpha efficiency: api/alpha.md
       - "Spectra: reading": api/spectra.io.md

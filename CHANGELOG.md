@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.4.0 — unreleased
+
+- **Clays.** `ClaySample` dates kaolinite and other clays: the whole alpha
+  dose of the rock, quartz grains that concentrate it, uranium and thorium
+  inside coarse minerals, radon and thoron, and the decay of the parents.
+  Ages are written in Ma and doses in kGy; `fluence_to_dose` converts a He⁺
+  fluence. Checked against ten published dose rates and ages (within 3 %).
+- **Several samples from a table.** `run_batch` dates every row of a CSV or
+  Excel table (teeth, clays, US-ESR, or De with a total dose rate),
+  `write_template` writes the table to fill in, `write_batch_report` puts all
+  the ages in one report, and `python -m eprdating.batch` does it from a
+  terminal. A row with a problem is explained and does not stop the others.
+- **Joint age.** `joint_age` joins the ages of several samples keeping apart
+  their own errors and those they share (sediment, water, cosmic rays, alpha
+  efficiency), which do not average out; it tests whether the ages agree.
+  `combine_ages` does it for ages already calculated.
+- **Plan of a dose series.** `plan_series` gives the added doses that measure
+  De best and the error to expect, before irradiating.
+- **Beta attenuation checked with DosiVox and Geant4**
+  (`tests/validation/GEANT4_FINDINGS.md`), and `ToothLayers(transport="geant4")`
+  to use the simulated curves instead of the one-group theory, which stays
+  as the default.
+- Interface: cards for clays, several samples and the plan of a series; the
+  step of the equivalent dose works in Gy or kGy and tests whether the linear
+  part of EXPLIN is needed (`f_test`).
+- **Fix:** `fit_dose_response` stopped with an error when the series had four
+  or more aliquots with the lowest dose (e.g. several naturals). It also
+  asks for enough different doses for the model.
+- Figures `plot_ages` and `plot_series_plan`; records of clays;
+  `load_records` reads back all the samples of a batch report.
+
 ## 0.3.0 — 2026-12-26
 
 - **Fix:** errors of the intensities when the signal-free sweep on each side
