@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-12-26
 
 - **Fix:** errors of the intensities when the signal-free sweep on each side
   is barely longer than the intensity window (e.g. a 30 mT sweep with the
