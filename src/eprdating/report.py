@@ -340,20 +340,17 @@ METHOD_NAMES = {
 }
 
 
-def _component_section(detail, sigma: Value | None = None) -> str:
+def _component_section(detail) -> str:
     """Dose rates by component, from an :class:`~eprdating.age.AgeResult`."""
     from . import plot
 
     T = detail.age
-    rows = [[tr(k), f"{r:.4f}", f"{detail.accumulated[k] / T:.4f}", f"{detail.accumulated[k]:.3g}",
-             f"{100 * detail.accumulated[k] / detail.De:.1f} %"]
-            for k, r in detail.components.items() if r or detail.accumulated[k]]
-    rows.append([_Raw(f"<b>{_e(tr('total'))}</b>"), f"{sum(detail.components.values()):.4f}",
-                 f"{detail.mean_dose_rate:.4f}", f"{detail.De:.4g}", "100 %"])
+    rows = [[tr(k), f"{dose / T:.4f}", f"{dose:.2f}", f"{100 * dose / detail.De:.1f} %"]
+            for k, dose in detail.accumulated.items() if dose]
+    rows.append([_Raw(f"<b>{_e(tr('total'))}</b>"), f"{detail.mean_dose_rate:.4f}", f"{detail.De:.2f}", "100 %"])
     out = f"<h2>{_e(tr('Dose rates'))}</h2>"
     out += _figure(plot.plot_dose_rate(detail).figure, tr("Mean dose rate of each component"))
-    return out + _table(rows, ["", tr("Today (Gy/ka)"), tr("Mean (Gy/ka)"), tr("Dose (Gy)"), tr("Share")],
-                        num=(1, 2, 3, 4))
+    return out + _table(rows, ["", tr("Mean (Gy/ka)"), tr("Dose (Gy)"), tr("Share")], num=(1, 2, 3))
 
 
 def _environment_section(tooth: ToothSample) -> str:

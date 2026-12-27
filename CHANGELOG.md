@@ -33,6 +33,10 @@
   `dose_at(T)` and `dose_mc(T)` for the dose rates alone,
   `age_from_dose_rate(De, dose_rate)`, and `Sediment.from_activity` /
   `activities()` for contents in Bq/kg.
+- `AgeResult.summary()` gives the mean dose rate of each component. It gave
+  the rate today's uranium would have with all its daughters grown in, which
+  for the dental tissues is not the present rate; that value is still in
+  `AgeResult.components`. Ages do not change.
 - Figures and reports in Spanish or English (`set_language("es")`).
 - Magnetic fields in mT everywhere: the default intensity window is written
   10 mT (the same as the 100 G of before), `IntensityWindow(width, "mT")`,

@@ -150,7 +150,6 @@ ES: dict[str, str] = {
     "Line": "Línea",
     "Dose rates": "Tasas de dosis",
     "Mean dose rate of each component": "Tasa de dosis media de cada componente",
-    "Today (Gy/ka)": "Hoy (Gy/ka)",
     "Mean (Gy/ka)": "Media (Gy/ka)",
     "Share": "Aporte",
     "Gamma and cosmic": "Gamma y cósmica",
