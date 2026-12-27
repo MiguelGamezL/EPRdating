@@ -318,6 +318,10 @@ ES: dict[str, str] = {
     "Load at least two aliquots with their doses": "Carga al menos dos alícuotas con sus dosis",
     "Give the mass of every aliquot or of none; missing: {names}":
         "Escribe la masa de todas las alícuotas o de ninguna; faltan: {names}",
+    "The sweep beside the {w} mT window is too short to measure the noise, which gives the errors: use a window of {x} "
+    "mT or less.":
+        "El barrido a los lados de la ventana de {w} mT es muy corto para medir el ruido, del que salen los errores: "
+        "usa una ventana de {x} mT o menos.",
     "Repeats": "Repeticiones",
     "Untick a point to leave it out of the fit. ⚠ p_noise ≥ 0.01: the signal is not clearly above the noise; leaving "
     "such points out biases De upwards, so keep them unless the measurement failed.":

@@ -356,6 +356,18 @@ class DePanel(Panel):
                                 names=", ".join(without)))
         return groups
 
+    def _check_window(self, groups: dict, window: IntensityWindow) -> str:
+        """A text when the sweep beside the window is too short to give the
+        noise (it must be at least as wide as the window), else ""."""
+        width, best = window.width_mT, math.inf
+        for sp in (sp for g in groups.values() for sp in g["spectra"]):
+            c = window.center(sp.freq_GHz)
+            best = min(best, max(c - sp.B.min(), sp.B.max() - c) / 1.5)  # widest window that leaves its own width
+        if width <= best * 1.005:
+            return ""
+        return tr("The sweep beside the {w} mT window is too short to measure the noise, which gives the errors: use a "
+                  "window of {x} mT or less.", w=f"{width:g}", x=f"{math.floor(best * 10) / 10:g}")
+
     def _sweep(self, s) -> tuple[float, float, float]:
         """Sweep of a spectrum (first and last field, step), the same for
         sweeps that differ by a few points (instruments that sample in time)."""
@@ -443,7 +455,12 @@ class DePanel(Panel):
         for spectra recorded with different sweeps), then a fit."""
         groups = self._groups()
         window = self.window()
+        narrow = self._check_window(groups, window)
+        if narrow and self.method.value != "template":
+            raise PanelError(narrow)
         points, notes, kind, template, ref = self._measure(groups, window, self.method.value)
+        if narrow:
+            notes, kind = [*notes, narrow], "warn"
         old = {p["aliquot"]: p["fit"].value for p in self.points}
         for p in points:
             p["fit"] = w.Checkbox(value=old.get(p["aliquot"], True), indent=False, layout=w.Layout(width="30px"))

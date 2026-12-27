@@ -192,8 +192,8 @@ def plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax=None,
         ax.errorbar([-drc.De], [0.0], xerr=[[drc.De_sigma], [drc.De_sigma]], fmt="D", ms=6,
                     color=CATEGORICAL[1], mec=SURFACE, mew=1.2, ecolor=CATEGORICAL[1], elinewidth=1.4, capsize=0,
                     label="−De", zorder=4)
-        ax.annotate(f"De = {drc.De:.3g} ± {drc.De_sigma:.2g} {dose_unit}", (-drc.De, 0.0), xytext=(-4, 8),
-                    textcoords="offset points", ha="right", va="bottom", fontsize=9, color=INK,
+        ax.annotate(f"De = {drc.De:.3g} ± {drc.De_sigma:.2g} {dose_unit}", (-drc.De, 0.0), xytext=(7, -7),
+                    textcoords="offset points", ha="left", va="top", fontsize=9, color=INK,
                     bbox={"boxstyle": "square,pad=0.15", "fc": SURFACE, "ec": "none"})
     _grid(ax, "y")
     ax.set_xlabel(tr("Added dose ({unit})", unit=dose_unit))

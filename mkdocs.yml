@@ -42,6 +42,9 @@ nav:
       - Dose-response: api/doseresponse.md
       - Ages: api/age.md
       - US-ESR: api/usesr.md
+      - Error budget: api/budget.md
+      - Reports: api/report.md
+      - Records: api/record.md
       - Dose rates: api/dose_rate.md
       - Environmental histories: api/history.md
       - Uranium uptake: api/uptake.md
@@ -52,6 +55,7 @@ nav:
       - "Spectra: reading": api/spectra.io.md
       - "Spectra: Bruker": api/spectra.bruker.md
       - "Spectra: Freiberg MS5000": api/spectra.freiberg.md
+      - "Spectra: JEOL": api/spectra.jeol.md
       - "Spectra: fragments": api/spectra.fragments.md
       - "Spectra: pre-processing": api/spectra.preprocess.md
       - "Spectra: intensity window": api/spectra.intensity.md
@@ -63,4 +67,5 @@ nav:
       - "Gamma: calibration": api/gamma.spectrum.md
       - "Gamma: comparative method": api/gamma.comparative.md
       - Plotting: api/plot.md
+      - Language: api/i18n.md
       - Interface: api/gui.md

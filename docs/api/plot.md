@@ -6,7 +6,8 @@ Figures for every step: spectra, dose-response, dose rates, ages, gamma.
 
 Needs matplotlib (`pip install "eprdating[plot]"`). Every function draws
 on the axes passed as `ax` (or a new figure) and returns the axes, so the
-figures can be combined and restyled with ordinary matplotlib calls.
+figures can be combined and restyled with ordinary matplotlib calls. The
+texts follow `set_language`.
 
 
 ```text
@@ -15,6 +16,7 @@ plot_spectrum           one spectrum with its individual scans
 plot_dose_response      intensity vs added dose, fit and De
 plot_dose_rate          contribution of each dose-rate component
 plot_age_distribution   Monte Carlo age distribution
+plot_error_budget       share of each input in the age error
 plot_gamma_spectrum     HPGe spectrum with the analysed lines
 plot_gamma_lines        content from each gamma line, per group
 ```
@@ -23,7 +25,7 @@ plot_gamma_lines        content from each gamma line, per group
 - `Colours`: series follow a fixed categorical order, ordered series (doses) a
 single-hue ramp, text stays in neutral inks, and grids are hairlines.
 
-**Contents:** [`plot_age_distribution`](#plot_age_distribution), [`plot_dose_rate`](#plot_dose_rate), [`plot_dose_response`](#plot_dose_response), [`plot_gamma_lines`](#plot_gamma_lines), [`plot_gamma_spectrum`](#plot_gamma_spectrum), [`plot_spectra`](#plot_spectra), [`plot_spectrum`](#plot_spectrum), [`ramp`](#ramp)
+**Contents:** [`plot_age_distribution`](#plot_age_distribution), [`plot_dose_rate`](#plot_dose_rate), [`plot_dose_response`](#plot_dose_response), [`plot_error_budget`](#plot_error_budget), [`plot_gamma_lines`](#plot_gamma_lines), [`plot_gamma_spectrum`](#plot_gamma_spectrum), [`plot_spectra`](#plot_spectra), [`plot_spectrum`](#plot_spectrum), [`ramp`](#ramp)
 
 ### `plot_age_distribution`
 
@@ -44,12 +46,22 @@ Time-averaged dose rate of each component at the age found.
 
 ### `plot_dose_response`
 
-`plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax = None, dose_unit: str = 'Gy', intensity_label: str = 'EPR intensity (a.u.)', show_De: bool = True, title: str | None = None)`
+`plot_dose_response(drc, *, excluded: Sequence[tuple] | None = None, ax = None, dose_unit: str = 'Gy', intensity_label: str | None = None, show_De: bool = True, title: str | None = None)`
 
 Additive-dose points, fitted curve extrapolated to zero and De.
 
 - `drc`: `DoseResponseResult`.
 - `excluded`: points left out of the fit, as `(dose, intensity[, sigma])`; drawn hollow.
+- `intensity_label`: label of the vertical axis (default "EPR intensity (a.u.)").
+
+### `plot_error_budget`
+
+`plot_error_budget(budget, *, ax = None, n: int = 8, unit: str = 'ka', title: str | None = None)`
+
+Age error caused by each input, the largest first.
+
+- `budget`: `ErrorBudget` (`sample.error_budget()`).
+- `n`: number of inputs shown; the rest are added in quadrature.
 
 ### `plot_gamma_lines`
 

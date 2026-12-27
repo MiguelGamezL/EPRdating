@@ -63,7 +63,7 @@ calibration error added in quadrature.
 
 ### `angular_profile`
 
-`angular_profile(items: Sequence[AngularSpectrum], method: str = 'peak_to_peak', window: IntensityWindow = IntensityWindow(width=100.0, unit='G', center_g=2.0023, center_mT=None), **kw) -> dict[str, tuple[np.ndarray, np.ndarray]]`
+`angular_profile(items: Sequence[AngularSpectrum], method: str = 'peak_to_peak', window: IntensityWindow = IntensityWindow(width=10.0, unit='mT', center_g=2.0023, center_mT=None), **kw) -> dict[str, tuple[np.ndarray, np.ndarray]]`
 
 Intensity at every angle: `{orientation: (angles, intensities)}`,
 sorted by angle (no noise injection, for speed).
@@ -76,7 +76,7 @@ Angular spectra from spectra whose names hold orientation and angle.
 
 ### `fragment_intensity`
 
-`fragment_intensity(items: Sequence[AngularSpectrum], method: str = 'peak_to_peak', template: np.ndarray | tuple | Callable | None = None, window: IntensityWindow = IntensityWindow(width=100.0, unit='G', center_g=2.0023, center_mT=None), *, balance: bool = True, orientation_scatter: bool = False, **kw) -> Intensity`
+`fragment_intensity(items: Sequence[AngularSpectrum], method: str = 'peak_to_peak', template: np.ndarray | tuple | Callable | None = None, window: IntensityWindow = IntensityWindow(width=10.0, unit='mT', center_g=2.0023, center_mT=None), *, balance: bool = True, orientation_scatter: bool = False, **kw) -> Intensity`
 
 Intensity of the merged spectrum of one step.
 

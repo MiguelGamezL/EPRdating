@@ -140,8 +140,11 @@ def test_gui_reads_ms5000_files(tmp_path):
         if "_N_" in n:
             de.set_file(n, dose=0)
     de.group_by_dose()
-    de.width.value, de.center_g.value = 40.0, 2.000
+    de.center_g.value = 2.000
     de.method.value = "peak_to_peak"
+    de.compute_btn.click()  # the 12 mT sweep has no room for the default window
+    assert "use a window of 5.1 mT or less" in de.status.value
+    de.width.value = 4.0
     res = de.compute()
     assert len(res) == 4 and all(r["n_repeats"] == 2 for r in res)
     assert abs(de.drc.De - 300) < 3 * de.drc.De_sigma + 30

@@ -67,7 +67,7 @@ Weighted average of repeated spectra, with what went into it.
 
 ### `combine_spectra`
 
-`combine_spectra(spectra: Sequence[Spectrum], window: IntensityWindow = IntensityWindow(width=100.0, unit='G', center_g=2.0023, center_mT=None), *, ref_power_mW: float | None = None, align: bool = False, max_shift: float = 0.6, weighting: str = 'noise', reject_chi2: float | None = None) -> Combination`
+`combine_spectra(spectra: Sequence[Spectrum], window: IntensityWindow = IntensityWindow(width=10.0, unit='mT', center_g=2.0023, center_mT=None), *, ref_power_mW: float | None = None, align: bool = False, max_shift: float = 0.6, weighting: str = 'noise', reject_chi2: float | None = None) -> Combination`
 
 Weighted average of repeated spectra of one aliquot (see the module notes).
 
@@ -79,7 +79,7 @@ Weighted average of repeated spectra of one aliquot (see the module notes).
 
 ### `combined_intensity`
 
-`combined_intensity(spectra: Sequence[Spectrum], method: str = 'template', template: np.ndarray | tuple[np.ndarray, np.ndarray] | Callable | None = None, window: IntensityWindow = IntensityWindow(width=100.0, unit='G', center_g=2.0023, center_mT=None), *, ref_power_mW: float | None = None, align: bool = False, reject_chi2: float | None = None, weighting: str = 'noise', **intensity_kw) -> Intensity`
+`combined_intensity(spectra: Sequence[Spectrum], method: str = 'template', template: np.ndarray | tuple[np.ndarray, np.ndarray] | Callable | None = None, window: IntensityWindow = IntensityWindow(width=10.0, unit='mT', center_g=2.0023, center_mT=None), *, ref_power_mW: float | None = None, align: bool = False, reject_chi2: float | None = None, weighting: str = 'noise', **intensity_kw) -> Intensity`
 
 Intensity of repeated spectra of one aliquot, measured on their average.
 

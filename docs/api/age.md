@@ -16,7 +16,7 @@ U-series ingrowth function. `solve_age` combines any list of them.
 enamel (internal alpha and beta, beta from dentine and sediment, gamma,
 cosmic) and provides a Monte Carlo age with `age_mc`.
 
-**Contents:** [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`DoseRateComponent`](#doseratecomponent), [`ToothSample`](#toothsample), [`solve_age`](#solve_age)
+**Contents:** [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`DoseMC`](#dosemc), [`DoseRateComponent`](#doseratecomponent), [`ToothSample`](#toothsample), [`age_from_dose_rate`](#age_from_dose_rate), [`solve_age`](#solve_age)
 
 ### `AgeMC`
 
@@ -42,6 +42,19 @@ AgeResult(age: 'float', De: 'float', components: 'dict[str, float]', accumulated
 - `mean_dose_rate` *(property)* — Time-averaged dose rate De / T (Gy/ka).
 - `summary(self) -> str`
 
+### `DoseMC`
+
+*dataclass* `DoseMC(samples: np.ndarray, nominal: AgeResult)`
+
+Monte Carlo distribution of the dose accumulated in a given time.
+
+**Members**
+
+- `interval(self, level: float = 0.68) -> tuple`
+- `mean` *(property)*
+- `std` *(property)*
+- `summary(self) -> str`
+
 ### `DoseRateComponent`
 
 *dataclass* `DoseRateComponent(name: str, rate: float, uptake: USModel | None = None, G: Callable[[float], float] | None = None, profile: tuple[Sequence[float], Sequence[float]] | None = None)`
@@ -59,7 +72,7 @@ One contribution to the total dose rate (Gy/ka).
 
 ### `ToothSample`
 
-*dataclass* `ToothSample(De: ValueLike, enamel_U: ValueLike, dentine_U: ValueLike, sediment: Sediment, beta: BetaGeometry | ToothLayers, cosmic: ValueLike | History, gamma: ValueLike | History | None = None, k_alpha: ValueLike = 0.13 ± 0.02, dentine_water: ValueLike = 0.0, uptake_enamel: USModel = <factory>, uptake_dentine: USModel = <factory>, u234_u238_enamel: ValueLike = 1.0, u234_u238_dentine: ValueLike = 1.0, radon_loss_enamel: ValueLike = 0.0, radon_loss_dentine: ValueLike = 0.0, enamel_water: ValueLike = 0.0, cementum_U: ValueLike = 0.0, cementum_water: ValueLike = 0.0, uptake_cementum: USModel = <factory>, u234_u238_cementum: ValueLike = 1.0, radon_loss_cementum: ValueLike = 0.0, ingrowth: bool = True, partition: dict | None = None, factors: str = 'guerin_2011', sample_geometry: bool = True, alpha_efficiency: str = 'constant', u234_u238_is: str = 'present', alpha_eref: float = 5.3, beta_by_segment: bool = True, alpha_escape: bool = False)`
+*dataclass* `ToothSample(De: ValueLike | None, enamel_U: ValueLike, dentine_U: ValueLike, sediment: Sediment, beta: BetaGeometry | ToothLayers, cosmic: ValueLike | History, gamma: ValueLike | History | None = None, k_alpha: ValueLike = 0.13 ± 0.02, dentine_water: ValueLike = 0.0, uptake_enamel: USModel = <factory>, uptake_dentine: USModel = <factory>, u234_u238_enamel: ValueLike = 1.0, u234_u238_dentine: ValueLike = 1.0, radon_loss_enamel: ValueLike = 0.0, radon_loss_dentine: ValueLike = 0.0, enamel_water: ValueLike = 0.0, cementum_U: ValueLike = 0.0, cementum_water: ValueLike = 0.0, uptake_cementum: USModel = <factory>, u234_u238_cementum: ValueLike = 1.0, radon_loss_cementum: ValueLike = 0.0, ingrowth: bool = True, partition: dict | None = None, factors: str = 'guerin_2011', sample_geometry: bool = True, alpha_efficiency: str = 'constant', u234_u238_is: str = 'present', alpha_eref: float = 5.3, beta_by_segment: bool = True, alpha_escape: bool = False)`
 
 ESR dating of tooth enamel with the classical component model.
 
@@ -67,7 +80,7 @@ ESR dating of tooth enamel with the classical component model.
 
 **Parameters**
 
-- `De`: equivalent dose of the enamel.
+- `De`: equivalent dose of the enamel. `None` when only dose rates are wanted: `dose_at` and `dose_mc` work without it.
 - `enamel_U`, `dentine_U`: present-day U in each tissue.
 - `sediment`: U, Th, K and water content of the surrounding sediment. The water may be a `History` (wetter or drier periods); the sediment beta and gamma dose rates then follow it, and the present-day value (its first segment) is used elsewhere.
 - `beta`: either fixed geometry factors (`BetaGeometry`) or a layered geometry (`ToothLayers`), in which case beta attenuation is computed with one-group theory for each emitter and U-series segment (as ROSY does). Uncertainties on the layer thicknesses, stripping and densities are sampled in `age_mc` together with the water contents.
@@ -95,6 +108,23 @@ cementum_U, cementum_water, uptake_cementum, u234_u238_cementum,
 - `age(self) -> AgeResult` — Nominal age with the central value of every input.
 - `age_mc(self, n: int = 2000, seed: int | None = None) -> AgeMC` — Monte Carlo age: every input is sampled from its Gaussian uncertainty.
 - `components(self, v: dict[str, float] | None = None, uptake_enamel: USModel | None = None, uptake_dentine: USModel | None = None, uptake_cementum: USModel | None = None) -> list[DoseRateComponent]` — Dose-rate components for the input values `v` (nominal if None).
+- `dose_at(self, T: float) -> AgeResult` — Dose accumulated in `T` ka and the part of each component,
+without using De: the dose rates of a tooth on their own, or the dose
+to expect for a known age (e.g. to plan the added doses).
+- `dose_mc(self, T: ValueLike, n: int = 2000, seed: int | None = None) -> DoseMC` — Monte Carlo of `dose_at`: every input and `T` are sampled.
+- `error_budget(self)` — Share of every input in the uncertainty of the age
+(`error_budget`).
+
+### `age_from_dose_rate`
+
+`age_from_dose_rate(De: ValueLike, dose_rate: ValueLike | Mapping[str, ValueLike], n: int = 5000, seed: int | None = None) -> AgeMC`
+
+Age from a De and a dose rate obtained elsewhere, constant in time.
+
+- `dose_rate`: total dose rate to the enamel (Gy/ka), or its known parts by name, e.g. `{"beta": (0.12, 0.01), "gamma": (0.55, 0.03), "cosmic": (0.21, 0.02)}`. The rates are taken as they are: already attenuated and corrected for water.
+
+The dose rate of a tooth with uranium in its tissues changes with time;
+use `ToothSample` for that.
 
 ### `solve_age`
 

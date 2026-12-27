@@ -8,7 +8,7 @@ The magnetic field is in mT and the microwave frequency in GHz; spectra are
 first-derivative cw-EPR traces sampled on increasing field.
 
 The field region used for an intensity is an `IntensityWindow`: by
-default 100 G (10 mT) centred on g = 2.0023, i.e. on the field of that g at
+default 10 mT centred on g = 2.0023, i.e. on the field of that g at
 each spectrum's own microwave frequency. The window should hold the whole
 dating signal with some signal-free margin on both sides for the baseline;
 outside it, the spectrum is taken as signal-free and used to estimate the
@@ -20,18 +20,18 @@ few points for the baseline.
 
 ### `IntensityWindow`
 
-*dataclass* `IntensityWindow(width: float = 100.0, unit: str = 'G', center_g: float = 2.0023, center_mT: float | None = None)`
+*dataclass* `IntensityWindow(width: float | None = None, unit: str | None = None, center_g: float = 2.0023, center_mT: float | None = None)`
 
 Field window in which an EPR intensity is computed.
 
-- `width`: full width of the window, in `unit` (default 100 G).
-- `unit`: `"G"` or `"mT"`.
+- `width`: full width of the window, in `unit` (default 10 mT).
+- `unit`: `"mT"` or `"G"`. Give it with every width: a width without a unit is read in G, as in earlier versions, with a warning.
 - `center_g`: g-value at the centre (default 2.0023); the centre field is computed from each spectrum's microwave frequency.
 - `center_mT`: fixed centre field instead (overrides `center_g`).
 
-For instance `IntensityWindow()` is 100 G around g = 2.0023,
-`IntensityWindow(60)` 60 G around it, and
-`IntensityWindow(8, unit="mT", center_mT=337.1)` 8 mT around 337.1 mT.
+For instance `IntensityWindow()` is 10 mT around g = 2.0023,
+`IntensityWindow(6, "mT")` 6 mT around it, and
+`IntensityWindow(8, "mT", center_mT=337.1)` 8 mT around 337.1 mT.
 
 **Members**
 
@@ -40,6 +40,7 @@ For instance `IntensityWindow()` is 100 G around g = 2.0023,
 - `describe(self, freq_GHz: float | None = None) -> str`
 - `half_width_mT` *(property)*
 - `mask(self, B, freq_GHz: float | None) -> np.ndarray` — Boolean mask of the points of `B` (mT) inside the window.
+- `width_mT` *(property)* — Full width in mT.
 
 ### `double_integral`
 

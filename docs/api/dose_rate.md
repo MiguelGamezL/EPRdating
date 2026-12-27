@@ -38,6 +38,7 @@ first value is the present-day one.
 
 **Members**
 
+- `activities(self) -> dict[str, Value]` — Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K.
 - `dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values = None) -> float` — Wet dose rate for one radiation type, with the present-day water.
 `values` overrides the inputs (used by the Monte Carlo engine).
 

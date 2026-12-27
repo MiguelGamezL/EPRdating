@@ -18,7 +18,7 @@ peak-to-peak so the amplitudes `a_i` are peak-to-peak intensities.
 Fitting the amplitudes is a bounded *linear* problem, so it is fast and has
 a unique solution; the (slow) simulation of the shapes is done once.
 
-**Contents:** [`ComponentBasis`](#componentbasis), [`DeconvolutionResult`](#deconvolutionresult), [`component_vs_dose`](#component_vs_dose), [`normalise_pp`](#normalise_pp)
+**Contents:** [`ComponentBasis`](#componentbasis), [`DeconvolutionResult`](#deconvolutionresult), [`component_vs_dose`](#component_vs_dose), [`noise_surrogates`](#noise_surrogates), [`normalise_pp`](#normalise_pp)
 
 ### `ComponentBasis`
 
@@ -50,6 +50,18 @@ Amplitude of `component` in each spectrum of a dose series.
 Returns `(amplitudes, errors, results)`; feed amplitudes and errors
 with their doses to `fit_dose_response`.
 `fit_kw` go to `fit`.
+
+### `noise_surrogates`
+
+`noise_surrogates(stretches: Sequence[np.ndarray], size: int, n: int, rng: np.random.Generator) -> np.ndarray`
+
+`n` noise realisations of `size` points with the spectrum of the
+signal-free `stretches` (each at least that long).
+
+Phase-randomised surrogates: they keep the correlation of the noise and
+its slow wander, and are independent of each other. Blocks cut from the
+stretch are not: from one barely longer than `size` they are all almost
+the same block, and their scatter says nothing about the noise.
 
 ### `normalise_pp`
 

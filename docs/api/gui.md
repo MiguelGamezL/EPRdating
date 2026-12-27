@@ -5,52 +5,71 @@
 Interactive interface for Jupyter and Google Colab.
 
     from eprdating.gui import app
-    app()
+    app()              # app("es") opens it in Spanish
 
-Three tabs: the equivalent dose from EPR spectra, the sediment U, Th and K
-from HPGe spectra, and the age. A fitted De and an analysed sediment flow
-into the Age tab. Needs `ipywidgets` and `matplotlib`
+It starts by asking what is to be computed: only the equivalent dose, only
+the sediment, only the dose rate, the age from data already at hand, or
+everything from the spectra. Only the steps of that choice are shown, and
+what one step gives goes into the next. The language can be changed at any
+moment. Needs `ipywidgets` and `matplotlib`
 (`pip install "eprdating[gui]"`; both come with Google Colab).
 
-Each tab is also available alone (`DePanel`, `GammaPanel`,
+Each step is also available alone (`DePanel`, `GammaPanel`,
 `AgePanel`) and can be driven from code, which is how it is tested.
 
 **Contents:** [`AgePanel`](#agepanel), [`App`](#app), [`DePanel`](#depanel), [`GammaPanel`](#gammapanel), [`app`](#app)
 
 ### `AgePanel`
 
-*class* `AgePanel()`
+*class* `AgePanel(T: Texts | None = None, meta: ReportMeta | None = None, sources: Callable[[], dict] | None = None)`
 
-Dose rate and age of a tooth (one tab of `app`).
-`tooth` builds the `ToothSample` from the form,
-`compute` gives the nominal and Monte Carlo ages.
+Dose rate and age of a tooth (one step of `app`).
+
+`sample` builds the `ToothSample` or
+`USESRSample` from the form and `fill` does the
+opposite; `compute` gives the result and `report` its report.
+`goal` is "age" or "rate" (dose rate without De, `set_goal`).
 
 **Members**
 
-- `compute(self)`
+- `compute(self)` — Result with its Monte Carlo error and, for an age, the error budget.
+- `fill(self, sample: ToothSample | USESRSample | Sediment)` — Fill the form from a sample.
+- `open_file(self, path)` — Fill the form from a record or a report.
+- `report(self) -> str` — HTML report of the last result.
+- `sample(self) -> ToothSample | USESRSample` — The sample in the form; a `USESRSample` when the
+uptake comes from U-series ratios.
 - `set_De(self, value: float, sigma: float)`
+- `set_goal(self, goal: str)` — "age", or "rate" for the dose rate of a tooth without De.
 - `set_sediment(self, sed: Sediment)`
-- `settings(self) -> dict`
-- `tooth(self) -> ToothSample`
+- `settings(self) -> dict` — The form, as plain data.
+- `tooth(self) -> ToothSample` — The tooth in the form (without De when the goal is the dose rate).
 
 ### `App`
 
-*class* `App()`
+*class* `App(lang: str | None = None)`
 
-The three panels in tabs. `app.de`, `app.gamma` and `app.age`
-are the panels; `app.widget` is what is displayed.
-
-### `DePanel`
-
-*class* `DePanel(on_de: Callable[[float, float], None] | None = None)`
-
-Interactive equivalent-dose analysis (one tab of `app`).
-
-Every step is also a method, so the panel can be driven from code:
-`load`, `compute`, `fit`, `settings`.
+The interface. `app.de`, `app.gamma` and `app.age` are the steps
+and `app.choose(goal)` does what the first screen does; the goals are
+"dose", "sediment", "rate", "age" and "all".
 
 **Members**
 
+- `choose(self, goal: str | None)` — Show the steps of a goal; `None` goes back to the first screen.
+- `go(self, step: str)` — Show one step: "de", "gamma" or "age".
+- `set_language(self, lang: str)`
+
+### `DePanel`
+
+*class* `DePanel(on_de: Callable[[float, float], None] | None = None, T: Texts | None = None, meta: ReportMeta | None = None)`
+
+Interactive equivalent-dose analysis (one step of `app`).
+
+Every step is also a method, so the panel can be driven from code:
+`load`, `compute`, `fit`, `report`, `settings`.
+
+**Members**
+
+- `aliquots(self) -> list[Aliquot]` — The points of the curve, for a report.
 - `compare_methods(self) -> list[dict]` — De with every intensity method, with the same files, window, ticked
 points and model. The methods agree within their errors when the
 signal is strong and alone in the window; a systematic difference
@@ -63,6 +82,7 @@ for spectra recorded with different sweeps), then a fit.
 - `group_by_dose(self)`
 - `load(self, paths) -> list[str]` — Read the spectra among `paths` (companion files are skipped) and
 add a row for each. Returns the names read.
+- `report(self) -> str` — HTML report of the equivalent dose alone.
 - `results(self) -> list[dict]`
 - `results_csv(self) -> str`
 - `set_file(self, name: str, dose: float | None = None, aliquot: str | None = None, mass_mg: float | None = None, use: bool | None = None)` — Fill a file's row from code.
@@ -72,9 +92,9 @@ add a row for each. Returns the names read.
 
 ### `GammaPanel`
 
-*class* `GammaPanel(on_sediment: Callable[[Sediment], None] | None = None)`
+*class* `GammaPanel(on_sediment: Callable[[Sediment], None] | None = None, T: Texts | None = None, meta: ReportMeta | None = None)`
 
-Sediment U, Th and K by the comparative method (one tab of
+Sediment U, Th and K by the comparative method (one step of
 `app`). Drive it from code with `load`,
 `set_roles` and `analyse`.
 
@@ -82,11 +102,12 @@ Sediment U, Th and K by the comparative method (one tab of
 
 - `analyse(self)`
 - `load(self, paths) -> list[str]` — Add files and guess their roles from their names.
+- `report(self) -> str` — HTML report of the sediment alone.
 - `set_roles(self, sample: str, U: str, Th: str, K: str, background: str | None = None)`
 - `settings(self) -> dict`
 
 ### `app`
 
-`app() -> App`
+`app(lang: str | None = None) -> App`
 
-Open the interface (in a notebook cell: `app()`).
+Open the interface (in a notebook cell: `app()`, or `app("es")`).

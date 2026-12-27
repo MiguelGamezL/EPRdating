@@ -137,27 +137,37 @@ print(sample.age_mc(n=2000, seed=42).summary())
 
 Every input accepts a number, a `(value, sigma)` tuple or a `Value`.
 
+Each part also works on its own, and the result can be kept as a report:
+
+```python
+from eprdating import age_from_dose_rate, write_report
+
+sample.error_budget().summary()                    # what the uncertainty comes from
+write_report("S1.html", sample, dose_response=drc) # inputs, conventions, figures and result
+age_from_dose_rate((60, 3), (1.2, 0.1))            # De and dose rate obtained elsewhere
+Sediment.from_activity(Ra226=(25, 2), Th232=(38, 3), K40=(410, 20))   # contents in Bq/kg
+```
+
 ### Interface (optional)
 
-For Jupyter and Google Colab, an interactive interface runs the whole chain
-without code: load spectra, set the doses and the intensity window, tick
-the points of the dose response, choose the model, compare the intensity
-methods, analyse the HPGe spectra of the sediment and compute the age. The
-De and the sediment flow into the age tab; every tab exports its results and
-the settings (JSON) that reproduce them with the functions above. It needs
-the `gui` extra; the rest of the package does not.
+For Jupyter and Google Colab, an interface in English and Spanish runs the
+same calculations without code. It asks first what is needed and shows only
+those steps: only the equivalent dose, only the sediment, only the dose rate,
+the age from data already at hand (De and contents in µg/g or Bq/kg, or the
+total dose rate), or everything from the spectra. Each step ends with a
+report. It needs the `gui` extra; the rest of the package does not.
 
 ```python
 %pip install "eprdating[gui]"
 from eprdating.gui import app
-app()
+app()        # app("es") in Spanish
 ```
 
 [![Open the interface in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/MiguelGamezL/EPRdating/blob/main/examples/interface.ipynb)
 
-<img src="https://raw.githubusercontent.com/MiguelGamezL/EPRdating/main/docs/img/gui.png" alt="EPRdating interface: equivalent-dose tab" width="640">
+<img src="https://raw.githubusercontent.com/MiguelGamezL/EPRdating/main/docs/img/gui.png" alt="EPRdating interface: what do you need to compute?" width="640">
 
-The tabs are also objects that can be driven from code (`a = app()`, then
+The steps are also objects that can be driven from code (`a = app()`, then
 `a.de.load(files)`, `a.de.compute()`, `a.de.fit()`, `a.de.compare_methods()`).
 
 Units: Gy, Gy/ka, ka, ppm (U, Th), % (K), mT, GHz.
@@ -196,7 +206,10 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `alpha` | energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
 | `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); CSUS-ESR (Grün 2000) with `age(model="CSUS")`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
-| `plot` | figures: stacked spectra with fits, dose-response with De, dose-rate budget, age distribution, gamma spectra and per-line contents |
+| `budget` | error budget: the part of every input in the age error |
+| `report`, `record` | report of a calculation as one HTML file; samples saved to a file and read back |
+| `plot` | figures: stacked spectra with fits, dose-response with De, dose-rate budget, age distribution, error budget, gamma spectra and per-line contents |
+| `i18n` | language of figures, reports and interface: English or Spanish (`set_language`) |
 | `age` | generic solver `∫₀ᵀ Ḋ(t) dt = De` and the `ToothSample` model with Monte Carlo; `beta_by_segment=False` applies one beta factor to the whole U chain, as DATA and USESR do |
 | `spectra` | reading Bruker BES3T (`.DSC`/`.DTA`) and ESP/WinEPR (`.par`/`.spc`), Freiberg MS5000 (`.xml`), JEOL JES-FA/JES-X3, `.dat`/`.par` and column files (`read_epr`); baseline, power/gain/mass normalisation, field alignment, pseudo-modulation and time-constant broadening of simulated shapes; intensity window (default 10 mT around g = 2.0023, configurable); intensities by template fit, peak-to-peak, T1–B2 or double integral, all with noise-injection errors; weighted average of repeated spectra of an aliquot with a repeatability check; optional fragment protocol (angular spectra, merged spectrum, X-ray calibration); template/component fits with field shift; EPRAYA backend |
 

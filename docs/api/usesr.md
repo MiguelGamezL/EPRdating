@@ -81,6 +81,8 @@ CSUS-ESR (Grün 2000), U taken up at once at each tissue's
 closed-system U-series age; comparing both shows how much the age
 depends on the uptake model.
 - `age_mc(self, n: int = 1000, seed: int | None = None, marginal_below: float = 0.8, model: str = 'US') -> USESRMC` — Monte Carlo over all inputs, U-series ratios included.
+- `error_budget(self, model: str = 'US')` — Share of every input in the uncertainty of the age
+(`error_budget`).
 
 ### `UseriesData`
 

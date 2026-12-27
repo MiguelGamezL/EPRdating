@@ -19,32 +19,40 @@ a `(value, sigma)` tuple or a `Value`.
 
 The rest of this guide uses the functions directly, which is all the package needs. For
 Jupyter or Google Colab there is also an interface (extra `gui`) that calls the
-same functions:
+same functions, in English or Spanish:
 
 ```python
 %pip install "eprdating[gui]"
 from eprdating.gui import app
-a = app()
+a = app()        # app("es") in Spanish; the language can also be changed inside
 a
 ```
 
-Three tabs. **Equivalent dose**: upload the spectra (or give a folder), set
-the added dose of each file and give the same aliquot label to repeated
-measurements, choose the intensity window (its width in G or mT, and its
-centre as a g value or as a field in G or mT: switching the centre unit
-converts the number with the spectra's frequency), method and template, compute,
-untick points if needed, choose the model and the weights (measured errors,
-1/I² or equal) and fit; *Compare methods* gives the De of the four
-intensity methods side by side. **Sediment**: upload the
-HPGe spectra, check the roles guessed from the file names (sample,
-background, IAEA references), give the masses and the water content, and
-analyse. **Age**: the De and the sediment arrive from the other tabs; fill
-the tooth and site and compute the nominal and Monte Carlo ages. Each tab
-has a *Prepare downloads* button for its results and its settings (JSON),
-which record every choice. The panels are also objects (`a.de`, `a.gamma`,
-`a.age`) that can be driven from code.
+![First screen of the interface](img/gui.png)
 
-![The equivalent-dose tab](img/gui.png)
+It starts by asking what is needed and then shows only those steps:
+
+* **Only the equivalent dose.** Upload the spectra or give a folder, set the
+  added dose of each file and give the same aliquot label to repeated
+  measurements. Choose the intensity window (width and centre, the centre as
+  a g value or a field) and the intensity; compute, untick points if needed,
+  choose the model and the weights, and fit. *The same De with the four
+  intensity methods* compares them side by side.
+* **Only the sediment.** Upload the HPGe spectra, check what each file is
+  (guessed from its name), give the masses and analyse.
+* **Only the dose rate** of a tooth in its sediment, without a De.
+* **The age, with data I already have.** Type De and the contents from a
+  study made elsewhere, in µg/g and % or in Bq/kg, or directly the total dose
+  rate. The uptake can be early, linear, with a given *p*, US-ESR or CSUS-ESR.
+* **Everything, from the spectra.** The three steps in order; the De and the
+  sediment go into the last one.
+
+The Age step also shows where the uncertainty comes from. Every step ends
+with *Create report* ([Reports](#reports-and-records)), and a report or a
+saved sample can be opened again in the Age step. The steps are also objects
+(`a.de`, `a.gamma`, `a.age`) that can be driven from code.
+
+![The equivalent-dose step](img/gui_de.png)
 
 ---
 
@@ -337,6 +345,21 @@ plot.plot_gamma_lines(r)          # content from every line, per group
 
 ---
 
+If the contents come from a study made elsewhere, there is nothing to analyse:
+give them as they are, in µg/g and % or in Bq/kg of dry mass (the usual result
+of a NORM study):
+
+```python
+from eprdating import Sediment
+
+sediment = Sediment(U=(2.1, 0.1), Th=(7.5, 0.4), K=(1.1, 0.05), water=(0.15, 0.05))
+sediment = Sediment.from_activity(Ra226=(25, 2), Th232=(38, 3), K40=(410, 20), water=(0.15, 0.05))
+sediment.activities()                    # back in Bq/kg
+```
+
+With only `Ra226` or only `U238` the uranium chain is taken in equilibrium;
+with both, each part of the chain follows its own.
+
 ## 3. Age
 
 ```python
@@ -385,6 +408,65 @@ In any US-ESR calculation it is worth checking that the age and p values give
 back the 230Th/234U measured in each tissue (`eprdating.usesr.th230_u234`),
 above all when the dentine took up its uranium much later than the enamel;
 EPRdating's solutions do so by construction. See the validation notes.
+
+### Only one part of the calculation
+
+Every step runs on its own. The dose rate of a tooth does not need a De, only
+a time, because the part from its own uranium grows as the daughters build up:
+
+```python
+from dataclasses import replace
+
+tooth = replace(sample, De=None)
+tooth.dose_at(50).summary()              # dose in 50 ka and the part of each component
+tooth.dose_mc((50, 5), n=2000).summary() # with its uncertainty
+```
+
+With a De and a total dose rate obtained elsewhere (already attenuated and
+corrected for water, constant in time):
+
+```python
+from eprdating import age_from_dose_rate
+
+age_from_dose_rate((60, 3), (1.2, 0.1)).summary()
+age_from_dose_rate((60, 3), {"beta": (0.2, 0.02), "gamma": (0.7, 0.05), "cosmic": (0.3, 0.03)})
+```
+
+### Where the uncertainty comes from
+
+```python
+budget = sample.error_budget()           # also for a USESRSample
+print(budget.summary())
+budget.if_halved("sed_water")            # age error if that uncertainty were halved
+plot.plot_error_budget(budget)
+```
+
+Each input is moved by ±1σ and the age solved again. The table says what is
+worth measuring better, and lists the inputs given without an uncertainty,
+which are missing from the age error. It is a first-order calculation;
+`age_mc` gives the error to report. The uptake model is a choice, not a
+measurement: `budget.uptake_range` gives the EU and LU ages.
+
+### Reports and records
+
+```python
+from eprdating import load_record, save_record, write_report
+
+write_report("S1.html", sample, dose_response=drc, name="S1", site="…", lang="en")
+save_record(sample, "S1.json")
+sample = load_record("S1.html")          # or the .json: the same sample
+```
+
+The report is one HTML file with the result, the inputs with their
+uncertainties, the conventions (water basis, 234U/238U, radon, beta
+attenuation, conversion factors), the figures, the error budget and a
+checklist of the data a publication should give for its age to be
+recomputed. It opens in any browser, prints to PDF and holds the record of the
+sample. `aliquots=` adds the table of EPR measurements
+(`eprdating.report.Aliquot`) and `gamma=` the gamma lines. A De, a sediment
+or a dose rate can be reported alone.
+
+`eprdating.set_language("es")` puts the figures and the reports in Spanish.
 
 ### Materials
 

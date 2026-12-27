@@ -23,6 +23,9 @@ PAGES = [
     ("eprdating.doseresponse", "Dose-response and De", None),
     ("eprdating.age", "Ages", None),
     ("eprdating.usesr", "US-ESR", None),
+    ("eprdating.budget", "Error budget", None),
+    ("eprdating.report", "Reports", None),
+    ("eprdating.record", "Records", None),
     ("eprdating.dose_rate", "Dose rates", None),
     ("eprdating.history", "Environmental histories", None),
     ("eprdating.uptake", "Uranium uptake", None),
@@ -33,6 +36,7 @@ PAGES = [
     ("eprdating.spectra.io", "EPR spectra: reading", None),
     ("eprdating.spectra.bruker", "EPR spectra: Bruker files", None),
     ("eprdating.spectra.freiberg", "EPR spectra: Freiberg MS5000 files", None),
+    ("eprdating.spectra.jeol", "EPR spectra: JEOL files", None),
     ("eprdating.spectra.fragments", "EPR spectra: enamel fragments (optional)", None),
     ("eprdating.spectra.preprocess", "EPR spectra: pre-processing", None),
     ("eprdating.spectra.intensity", "EPR spectra: intensity window and scalar intensities", None),
@@ -44,6 +48,7 @@ PAGES = [
     ("eprdating.gamma.spectrum", "Gamma: calibration", None),
     ("eprdating.gamma.comparative", "Gamma: comparative method", None),
     ("eprdating.plot", "Plotting", None),
+    ("eprdating.i18n", "Language", None),
     ("eprdating.gui", "Interface", None),
 ]
 

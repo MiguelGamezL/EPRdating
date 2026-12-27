@@ -11,6 +11,14 @@
   noise, as `p_noise` already did. Intensities, `p_noise` and De with 1/I²
   or equal weights do not change; De weighted with the measured errors can.
   Sweeps of 50 mT or more with the 10 mT window were not affected.
+- Interface, new design: it asks first what is to be computed (only De, only
+  the sediment, only the dose rate, the age from data already at hand, or
+  everything) and shows only those steps. In English and Spanish, changed at
+  any moment (`app("es")`). New in it: known total dose rate, contents in
+  Bq/kg, US-ESR and CSUS-ESR, cementum, error budget, reports, and opening a
+  saved sample. The window is in mT by default; JEOL files need no extension;
+  masses must be given for every aliquot or for none; a window too wide for
+  the sweep is explained. *Compare methods* compares the values pair by pair.
 - Report of a calculation as one HTML file (`write_report`): result, every
   input, conventions, figures, error budget, a checklist of the data needed
   to recompute the age, and the record of the sample. Works for a whole age

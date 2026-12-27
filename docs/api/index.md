@@ -6,6 +6,9 @@ Generated from the docstrings by `tools/gen_api_docs.py`.
 - [Dose-response and De](doseresponse.md) — `eprdating.doseresponse`
 - [Ages](age.md) — `eprdating.age`
 - [US-ESR](usesr.md) — `eprdating.usesr`
+- [Error budget](budget.md) — `eprdating.budget`
+- [Reports](report.md) — `eprdating.report`
+- [Records](record.md) — `eprdating.record`
 - [Dose rates](dose_rate.md) — `eprdating.dose_rate`
 - [Environmental histories](history.md) — `eprdating.history`
 - [Uranium uptake](uptake.md) — `eprdating.uptake`
@@ -16,6 +19,7 @@ Generated from the docstrings by `tools/gen_api_docs.py`.
 - [EPR spectra: reading](spectra.io.md) — `eprdating.spectra.io`
 - [EPR spectra: Bruker files](spectra.bruker.md) — `eprdating.spectra.bruker`
 - [EPR spectra: Freiberg MS5000 files](spectra.freiberg.md) — `eprdating.spectra.freiberg`
+- [EPR spectra: JEOL files](spectra.jeol.md) — `eprdating.spectra.jeol`
 - [EPR spectra: enamel fragments (optional)](spectra.fragments.md) — `eprdating.spectra.fragments`
 - [EPR spectra: pre-processing](spectra.preprocess.md) — `eprdating.spectra.preprocess`
 - [EPR spectra: intensity window and scalar intensities](spectra.intensity.md) — `eprdating.spectra.intensity`
@@ -27,4 +31,5 @@ Generated from the docstrings by `tools/gen_api_docs.py`.
 - [Gamma: calibration](gamma.spectrum.md) — `eprdating.gamma.spectrum`
 - [Gamma: comparative method](gamma.comparative.md) — `eprdating.gamma.comparative`
 - [Plotting](plot.md) — `eprdating.plot`
+- [Language](i18n.md) — `eprdating.i18n`
 - [Interface](gui.md) — `eprdating.gui`
