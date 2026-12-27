@@ -126,7 +126,7 @@ reports.
   conversion electrons. Three nearly pure beta emitters have another mean energy
   (⁴⁰K 5 % above, ²¹¹Pb and ²⁰⁷Tl 23 % below) and their spectra were scaled to
   that of the tables. Without scaling, the dose from the ⁴⁰K outside would be 5 % larger.
-- *Limits of the curves.* Plane layers; a boundary is treated as if the enamel behind it
+- *Limits of the curves.* Plane layers (see the next section); a boundary is treated as if the enamel behind it
   had no end, which makes up to 4 % of difference at 300 µm; and other
   compositions than silica and the default dentine enter only through their
   stopping power and attenuation. The teeth with half a millimetre of dentine
@@ -135,3 +135,53 @@ reports.
 - *DosiVox under a current Linux.* Its program was run with Geant4 10.1.1 compiled
   from source, stand-ins for the visualisation libraries (not used without a
   screen) and the low-energy data G4EMLOW 7.7.
+
+## Curvature of the tooth
+
+`geant4/curved_tooth.cc` repeats the simulation with cylinders: a core of
+dentine, 1000 µm of enamel around it and sediment outside. Change of the beta
+dose in the enamel with respect to a radius of 50 mm (practically plane), U
+chain; Th and K give the same within 3 %:
+
+| Outer radius (mm) | From the dentine | From the sediment | Its own | Rule: dentine, sediment |
+|---|---|---|---|---|
+| 10 | −5 % | +5 % | 0 % | −4 %, +4 % |
+| 5 | −12 % | +10 % | 0 % | −10 %, +10 % |
+| 3 | −23 % | +21 % | 0 % | −19 %, +19 % |
+
+The rule is geometry: the betas that cross a surface of radius *r* spread over
+the enamel, whose mean radius is *R*, so the dose of a plane tooth is multiplied by
+*r/R*. It holds within 3 % down to 5 mm and within 6 % at 3 mm, and `ToothLayers(radius_mm=...)` applies it.
+
+The two changes have opposite signs, so most ages hardly move: with 20 µg/g
+of U in the dentine, 5 mm of radius make a tooth 0.4–0.9 % older. With 100 µg/g the
+dentine decides: +3 to +7 % with 5 mm, and +5 to +14 % with 3 mm. Fragments of the
+flat sides of large teeth need no correction; cusps of small teeth
+rich in uranium do.
+
+## Alphas beside a surface
+
+`geant4/alpha_interface.cc` follows alphas of 4.2–8.8 MeV born in the
+enamel, the dentine or silica beside a surface of the enamel. The table gives how
+many µm of enamel at the full dose of the source are lost through the surface, or
+received from beyond it:
+
+| Alpha energy (MeV) | Range in enamel (µm): Geant4, EPRdating | Lost: Geant4, EPRdating | From silica | From dentine |
+|---|---|---|---|---|
+| 4.2 | 14.0, 13.8 | 1.90, 1.73 | 1.67, 1.63 | 1.57, 1.52 |
+| 5.3 | 19.6, 19.3 | 2.33, 2.41 | 2.33, 2.28 | 2.20, 2.14 |
+| 6.5 | 26.6, 26.1 | 3.41, 3.27 | 3.20, 3.10 | 3.01, 2.92 |
+| 7.7 | 34.5, 33.9 | 4.06, 4.24 | 4.16, 4.03 | 3.93, 3.80 |
+
+- **The ranges were 10–15 % short.** Up to version 0.4 they came from the Bethe formula,
+  which does not hold for alphas below some 2 MeV. They now come from the
+  stopping powers of the elements in Geant4, which follow ICRU Report 49
+  (`geant4/alpha_stopping.cc`).
+- **The escape model holds.** With those ranges its straight tracks give what the
+  simulation gives within 4 % for the alphas that enter, and within 9 % (the
+  statistical error) for those that leave.
+- The model counts the length of the tracks, as the efficiency of the alphas does.
+  By energy the exchange is 7–19 % larger, because what crosses the surface is
+  the end of the track, where the alpha loses more energy per µm.
+- None of this changes an age with the default options. With `alpha_escape=True` or
+  `alpha_efficiency="energy"` the ages change by less than 1 %.

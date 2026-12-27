@@ -65,6 +65,10 @@ ES: dict[str, str] = {
     "Dentine density": "Densidad de la dentina",
     "Cementum density": "Densidad del cemento",
     "Sediment density": "Densidad del sedimento",
+    "Radius of the tooth": "Radio del diente",
+    "Radius of the tooth (0: plane)": "Radio del diente (0: plano)",
+    "radius of curvature of the outer enamel surface; empty for plane layers":
+        "radio de curvatura de la superficie externa del esmalte; vacío para capas planas",
     "Dentine mineral": "Mineral de la dentina",
     "Calcite in the sediment": "Calcita del sedimento",
     "Date of a change": "Fecha de un cambio",

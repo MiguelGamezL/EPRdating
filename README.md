@@ -32,11 +32,13 @@ tooth U-series data ─► uptake model ─────┘
   2011, Liritzis et al. 2013, Cresswell et al. 2018), water, cosmic, U-series ingrowth with radon
   loss, beta attenuation per U-series segment in
   sediment/cementum/enamel/dentine layers (one-group theory, or curves
-  simulated with Geant4), energy-dependent alpha efficiency.
+  simulated with Geant4), plane or curved, energy-dependent alpha efficiency;
+  water, contents, radon and depth that changed during burial.
 - **Age:** EU, LU and US uptake, combined U-series/ESR (US-ESR), AU-ESR for
   tissues that lost uranium, and CSUS-ESR; Monte Carlo over every input, geometry included.
 - **Clays:** kaolinite and others, with the alpha dose of the rock, quartz
-  grains, radon and the decay of the parents; ages in Ma.
+  grains, radon, the decay of the parents and uranium that came or went; ages
+  in Ma.
 - **Several samples:** ages from a table (CSV or Excel), joint age that keeps
   own and shared errors apart, and a planner for the dose series.
 - **Reproducibility:** every validation case and every recomputed published
@@ -230,7 +232,8 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `alpha` | energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
 | `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); AU-ESR (Shao et al. 2012) with `model="AU"`, or `"US-AU"` to use it only where uranium was lost; CSUS-ESR (Grün 2000) with `model="CSUS"`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
-| `clay` | dose rate and age of clays, He⁺ fluence to dose |
+| `history` | parameters that changed during burial: periods or gradual changes, with uncertain dates |
+| `clay` | dose rate and age of clays, uranium that came or went, He⁺ fluence to dose |
 | `batch` | ages of the samples of a table (`python -m eprdating`) |
 | `joint` | joint age of several samples, with own and shared errors |
 | `plan` | doses, aliquots and scans of a series, and the error of De to expect |
@@ -248,7 +251,9 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    for U and Th and some 20 % for K, with 1 mm of enamel). With it, the
    published ages calculated with DATA and USESR come out 3–4 % younger on
    average; with `ToothLayers(transport="geant4")` the mean difference is below
-   1 % (`GEANT4_FINDINGS.md`). Both options take the layers as plane.
+   1 % (`GEANT4_FINDINGS.md`). The layers are plane by default;
+   `ToothLayers(radius_mm=...)` corrects for a curved tooth, which matters below
+   some 5 mm of radius with much uranium in the dentine.
 2. **US-ESR near the closed-system bound.** Those samples may have no nominal
    solution. The Monte Carlo then gives the fraction of draws that solve, and
    the age is flagged as *marginal* below 80 %. `model="US-AU"` dates them with
@@ -267,9 +272,9 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    and the beta factors of the dentine and enamel keep their present-day values.
 5. **Alpha escape at layer surfaces** is optional (`alpha_escape=True`,
    needs a `ToothLayers` geometry; off by default). It matters only for enamel
-   not stripped beyond the alpha range (12–40 µm): ~1 % of the enamel alpha
-   dose for 300 µm, plus the alphas entering from dentine and sediment. Tracks
-   are straight, with constant stopping per emitter.
+   not stripped beyond the alpha range (14–42 µm): ~1 % of the enamel alpha
+   dose for 300 µm, plus the alphas entering from dentine and sediment. Checked
+   with Geant4 (within 4 % for the alphas that enter).
 6. **Radon loss from the sediment** is entered as a 226Ra deficit
    (`Sediment(U_ra226=...)`, constant or a `History`) and lowers only the
    226Ra-onward part of the U chain (about 58 % of its beta dose).

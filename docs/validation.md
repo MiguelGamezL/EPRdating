@@ -13,11 +13,11 @@ reference cases. Details: [`tests/validation/ROSY_FINDINGS.md`](../tests/validat
 |---|---|
 | Conversion factors (Adamiec & Aitken 1998), water correction | < 0.1 % |
 | Cosmic dose rate | within 1 % |
-| U-series ingrowth, radon loss | effective alpha efficiency predicted within −0.2 to +2.6 % |
+| U-series ingrowth, radon loss | effective alpha efficiency predicted within −0.4 to +2.2 % |
 | One-group beta attenuation (O'Brien et al. 1964, no fitted parameter) | dentine factors to three decimals; self-dose 1–2.5 %; sediment 2–5 % |
 | Full ages, EU/LU/CU, 20–330 ka, incl. the six real teeth of Brennan et al. (1997) | **−0.7 to +0.6 %** |
 | Monte Carlo uncertainties vs ROSY's errors | within 25 % (geometry sampled) |
-| Alpha escape at the enamel surfaces (`alpha_escape=True`, unstripped enamel 300–3000 µm) | ages within 0.5 % (enamel U), 2 % (dentine U only), 2.5 % (sediment U only); without it up to 5 % and 8 % |
+| Alpha escape at the enamel surfaces (`alpha_escape=True`, unstripped enamel 300–3000 µm) | ages within 0.6 % (enamel U), 2.6 % (dentine U only), 2 % (sediment U only); without it up to 5 % and 8 % |
 
 ## Dose rates and ages: DATA
 
@@ -90,6 +90,13 @@ Dose over the infinite-matrix dose of the source, 1000 µm of enamel and
   inside, 2–12 % less, the more the thinner the enamel. That makes the ages 2–5 % younger, mostly.
 - `ToothLayers(transport="geant4")` uses curves simulated with the full
   spectra instead. They follow the simulations of whole teeth within 3 %.
+- **Curved teeth.** Simulated as cylinders, with 5 mm of outer radius the enamel
+  gets 12 % less beta dose from the dentine and 10 % more from the sediment.
+  `ToothLayers(radius_mm=5)` applies the geometric rule that gives it. Most ages move
+  by less than 2 %; with 100 µg/g of U in the dentine, by 3 to 7 %.
+- **Alphas.** The exchange of alphas at the surface of the enamel (`alpha_escape`)
+  agrees with Geant4 within 4 % for those that enter, with the ranges of ICRU
+  Report 49 used since version 0.5.
 - With those curves the mean difference with the 58 published ages of the next
   section goes from −3.2 % to −0.3 %.
 - The default has not changed, so ages calculated with earlier versions stay the same.

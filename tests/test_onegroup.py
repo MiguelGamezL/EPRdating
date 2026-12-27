@@ -91,3 +91,27 @@ def test_sediment_counts_both_sides():
     # thick dentine shields the inner side
     thick = ToothLayers(1000, dentine_um=5000.0)
     assert thick.chain_fraction("sediment_inner", "U") < 1e-4 * thick.chain_fraction("sediment_outer", "U")
+
+
+def test_curved_tooth():
+    plane, curved = ToothLayers(1000), ToothLayers(1000, radius_mm=5.0)
+    assert curved.chain_fraction("dentine", "Th") == pytest.approx(plane.chain_fraction("dentine", "Th") * 4 / 4.5)
+    assert curved.chain_fraction("sediment", "Th") == pytest.approx(plane.chain_fraction("sediment", "Th") * 5 / 4.5, rel=0.01)
+    assert curved.chain_fraction("enamel", "Th") == plane.chain_fraction("enamel", "Th")
+    for transport in ("one-group", "geant4"):  # a very large radius is a plane tooth
+        a = ToothLayers(1000, cementum_um=200, radius_mm=1e6, transport=transport)
+        b = ToothLayers(1000, cementum_um=200, transport=transport)
+        for s in ("enamel", "dentine", "cementum", "sediment"):
+            assert a.chain_fraction(s, "U") == pytest.approx(b.chain_fraction(s, "U"), rel=1e-5)
+    with pytest.raises(ValueError, match="radius_mm"):
+        ToothLayers(1000, radius_mm=0.8)
+
+
+def test_curved_tooth_in_the_age():
+    from eprdating import Sediment, ToothSample
+
+    kw = dict(De=(60, 3), enamel_U=0.5, dentine_U=50, sediment=Sediment(U=2, Th=6, K=1, water=0.1), cosmic=0.15)  # noqa: C408
+    plane, curved = (ToothSample(beta=ToothLayers(1000, radius_mm=r), **kw) for r in (None, (4.0, 1.0)))
+    assert 1.0 < curved.age().age / plane.age().age < 1.06  # much uranium in the dentine
+    assert curved.error_budget().row("geo_radius_mm").unit == "mm"
+    assert curved.age_mc(n=30, seed=1).n_failed == 0

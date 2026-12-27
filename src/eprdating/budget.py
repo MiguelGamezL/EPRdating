@@ -64,6 +64,7 @@ LABELS = {
     "geo_dentine_density": ("Dentine density", "g/cm³"),
     "geo_cementum_density": ("Cementum density", "g/cm³"),
     "geo_sediment_density": ("Sediment density", "g/cm³"),
+    "geo_radius_mm": ("Radius of the tooth", "mm"),
     "geo_dentine_mineral": ("Dentine mineral", ""),
     "geo_sediment_calcite": ("Calcite in the sediment", ""),
     "change": ("Date of a change", "ka"),

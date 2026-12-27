@@ -270,7 +270,7 @@ class ToothSample:
     alpha_eref : reference alpha energy for ``k_alpha`` in MeV (ROSY: 5.3).
     alpha_escape : account for alpha particles crossing the enamel surfaces
         (needs a :class:`~eprdating.onegroup.ToothLayers` geometry; default
-        False, as DATA). Alphas born within their range (12-40 µm) of a
+        False, as DATA). Alphas born within their range (14-42 µm) of a
         surface partly leave the enamel, and those of the dentine, the
         sediment (or cementum) partly enter it; both are averaged over the
         enamel left after stripping, emitter by emitter (see

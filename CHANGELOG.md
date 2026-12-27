@@ -22,8 +22,16 @@
 - Conversion factors of Cresswell et al. (2018), `factors="cresswell_2018"`,
   with the uncertainties of the paper. Their main change, some 5 % more beta
   dose from 40K, moves the ages by less than 1 %.
+- **Curved teeth.** `ToothLayers(radius_mm=(5, 1))` corrects the beta doses of the
+  dentine and the sediment for the curvature of the enamel, a rule checked with
+  Geant4. It matters with radii of some 5 mm or less and much uranium in the
+  dentine.
+- **Alpha escape checked with Geant4** (`GEANT4_FINDINGS.md`). The ranges of the
+  alphas now come from the stopping powers of ICRU Report 49 and are 10–15 %
+  longer; ages with `alpha_escape=True` or `alpha_efficiency="energy"` change by
+  less than 1 %, the others do not change.
 - One change of the water in the interface and in the tables of samples
-  (`past_water`, `past_water_date`, `past_water_gradual`), with the two
+  (`past_water`, `past_water_date`, `past_water_gradual`), with the radius, the two
   compositions and, for clays, how the uranium entered (`rock_uptake`).
 - `joint_age` takes one uptake model for each sample.
 - **Fix:** a sample with a history of exactly two dates was saved in a form that

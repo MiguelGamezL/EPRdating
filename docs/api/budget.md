@@ -52,6 +52,7 @@ Result of `error_budget`; `rows` go from the largest share down.
 - `scale` *(property)* — From ka to `unit`.
 - `sigma` *(property)* — Age error from all the inputs, added in quadrature (ka).
 - `summary(self) -> str`
+- `uptake_note(self) -> str` — What the ages of `uptake_range` mean, in the current language.
 - `uptake_text(self) -> str` — The ages of `uptake_range`, written.
 
 ### `error_budget`

@@ -570,11 +570,13 @@ def test_water_that_was_different_and_composition(tmp_path):
 
     s = ToothSample(De=(60, 3), enamel_U=(0.5, 0.05), dentine_U=(10, 1), cosmic=0.2,
                     sediment=Sediment(U=2, Th=6, K=1, water=History([(0.1, 0.02), (0.3, 0.05)], [(20, 3)], gradual=True)),
-                    beta=ToothLayers(enamel_um=1000, dentine_mineral=(0.65, 0.05), sediment_calcite=(0.3, 0.1)))
+                    beta=ToothLayers(enamel_um=1000, radius_mm=(5, 1), dentine_mineral=(0.65, 0.05),
+                                     sediment_calcite=(0.3, 0.1)))
     age = app().age
     age.open_file(save_record(s, tmp_path / "s.json"))
     back = age.sample()
     assert back.sediment.water == s.sediment.water
+    assert back.beta.radius_mm == (5, 1)
     assert back.beta.dentine_mineral == (0.65, 0.05) and back.beta.sediment_calcite == (0.3, 0.1)
     assert age.settings()["past_water"]["date_ka"] == [20.0, 3.0]
     age.past.date.value_widget.value = 0.0

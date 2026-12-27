@@ -223,9 +223,9 @@ def _tooth_section(tooth: ToothSample, us: USESRSample | None) -> str:
         geo.append([tr("Densities (g/cm³)"), "; ".join(
             f"{tr(t.capitalize()).lower()} {_q(getattr(b, t + '_density'))}"
             for t in ("enamel", "dentine", "sediment"))])
-        for k in ("dentine_mineral", "sediment_calcite"):
+        for k in ("radius_mm", "dentine_mineral", "sediment_calcite"):
             if getattr(b, k) is not None:
-                geo.append([label_of(f"geo_{k}")[0], _q(getattr(b, k))])
+                geo.append([label_of(f"geo_{k}")[0], _q(getattr(b, k), label_of(f"geo_{k}")[1])])
     else:
         geo = [[label_of("beta_" + k)[0], _q(x)] for k, x in b.values().items()]
     return out + f"<h3>{_e(tr('Geometry'))}</h3>" + _table(geo)

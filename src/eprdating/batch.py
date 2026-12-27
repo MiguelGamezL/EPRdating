@@ -90,6 +90,7 @@ COLUMNS: dict[str, tuple[str, str, str, str]] = {
     "uptake_enamel": ("EU, LU or the value of p", "", "LU", ""),
     "uptake_dentine": ("EU, LU or the value of p", "", "LU", ""),
     "uptake_cementum": ("EU, LU or the value of p", "", "", ""),
+    "tooth_radius_mm": ("radius of curvature of the outer enamel surface; empty for plane layers", "mm", "", ""),
     "dentine_mineral": ("mass fraction of mineral in the dentine (0.7 by default)", "", "", ""),
     "sediment_calcite": ("mass fraction of calcite in the dry sediment", "", "", ""),
     "beta_transport": ("beta attenuation: one-group (default) or geant4", "", "", ""),
@@ -122,7 +123,7 @@ _ERRORS = {"De": ("3", "47000"), "sed_U": ("0.1", "0.6"), "sed_Th": ("0.3", "1.3
            "removed_outer_um": ("20", ""), "removed_inner_um": ("20", "")}
 _TOOTH_ONLY = ("enamel", "dentine", "cementum", "removed", "uptake", "model", "beta_transport",
                "u234", "th230", "radon_loss",
-               "sediment_calcite")
+               "sediment_calcite", "tooth_radius")
 _CLAY_ONLY = ("quartz", "clay", "U_in", "Th_in", "radon", "thoron", "rock_uptake")
 
 
@@ -338,7 +339,7 @@ def sample_from_row(row: Mapping[str, str] | _Row):
         raise ValueError(tr("beta_transport: write one-group or geant4, not {text}", text=row.text("beta_transport")))
     layers = ToothLayers(transport=row.text("beta_transport", "one-group").lower(), **row.given(
         enamel_um="enamel_um", dentine_um="dentine_um", cementum_um="cementum_um", strip_outer_um="removed_outer_um",
-        strip_inner_um="removed_inner_um", dentine_mineral="dentine_mineral", sediment_calcite="sediment_calcite"))
+        strip_inner_um="removed_inner_um", radius_mm="tooth_radius_mm", dentine_mineral="dentine_mineral", sediment_calcite="sediment_calcite"))
     tissues = ("enamel", "dentine", "cementum")
     kw = {f"uptake_{t}": _uptake(row.text(f"uptake_{t}"), f"uptake_{t}", row.decimal_comma) for t in tissues
           if row.has(f"uptake_{t}")}

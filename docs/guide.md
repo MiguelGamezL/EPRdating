@@ -429,7 +429,7 @@ plot.plot_dose_rate(sample.age())
 plot.plot_age_distribution(mc, reference=(0.56, 2.44))   # e.g. a radiocarbon range
 ```
 
-**Alpha particles near the surfaces.** Alphas travel 12–40 µm in enamel.
+**Alpha particles near the surfaces.** Alphas travel 14–42 µm in enamel.
 Within that distance of a surface part of the enamel's own alpha dose
 leaves, and alphas from the dentine, the sediment (or the cementum) enter.
 Stripping 20–40 µm from each side removes both; for unstripped enamel
@@ -581,6 +581,18 @@ dentine and the sediment in a 1 mm enamel, and the curves agree within 2 %
 ([Validation](validation.md#beta-attenuation-dosivox-and-geant4)). The ages come out 2–5 % older with the
 curves, more in thin enamel or with much uranium in the dentine. Say in a publication
 which one was used; the reports do.
+
+**Curved teeth.** The layers are plane by default. In a tooth of small radius the
+betas of the dentine spread over more enamel and those of the sediment gather in
+less; give the radius of the outer surface of the enamel, with its error:
+
+```python
+geo = ToothLayers(enamel_um=1000, radius_mm=(5, 1))
+```
+
+With 5 mm the dose from the dentine falls some 10 % and that from the sediment rises
+as much, so the age hardly changes unless the dentine has much uranium (with
+100 µg/g, 3 to 7 % older).
 
 ### Burial history
 

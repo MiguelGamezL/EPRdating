@@ -127,6 +127,7 @@ class AgePanel(ResultPanel):
                                             (tr("simulated with Geant4"), "geant4")])
         self.alpha_escape = checkbox(T, "Alphas crossing the enamel surfaces (as ROSY; matters when little is removed)",
                                      value=False)
+        self.radius = v("Radius of the tooth (0: plane)", 0.0, 0.0, "mm")
         self.mineral = v("Dentine mineral", 0.70, 0.0, "(0–1)")
         self.calcite = v("Calcite in the sediment", 0.0, 0.0, "(0–1)")
         self.factors = w.Dropdown(options=available_factor_sets(), value="guerin_2011", **FULL)
@@ -175,7 +176,8 @@ class AgePanel(ResultPanel):
                                grid(self.dentine_water, self.enamel_water, self.k_alpha,
                                     field(T, "k with the alpha energy", self.alpha_mode), self.rn_e, self.rn_d,
                                     field(T, "Conversion factors", self.factors),
-                                    field(T, "Beta attenuation", self.transport), self.mineral, self.calcite),
+                                    field(T, "Beta attenuation", self.transport), self.radius, self.mineral,
+                                    self.calcite),
                                self.by_segment, self.alpha_escape,
                                hint(T, "Cementum on the outer side of the enamel, if there is any:"),
                                grid(self.cem_U, self.cem_um, self.cem_water, self._up_c)).widget),
@@ -281,9 +283,10 @@ class AgePanel(ResultPanel):
         return Sediment(U=u, Th=th, K=k, water=self.past.of(read_value(self.sed_water)), U_ra226=ra)
 
     def _composition(self) -> dict:
-        """Composition of the layers, where it is not the default one."""
-        m, c = read_value(self.mineral), read_value(self.calcite)
-        return {**({"dentine_mineral": m} if tuple(m) != (0.7, 0.0) else {}),
+        """Radius and composition of the layers, where they are not the default ones."""
+        r, m, c = read_value(self.radius), read_value(self.mineral), read_value(self.calcite)
+        return {**({"radius_mm": r} if r[0] > 0 else {}),
+                **({"dentine_mineral": m} if tuple(m) != (0.7, 0.0) else {}),
                 **({"sediment_calcite": c} if max(c) > 0 else {})}
 
     def _need_De(self) -> tuple[float, float]:
@@ -386,7 +389,8 @@ class AgePanel(ResultPanel):
             (self.rn_d, t.radon_loss_dentine), (self.cem_U, t.cementum_U), (self.cem_um, b.cementum_um),
             (self.cem_water, t.cementum_water), (self.sed_U, s.U), (self.sed_Th, s.Th), (self.sed_K, s.K),
             (self.sed_Ura, s.U_ra226 or 0.0), (self.sed_water, self.past.fill(s.water)), (self.cosmic, t.cosmic),
-            (self.mineral, 0.7 if b.dentine_mineral is None else b.dentine_mineral), (self.calcite, b.sediment_calcite or 0.0),
+            (self.radius, b.radius_mm or 0.0), (self.calcite, b.sediment_calcite or 0.0),
+            (self.mineral, 0.7 if b.dentine_mineral is None else b.dentine_mineral),
         ):
             put(box, x)
         self.cosmic_mode.value = "given"
@@ -469,7 +473,7 @@ class AgePanel(ResultPanel):
         boxes = {k: getattr(self, k) for k in (
             "De", "known_rate", "time", "enamel_U", "dentine_U", "enamel_um", "dentine_um", "strip_out", "strip_in",
             "dentine_water", "enamel_water", "k_alpha", "r_e", "r_d", "th_e", "th_d", "rn_e", "rn_d", "cem_U",
-            "cem_um", "cem_water", "mineral", "calcite", "sed_U", "sed_Th", "sed_K", "sed_Ura", "sed_water", "gamma", "cosmic")}
+            "cem_um", "cem_water", "radius", "mineral", "calcite", "sed_U", "sed_Th", "sed_K", "sed_Ura", "sed_water", "gamma", "cosmic")}
         return {
             "eprdating": __version__, "goal": self.goal, "dose_rate_source": self.source.value,
             **{k: read_value(b) for k, b in boxes.items()},
