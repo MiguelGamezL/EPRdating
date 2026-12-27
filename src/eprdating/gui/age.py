@@ -10,37 +10,31 @@ import json
 from collections.abc import Callable
 
 import ipywidgets as w
-import numpy as np
 
 from .. import __version__
-from .._types import as_value, format_value
+from .._types import as_value
 from ..age import ToothSample, age_from_dose_rate
-from ..budget import error_budget, label_of
+from ..budget import error_budget
 from ..dose_rate import BQ_PER_KG, Sediment, available_factor_sets, cosmic_dose_rate
 from ..history import History
 from ..i18n import tr
 from ..onegroup import ToothLayers
 from ..record import load_record
-from ..report import render_report
 from ..uptake import USModel
 from ..usesr import USESRMC, UseriesData, USESRSample
 from ._common import (
     FULL,
     FilePool,
     More,
-    Panel,
     PanelError,
     ReportMeta,
     Texts,
     add_class,
-    big,
-    button,
     card,
     checkbox,
     clear_upload,
     download_link,
     field,
-    figure_html,
     grid,
     hint,
     in_language,
@@ -52,16 +46,16 @@ from ._common import (
     set_value,
     show,
     slug,
-    table_html,
     uploaded,
     value_field,
 )
+from ._result import ResultPanel
 
 UPTAKE = {"EU (p = -1)": -1.0, "LU (p = 0)": 0.0, "US (give p)": None}
 _US = "US (give p)"
 
 
-class AgePanel(Panel):
+class AgePanel(ResultPanel):
     """Dose rate and age of a tooth (one step of :func:`eprdating.gui.app`).
 
     :meth:`sample` builds the :class:`~eprdating.ToothSample` or
@@ -74,11 +68,6 @@ class AgePanel(Panel):
                  sources: Callable[[], dict] | None = None) -> None:
         super().__init__(T, meta)
         self.sources = sources or dict
-        self.goal = "age"
-        self.result = None
-        self.mc = None
-        self.budget = None
-        self._used = None
         self._build()
 
     # ---- widgets -----------------------------------------------------------
@@ -160,11 +149,6 @@ class AgePanel(Panel):
         self.depth, self.density, self.lat, self.lon, self.alt = (number(x) for x in (1.0, 1.9, 4.6, -74.1, 2600.0))
         self.cosmic = v("Cosmic dose rate", 0.15, 0.015, "Gy/ka")
 
-        self.n_mc = w.BoundedIntText(value=1000, min=0, max=100000, **FULL)
-        self.run = button(T, "Compute", "play", primary=True)
-        self._on(self.run, self.compute, "result")
-        self.summary, self.out, self.budget_html = w.HTML(), w.HTML(), w.HTML()
-
         self._cards = {
             "source": card(T, "Dose rate", self.source, row(self.open), self._place("open")),
             "De": card(T, "Equivalent dose",
@@ -194,9 +178,7 @@ class AgePanel(Panel):
                          grid(field(T, "Gamma dose rate", self.gamma_mode), self.gamma,
                               field(T, "Cosmic dose rate", self.cosmic_mode), self.cosmic),
                          self._site_box()),
-            "result": card(T, "Result",
-                           grid(self.time, field(T, "Monte Carlo draws (0: none)", self.n_mc)),
-                           row(self.run), self._place("result"), self.summary, self.out, self.budget_html),
+            "result": self._result_card(self.time),
             "report": self._report_card(None, self._export),
         }
         self.widget = w.VBox(list(self._cards.values()))
@@ -245,15 +227,6 @@ class AgePanel(Panel):
             self.goal = goal
             self._clear()
         self._visibility()
-
-    def _clear(self) -> None:
-        self.result = self.mc = self.budget = self._used = None
-        self.summary.value = self.out.value = self.budget_html.value = self.export_html.value = ""
-
-    def _refresh(self) -> None:
-        self._say("")
-        if self.result is not None:
-            self._show()
 
     # ---- links from the other steps -----------------------------------------
     def set_De(self, value: float, sigma: float) -> None:
@@ -454,51 +427,6 @@ class AgePanel(Panel):
         self._show()
         return self.result
 
-    def _detail(self):
-        """The :class:`~eprdating.AgeResult` behind the result, if there is one."""
-        return getattr(self.result, "detail", self.result)
-
-    def _show(self) -> None:
-        import matplotlib.pyplot as plt
-
-        from .. import plot
-
-        d, mc = self._detail(), self.mc
-        if d is None:
-            self.summary.value = message(self.result.summary(), "warn")
-            return
-        gy = lambda x, s=0.0: f"{format_value(x, s)} Gy"
-        x = None if mc is None else np.asarray(getattr(mc, "samples", getattr(mc, "ages", None)))
-        err = 0.0 if mc is None or x.size < 2 else mc.std
-        rate = f"{d.mean_dose_rate:.3g} Gy/ka"
-        if self.goal == "rate":
-            if self._used["time"][1] == 0:  # all the spread of the dose is that of the dose rate
-                rate = f"{format_value(d.mean_dose_rate, err / d.age)} Gy/ka"
-            head = [(tr("Mean dose rate"), rate), (tr("Dose in {t} ka", t=f"{d.age:g}"), gy(d.De, err))]
-        else:
-            head = [(tr("Age"), f"{format_value(d.age, err)} ka"),
-                    (tr("Equivalent dose"), gy(*_used_De(self._used, d.De))),
-                    (tr("Mean dose rate"), rate)]
-        self.summary.value = big(head) + self._intervals(x) + self._notes()
-
-        figs = []
-        if len([r for r in d.accumulated.values() if r]) > 1:
-            figs.append(plt.subplots(figsize=(5.8, 3.7))[0])
-            plot.plot_dose_rate(d, ax=figs[-1].axes[0])
-        if mc is not None and self.goal == "age" and x.size > 1:
-            figs.append(plt.subplots(figsize=(5.8, 3.7))[0])
-            plot.plot_age_distribution(mc, ax=figs[-1].axes[0])
-        self.out.value = figure_html(*figs, width=500) if figs else ""
-        self._show_budget()
-
-    def _intervals(self, x) -> str:
-        if x is None or x.size < 2:
-            return ""
-        q = np.quantile(x, [0.025, 0.16, 0.84, 0.975])
-        unit = "Gy" if self.goal == "rate" else "ka"
-        rows = [{"k": "68 %", "v": f"{q[1]:.4g}–{q[2]:.4g} {unit}"}, {"k": "95 %", "v": f"{q[0]:.4g}–{q[3]:.4g} {unit}"}]
-        return table_html(rows, [("k", tr("Interval")), ("v", tr("Monte Carlo"))])
-
     def _notes(self) -> str:
         out = ""
         if isinstance(self.mc, USESRMC) and self.mc.marginal:
@@ -510,25 +438,6 @@ class AgePanel(Panel):
                   if p is not None]
             out += message("; ".join(ps))
         return out
-
-    def _show_budget(self) -> None:
-        from .. import plot
-
-        b = self.budget
-        if b is None or not b.rows:
-            self.budget_html.value = ""
-            return
-        top = b.rows[0]
-        text = message(tr("Halving the uncertainty of {name} would take the age error from {a} to {b} ka.",
-                          name=top.label, a=f"{b.sigma:.2g}", b=f"{b.if_halved(top.key):.2g}"))
-        if b.without_sigma:
-            text += message(tr("Given without uncertainty, so not in the age error: {names}.",
-                               names=", ".join(label_of(k)[0] for k in b.without_sigma)), "warn")
-        if b.uptake_range:
-            text += message(tr("The uptake model is a choice, not part of the error: {ages}.",
-                               ages="; ".join(f"{k} {a:.4g} ka" for k, a in b.uptake_range.items())))
-        self.budget_html.value = (f'<div class="epd-h" style="margin-top:14px">{tr("Where the uncertainty comes from")}'
-                                  "</div>" + figure_html(plot.plot_error_budget(b).figure, width=600) + text)
 
     # ---- export --------------------------------------------------------------------
     def settings(self) -> dict:
@@ -554,28 +463,14 @@ class AgePanel(Panel):
             "age_ka": None if self.goal == "rate" or self.result is None else self.result.age,
         }
 
-    @in_language
-    def report(self) -> str:
-        """HTML report of the last result."""
-        if self._used is None:
-            raise PanelError(tr("Compute the result first"))
-        extra = self.sources() if self.goal == "age" else {}
-        return render_report(**self._used, mc=self.mc, budget=self.budget or False, n=0, **extra,
-                             **self.meta.values())
+    def _sources(self) -> dict:
+        return self.sources() if self.goal == "age" else {}
 
     def _export(self) -> str:
         name = slug(self.meta.name.value)
         return links(download_link(f"{name}_report.html", self.report(), tr("Report")),
                      download_link(f"{name}_settings.json", json.dumps(self.settings(), indent=2),
                                    tr("Settings (JSON)")))
-
-
-def _used_De(used: dict, De: float) -> tuple[float, float]:
-    """De ± sigma of the calculation shown (the form may have changed since)."""
-    s = used.get("sample")
-    x = used["De"] if s is None else (s.tooth if isinstance(s, USESRSample) else s).De
-    q = as_value(De if x is None else x)
-    return q.value, q.sigma
 
 
 __all__ = ["AgePanel"]

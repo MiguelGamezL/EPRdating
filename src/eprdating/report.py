@@ -770,7 +770,7 @@ def joint_texts(j) -> tuple[list[list[str]], str]:
             [tr("Error from each sample's own inputs"), f"±{k * j.sigma_own:.2g} {j.unit}"],
             [tr("Error from the shared inputs"), f"±{k * j.sigma_common:.2g} {j.unit}"],
             [tr("Shared inputs"), ", ".join(label_of(x)[0] for x in j.common) or "—"],
-            ["χ²", tr("{chi2} for {dof} degrees of freedom, p = {p}", chi2=f"{j.chi2:.3g}", dof=j.dof,
+            ["χ²", tr("{chi2}, {dof} d.o.f., p = {p}", chi2=f"{j.chi2:.3g}", dof=j.dof,
                       p=f"{j.p_value:.2g}")]]
     warn = "" if j.consistent else tr(
         "The ages scatter more than their own errors explain. An extra scatter of {x} {unit} was added to each one; check "

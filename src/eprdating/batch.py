@@ -129,7 +129,10 @@ def _number(text: str, decimal_comma: bool) -> float:
     t = text.strip().replace("\u2212", "-")
     if decimal_comma and "," in t:
         t = t.replace(".", "").replace(",", ".")
-    return float(t)
+    x = float(t)
+    if not math.isfinite(x):
+        raise ValueError(text)
+    return x
 
 
 class _Row:
@@ -176,9 +179,27 @@ def read_table(source: str | Path) -> list[dict[str, str]]:
     return [r.cells for r in rows]
 
 
+def _from_workbook(path: str | Path) -> str:
+    """The first sheet of an .xlsx file as text with tabs."""
+    try:
+        from openpyxl import load_workbook
+    except ImportError:
+        raise ValueError(tr("reading Excel files needs openpyxl (pip install openpyxl); or save the table as CSV")) \
+            from None
+    book = load_workbook(path, read_only=True, data_only=True)
+    out = io.StringIO()
+    wr = csv.writer(out, delimiter="\t", lineterminator="\n")
+    for cells in book.worksheets[0].iter_rows(values_only=True):
+        wr.writerow(["" if c is None else repr(c) if isinstance(c, float) else str(c) for c in cells])
+    book.close()
+    return out.getvalue()
+
+
 def _read(source: str | Path) -> tuple[list[_Row], list[str]]:
     if isinstance(source, str) and "\n" in source:
         text = source
+    elif str(source).lower().endswith(".xlsx"):
+        text = _from_workbook(source)
     else:
         raw = Path(source).read_bytes()
         try:

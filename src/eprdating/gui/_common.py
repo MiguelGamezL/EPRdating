@@ -38,10 +38,9 @@ max-width:1120px;font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,s
 border-bottom:3px solid var(--cyan);padding-bottom:12px!important;margin-bottom:16px!important}
 .epd h2{font-size:23px;margin:10px 0 2px;color:var(--navy);line-height:1.25}
 .epd .epd-lead{color:var(--soft);margin:0 0 12px}
-.epd-goals{display:grid!important;grid-template-columns:repeat(6,1fr);gap:14px;width:100%}
-.epd-goals>*{grid-column:span 2}
-.epd-goals>:nth-child(n+4){grid-column:span 3}
-@media (max-width:860px){.epd-goals{grid-template-columns:1fr}.epd-goals>*,.epd-goals>:nth-child(n+4){grid-column:auto}}
+.epd-goals{display:grid!important;grid-template-columns:repeat(4,1fr);gap:14px;width:100%}
+@media (max-width:980px){.epd-goals{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.epd-goals{grid-template-columns:1fr}}
 .epd-pick{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:18px!important;
 transition:border-color .15s,box-shadow .15s}
 .epd-pick svg{display:block;margin-bottom:10px}
@@ -63,7 +62,7 @@ background:var(--navy);color:#fff;font-size:13.5px;font-weight:650}
 .epd .widget-toggle-buttons{margin:4px 0 10px}
 .epd-tight{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
 .epd-field{width:100%;min-width:0}
-.epd-field>.widget-hbox,.epd-field>.epd-line{align-items:center!important}
+.epd-field>.widget-hbox,.epd .epd-line{align-items:center!important}
 .epd .widget-checkbox{height:auto;align-items:center}
 .epd .widget-label-basic{display:flex;align-items:center;gap:8px}
 .epd .widget-label-basic input{margin:0}

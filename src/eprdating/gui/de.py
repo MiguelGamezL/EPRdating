@@ -8,6 +8,7 @@ import io
 import json
 import math
 import re
+import warnings
 from collections.abc import Callable
 
 import ipywidgets as w
@@ -15,8 +16,8 @@ import numpy as np
 
 from .. import __version__
 from .._types import format_value
-from ..doseresponse import fit_dose_response
-from ..i18n import tr
+from ..doseresponse import f_test, fit_dose_response
+from ..i18n import language, tr
 from ..report import render_report
 from ..spectra import (
     IntensityWindow,
@@ -65,13 +66,18 @@ MAIN_SUFFIXES = (".dat", ".dsc", ".spc", ".xml", ".txt", ".csv")
 COMPANIONS = (".par", ".dta")
 ALL_SUFFIXES = (*MAIN_SUFFIXES, *COMPANIONS)
 MODELS = ("LIN", "SSE", "EXPLIN", "DSE")
-_DOSE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*gy", re.IGNORECASE)
+_DOSE_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s*(k?)gy", re.IGNORECASE)
 
 
-def dose_from_name(name: str) -> str:
-    """Added dose written in a file name ("…_200Gy…"), or "" if there is none."""
+def dose_from_name(name: str, unit: str = "Gy") -> str:
+    """Added dose written in a file name ("…_200Gy…", "…_50kGy…"), in
+    ``unit``, or "" if there is none."""
     m = _DOSE_RE.search(name)
-    return m.group(1).replace(",", ".") if m else ""
+    if m is None:
+        return ""
+    written = "kGy" if m.group(2) else "Gy"
+    x = m.group(1).replace(",", ".")
+    return x if written == unit else f"{float(x) * (1e3 if written == 'kGy' else 1e-3):.6g}"
 
 
 def _is_jeol(p) -> bool:
@@ -132,6 +138,10 @@ class DePanel(Panel):
         self.center_mode = w.Dropdown(options=["g", "mT", "G"], value="g", layout=w.Layout(width="76px"))
         self.center_mode.observe(self._convert_center, names="value")
         self.center_g = number(2.0023)
+        self.dose_unit = w.ToggleButtons(options=["Gy", "kGy"], value="Gy")
+        self.dose_unit.style.button_width = "auto"
+        self.dose_unit.observe(self._convert_doses, names="value")
+        self._max_unit = w.HTML('<span class="epd-unit">Gy</span>')
         self.method = T.options(w.Dropdown(options=list(METHODS), value="template", **FULL),
                                 lambda: [(tr(METHOD_LABELS[m]), m) for m in METHODS])
         self.n_strong = w.BoundedIntText(value=3, min=1, max=50, **FULL)
@@ -170,7 +180,8 @@ class DePanel(Panel):
                  hint(T, "Bruker (.DSC + .DTA, .spc + .par), JEOL, Freiberg MS5000 (.xml), .dat + .par, text or CSV. "
                          "Give the added dose of each file; files of the same aliquot get the same label and are "
                          "averaged."),
-                 row(self.upload, self.folder, self.load_folder), colab_hint(T), self._place("files"),
+                 row(self.upload, self.folder, self.load_folder), colab_hint(T),
+                 row(T.html("Added doses in", '<span class="epd-label">{}</span>'), self.dose_unit), self._place("files"),
                  self.files_box, row(self.group_btn), n=1),
             card(T, "Intensities",
                  grid(self._pair("Window width", self.width, self.unit),
@@ -186,7 +197,8 @@ class DePanel(Panel):
             card(T, "Dose-response curve",
                  self.points_box,
                  grid(field(T, "Model", self.model), field(T, "Weights of the points", self.weights),
-                      field(T, "Maximum dose (0: all)", self.max_dose, "Gy")),
+                      field(T, "Maximum dose (0: all)",
+                            add_class(w.HBox([self.max_dose, self._max_unit]), "epd-line"))),
                  self.negative, row(self.fit_btn), self._place("fit"), self.fit_text, self.fit_out,
                  self.compare.widget, n=3),
             self._report_card(4, self._export),
@@ -227,6 +239,9 @@ class DePanel(Panel):
         """Read the spectra among ``paths`` (companion files are skipped) and
         add a row for each. Returns the names read."""
         read, problems = [], []
+        found = [m for p in paths if (m := _DOSE_RE.search(getattr(p, "name", str(p))))]
+        if not self.rows and found and all(m.group(2) for m in found):
+            self.dose_unit.value = "kGy"
         for p in paths:
             p = self.pool.add_path(p)
             if p.suffix.lower() in COMPANIONS:
@@ -239,7 +254,7 @@ class DePanel(Panel):
             self.spectra[p.name] = s
             if p.name not in self.rows:
                 self.rows[p.name] = {
-                    "dose": w.Text(value=dose_from_name(p.name), **FULL),
+                    "dose": w.Text(value=dose_from_name(p.name, self.dose_unit.value), **FULL),
                     "aliquot": w.Text(value=p.stem, **FULL),
                     "mass": w.FloatText(value=0.0, **FULL),
                     "use": w.Checkbox(value=True, indent=False, layout=w.Layout(width="30px")),
@@ -255,7 +270,7 @@ class DePanel(Panel):
     _FILE_COLS = ("30px", "250px", "100px", "190px", "100px", "230px")
 
     def _render_files(self) -> None:
-        rows = [_heads(["", tr("File"), tr("Dose (Gy)"), tr("Aliquot"), tr("Mass (mg)"),
+        rows = [_heads(["", tr("File"), tr("Dose ({unit})", unit=self.dose_unit.value), tr("Aliquot"), tr("Mass (mg)"),
                         tr("points · scans · GHz · mW")], self._FILE_COLS)]
         for name, s in sorted(self.spectra.items(), key=lambda kv: (_dose_key(self.rows[kv[0]]["dose"].value), kv[0])):
             r = self.rows[name]
@@ -281,7 +296,7 @@ class DePanel(Panel):
     def group_by_dose(self) -> None:
         for r in self.rows.values():
             if r["dose"].value.strip():
-                r["aliquot"].value = f"{float(r['dose'].value.replace(',', '.')):g} Gy"
+                r["aliquot"].value = f"{float(r['dose'].value.replace(',', '.')):g} {self.dose_unit.value}"
 
     # ---- intensities -----------------------------------------------------
     def window(self) -> IntensityWindow:
@@ -317,6 +332,36 @@ class DePanel(Panel):
         else:
             value = round(field * 10 if new == "G" else field, 3)
         self.center_g.value = value
+
+    @property
+    def _gray(self) -> float:
+        """The unit of the doses in Gy: the other steps and the files take Gy."""
+        return 1e3 if self.dose_unit.value == "kGy" else 1.0
+
+    def _convert_doses(self, change) -> None:
+        """Same doses in the other unit: those typed, the points and the fit."""
+        f = 1e-3 if change["new"] == "kGy" else 1e3
+        for r in self.rows.values():
+            try:
+                r["dose"].value = f"{float(r['dose'].value.replace(',', '.')) * f:.6g}"
+            except ValueError:  # empty, or still to be corrected
+                pass
+        self.max_dose.value = float(f"{self.max_dose.value * f:.6g}")
+        self._max_unit.value = f'<span class="epd-unit">{change["new"]}</span>'
+        for p in self.points:
+            p["dose"] = float(f"{p['dose'] * f:.6g}")
+        with language(self.T.lang), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            if self.spectra:
+                self._render_files()
+            if self.points:
+                self._render_points()
+                self._plot_spectra()
+            if self.comparison:
+                self.comparison = []
+                self.compare_html.value = self.compare_out.value = ""
+            if self.drc is not None:
+                self.fit()
 
     def _groups(self) -> dict[str, dict]:
         groups: dict[str, dict] = {}
@@ -483,7 +528,7 @@ class DePanel(Panel):
         out = []
         for p in self.points:
             r = p["result"]
-            out.append({"aliquot": p["aliquot"], "dose_Gy": p["dose"], "files": " + ".join(p["files"]),
+            out.append({"aliquot": p["aliquot"], f"dose_{self.dose_unit.value}": p["dose"], "files": " + ".join(p["files"]),
                         "scale": p["note"],
                         "intensity": r.value, "sigma": r.sigma, "p_noise": r.p_noise, "n_repeats": r.n_repeats,
                         "chi2_red": r.chi2_red, "shift_mT": r.shift_mT, "in_fit": bool(p["fit"].value)})
@@ -496,7 +541,7 @@ class DePanel(Panel):
 
     def _render_points(self) -> None:
         f, unit = scale_of([p["result"].value for p in self.points])
-        rows = [_heads(["", tr("Aliquot"), tr("Dose (Gy)"), tr("Intensity") + unit, "p_noise", tr("Repeats")],
+        rows = [_heads(["", tr("Aliquot"), tr("Dose ({unit})", unit=self.dose_unit.value), tr("Intensity") + unit, "p_noise", tr("Repeats")],
                        self._POINT_COLS)]
         for p in self.points:
             r = p["result"]
@@ -525,7 +570,7 @@ class DePanel(Panel):
             spectra.append((c.B[m], c.y[m]))
             r = p["result"]
             fits.append((c.B[m], r.fit.fitted) if r.fit is not None else None)
-            labels.append(f"{p['dose']:g} Gy")
+            labels.append(f"{p['dose']:g} {self.dose_unit.value}")
         fits = fits if all(f is not None for f in fits) else None
         ax = plot.plot_spectra(spectra, labels, fits=fits, title=tr("Spectra in the intensity window"))
         self.spectra_out.value = figure_html(ax.figure, width=600)
@@ -543,18 +588,35 @@ class DePanel(Panel):
         self._show_fit()
         d = self.drc
         if self.on_de is not None and np.isfinite(d.De):
-            self.on_de(float(d.De), float(d.De_sigma))
+            self.on_de(self._gray * float(d.De), self._gray * float(d.De_sigma))
         return self.drc
 
     def _show_fit(self) -> None:
         from .. import plot
 
         d = self.drc
-        ax = plot.plot_dose_response(d, excluded=self._shown_excluded or None)
+        unit = self.dose_unit.value
+        ax = plot.plot_dose_response(d, excluded=self._shown_excluded or None, dose_unit=unit)
         self.fit_out.value = figure_html(ax.figure, width=640)
-        self.fit_text.value = big([(tr("Equivalent dose") + " De", f"{format_value(d.De, d.De_sigma)} Gy"),
+        self.fit_text.value = big([(tr("Equivalent dose") + " De", f"{format_value(d.De, d.De_sigma)} {unit}"),
                                    (tr("Model"), f"{d.model}, {tr('{n} points', n=d.dose.size)}"),
-                                   self._fit_quality(d)])
+                                   self._fit_quality(d)]) + self._linear_part(d)
+
+    def _linear_part(self, d) -> str:
+        """Whether a linear term is needed besides the exponential (F-test)."""
+        if d.model not in ("SSE", "EXPLIN") or d.dose.size < 6 or np.unique(d.dose).size < 5:
+            return ""
+        other = "EXPLIN" if d.model == "SSE" else "SSE"
+        try:
+            e = fit_dose_response(d.dose, d.intensity, other, sigma=d.sigma, De_min=d.De_min)
+            p = f_test(*((d, e) if d.model == "SSE" else (e, d)))
+        except (RuntimeError, ValueError):
+            return ""
+        if p < 0.1:
+            text = tr("The linear part improves the fit (F-test, p = {p}): EXPLIN is justified.", p=f"{p:.2g}")
+            return message(text, "ok" if d.model == "EXPLIN" else "warn")
+        text = tr("The linear part does not improve the fit (F-test, p = {p}): SSE is enough.", p=f"{p:.2g}")
+        return message(text, "ok" if d.model == "SSE" else "warn")
 
     def _fit_quality(self, d) -> tuple[str, str]:
         """χ²ν with measured errors; with 1/I² the relative scatter about the
@@ -598,7 +660,7 @@ class DePanel(Panel):
                 points, _notes, _kind, _t, _ref = self._measure(groups, window, method)
                 use = [p for p in points if ticked.get(p["aliquot"], True)]
                 d = self._fit(use)
-                rows.append({"method": method, "De_Gy": float(d.De), "sigma_Gy": float(d.De_sigma),
+                rows.append({"method": method, "De_Gy": self._gray * float(d.De), "sigma_Gy": self._gray * float(d.De_sigma),
                              "chi2_red": float(d.chi2_red), "points": len(use), "problem": ""})
             except Exception as e:  # noqa: BLE001 - one method failing does not stop the others
                 rows.append({"method": method, "De_Gy": float("nan"), "sigma_Gy": float("nan"),
@@ -612,10 +674,11 @@ class DePanel(Panel):
 
         from .. import plot
 
+        unit, k = self.dose_unit.value, 1 / self._gray
         name = lambda r: tr(METHOD_LABELS[r["method"]])
         ok = [r for r in rows if np.isfinite(r["De_Gy"])]
         shown = [{"method": name(r) + (" ◀" if r["method"] == self.method.value else ""),
-                  "De": format_value(r["De_Gy"], r["sigma_Gy"]),
+                  "De": format_value(k * r["De_Gy"], k * r["sigma_Gy"]),
                   "chi2": "—" if not np.isfinite(r["chi2_red"]) else f"{r['chi2_red']:.2f}",
                   "n": r["points"] or "—", "problem": r["problem"]} for r in rows]
         text = ""
@@ -623,13 +686,13 @@ class DePanel(Panel):
             pairs = [(abs(a["De_Gy"] - b["De_Gy"]), math.hypot(a["sigma_Gy"], b["sigma_Gy"]), name(a), name(b))
                      for i, a in enumerate(ok) for b in ok[:i]]
             diff, err, one, other = max(pairs, key=lambda q: q[0] / q[1] if q[1] > 0 else 0.0)
-            values = {"a": one, "b": other, "d": f"{diff:.3g}", "e": f"{err:.2g}"}
+            values = {"a": one, "b": other, "d": f"{k * diff:.3g}", "e": f"{k * err:.2g}", "unit": unit}
             # 2.5: in simulated series chance alone goes beyond it in about one of twenty
-            text = message(tr("The methods agree within the errors. Largest difference: {a} and {b}, {d} Gy, with a "
-                              "joint error of {e} Gy.", **values), "ok") if diff <= 2.5 * err else message(
-                tr("{a} and {b} differ by {d} Gy, more than their joint error of {e} Gy explains: look for noise "
-                   "bias, baseline problems or other signals in the window.", **values), "warn")
-        self.compare_html.value = table_html(shown, [("method", tr("Intensity")), ("De", "De (Gy)"), ("chi2", "χ²ν"),
+            text = message(tr("The methods agree within the errors. Largest difference: {a} and {b}, {d} {unit}, with "
+                              "a joint error of {e} {unit}.", **values), "ok") if diff <= 2.5 * err else message(
+                tr("{a} and {b} differ by {d} {unit}, more than their joint error of {e} {unit} explains: look for "
+                   "noise bias, baseline problems or other signals in the window.", **values), "warn")
+        self.compare_html.value = table_html(shown, [("method", tr("Intensity")), ("De", f"De ({unit})"), ("chi2", "χ²ν"),
                                                      ("n", tr("Points")), ("problem", "")]) + text
         if not ok:
             self.compare_out.value = ""
@@ -637,10 +700,10 @@ class DePanel(Panel):
         fig, ax = plt.subplots(figsize=(6, 0.7 + 0.45 * len(ok)))
         plot._axes(ax)
         y = np.arange(len(ok))[::-1]
-        ax.errorbar([r["De_Gy"] for r in ok], y, xerr=[r["sigma_Gy"] for r in ok], fmt="o", ms=6,
+        ax.errorbar([k * r["De_Gy"] for r in ok], y, xerr=[k * r["sigma_Gy"] for r in ok], fmt="o", ms=6,
                     color=plot.CATEGORICAL[0], ecolor=plot.INK_2, elinewidth=1.2, capsize=0)
         ax.set_yticks(y, [name(r) for r in ok])
-        ax.set_xlabel("De (Gy)")
+        ax.set_xlabel(f"De ({unit})")
         ax.set_ylim(-0.6, len(ok) - 0.4)
         self.compare_out.value = figure_html(fig, width=560)
 
@@ -656,19 +719,20 @@ class DePanel(Panel):
     # ---- export ------------------------------------------------------------
     def settings(self) -> dict:
         """Everything needed to repeat the analysis."""
+        unit = self.dose_unit.value
         return {
-            "eprdating": __version__,
-            "files": {n: {"dose_Gy": r["dose"].value, "aliquot": r["aliquot"].value,
+            "eprdating": __version__, "dose_unit": self.dose_unit.value,
+            "files": {n: {f"dose_{unit}": r["dose"].value, "aliquot": r["aliquot"].value,
                           "mass_mg": r["mass"].value, "use": r["use"].value} for n, r in self.rows.items()},
             "window": {"width": self.width.value, "unit": self.unit.value,
                        "center": self.center_g.value, "center_as": self.center_mode.value},
             "method": self.method.value, "template_strongest": self.n_strong.value,
             "ref_power_mW": self.ref_power.value, "max_shift_mT": self.max_shift.value,
             "frequency_fallback_GHz": self.freq.value, "sweep_kept_mT": self.keep_mT.value,
-            "fit": {"model": self.model.value, "max_dose_Gy": self.max_dose.value, "weights": self.weights.value,
+            "fit": {"model": self.model.value, f"max_dose_{unit}": self.max_dose.value, "weights": self.weights.value,
                     "De_may_be_negative": self.negative.value,
                     "points": {p["aliquot"]: bool(p["fit"].value) for p in self.points}},
-            "De_Gy": None if self.drc is None else [self.drc.De, self.drc.De_sigma],
+            "De_Gy": None if self.drc is None else [self._gray * self.drc.De, self._gray * self.drc.De_sigma],
         }
 
     def results_csv(self) -> str:
@@ -691,7 +755,8 @@ class DePanel(Panel):
         """HTML report of the equivalent dose alone."""
         if self.drc is None:
             raise PanelError(tr("Compute the intensities first"))
-        return render_report(dose_response=self.drc, aliquots=self.aliquots(), **self.meta.values())
+        return render_report(dose_response=self.drc, aliquots=self.aliquots(), dose_unit=self.dose_unit.value,
+                             **self.meta.values())
 
     def _export(self) -> str:
         name = slug(self.meta.name.value)

@@ -191,8 +191,6 @@ ES: dict[str, str] = {
     "Input": "Dato",
     "Value": "Valor",
     "Share of the variance": "Parte de la varianza",
-    "Halving the uncertainty of {name} would take the age error from {a} to {b} ka.":
-        "{name}: con la mitad de esa incertidumbre, el error de la edad pasaría de {a} a {b} ka.",
     "Given without uncertainty, so not in the age error: {names}.":
         "Datos sin incertidumbre, que no entran en el error de la edad: {names}.",
     "The uptake model is a choice, not part of the error: {ages}.":
@@ -228,7 +226,6 @@ ES: dict[str, str] = {
     "measured errors": "errores medidos",
     "Relative scatter about the curve": "Dispersión relativa respecto a la curva",
     # ---- interface: first screen and navigation
-    "ESR dating of tooth enamel": "Datación ESR de esmalte dental",
     "documentation": "documentación",
     "What do you need to compute?": "¿Qué necesitas calcular?",
     "Choose one: only what it needs will be asked. You can change it later without losing what you have typed.":
@@ -342,12 +339,13 @@ ES: dict[str, str] = {
     "The same De with the four intensity methods": "La misma De con los cuatro métodos de intensidad",
     "Same files, window, ticked points and model.": "Con los mismos archivos, ventana, puntos marcados y modelo.",
     "Compare methods": "Comparar métodos",
-    "The methods agree within the errors. Largest difference: {a} and {b}, {d} Gy, with a joint error of {e} Gy.":
-        "Los métodos coinciden dentro de los errores. Mayor diferencia: {a} y {b}, {d} Gy, con un error conjunto de "
-        "{e} Gy.",
-    "{a} and {b} differ by {d} Gy, more than their joint error of {e} Gy explains: look for noise bias, baseline "
-    "problems or other signals in the window.":
-        "{a} y {b} difieren en {d} Gy, más de lo que explica su error conjunto de {e} Gy: revisa el sesgo por ruido, "
+    "The methods agree within the errors. Largest difference: {a} and {b}, {d} {unit}, with a joint error of "
+    "{e} {unit}.":
+        "Los métodos coinciden dentro de los errores. Mayor diferencia: {a} y {b}, {d} {unit}, con un error conjunto "
+        "de {e} {unit}.",
+    "{a} and {b} differ by {d} {unit}, more than their joint error of {e} {unit} explains: look for noise bias, "
+    "baseline problems or other signals in the window.":
+        "{a} y {b} difieren en {d} {unit}, más de lo que explica su error conjunto de {e} {unit}: revisa el sesgo por ruido, "
         "la línea base u otras señales en la ventana.",
     "Intensities (CSV)": "Intensidades (CSV)",
     "Methods (CSV)": "Métodos (CSV)",
@@ -490,13 +488,13 @@ ES: dict[str, str] = {
     "Error from each sample's own inputs": "Error de los datos propios de cada muestra",
     "Error from the shared inputs": "Error de los datos compartidos",
     "Shared inputs": "Datos compartidos",
-    "{chi2} for {dof} degrees of freedom, p = {p}": "{chi2} con {dof} grados de libertad, p = {p}",
+    "{chi2}, {dof} d.o.f., p = {p}": "{chi2}, {dof} g. l., p = {p}",
     "Weight": "Peso",
     "Distance from the others": "Distancia a las demás",
     "The ages scatter more than their own errors explain. An extra scatter of {x} {unit} was added to each one; check "
     "that the samples are of the same age.":
         "Las edades se dispersan más de lo que explican sus propios errores. Se añadió una dispersión extra de {x} "
-        "{unit} a cada una; revise que las muestras sean de la misma edad.",
+        "{unit} a cada una; revisa que las muestras sean de la misma edad.",
     # ---- plan of the measurement
     "Intensity (natural = 1)": "Intensidad (natural = 1)",
     "Expected error of De: {p} %": "Error esperado de De: {p} %",
@@ -511,18 +509,18 @@ ES: dict[str, str] = {
     "Unknown columns: {names}": "Columnas desconocidas: {names}",
     "The table needs a column called sample": "La tabla necesita una columna llamada sample",
     "There are repeated columns in the table": "Hay columnas repetidas en la tabla",
-    "with depth_m also give {names}": "con depth_m dé también {names}",
+    "with depth_m also give {names}": "con depth_m da también {names}",
     "missing: {names}": "falta: {names}",
-    "material: write tooth or clay, not {text}": "material: escriba tooth o clay, no {text}",
+    "material: write tooth or clay, not {text}": "material: escribe tooth o clay, no {text}",
     "not for this material: {names}": "no corresponde a este material: {names}",
-    "give cosmic, or depth_m with the site": "dé cosmic, o depth_m con el sitio",
-    "write US or CSUS in model to use {names}": "escriba US o CSUS en model para usar {names}",
-    "model: write US or CSUS, not {text}": "model: escriba US o CSUS, no {text}",
+    "give cosmic, or depth_m with the site": "da cosmic, o depth_m con el sitio",
+    "write US or CSUS in model to use {names}": "escribe US o CSUS en model para usar {names}",
+    "model: write US or CSUS, not {text}": "model: escribe US o CSUS, no {text}",
     "The row of {name} has more cells than columns": "La fila de {name} tiene más celdas que columnas",
-    "{column}: write EU, LU or the value of p, not {text}": "{column}: escriba EU, LU o el valor de p, no {text}",
-    "give {a} or {b}, not both": "dé {a} o {b}, no ambos",
+    "{column}: write EU, LU or the value of p, not {text}": "{column}: escribe EU, LU o el valor de p, no {text}",
+    "give {a} or {b}, not both": "da {a} o {b}, no ambos",
     "{column}: {text} is not a number": "{column}: {text} no es un número",
-    "did you mean {name}?": "¿quiso decir {name}?",
+    "did you mean {name}?": "¿quisiste decir {name}?",
     "name of the sample": "nombre de la muestra",
     "samples of the same level have the same text": "las muestras del mismo nivel llevan el mismo texto",
     "tooth (default) or clay": "tooth (diente, por defecto) o clay (arcilla)",
@@ -579,4 +577,125 @@ ES: dict[str, str] = {
     "clays: 222Rn activity over its parent's": "arcillas: actividad del 222Rn sobre la de su padre",
     "clays: 220Rn activity over its parent's": "arcillas: actividad del 220Rn sobre la de su padre",
     "set of conversion factors": "conjunto de factores de conversión",
+    "reading Excel files needs openpyxl (pip install openpyxl); or save the table as CSV":
+        "para leer archivos de Excel hace falta openpyxl (pip install openpyxl); o guarda la tabla como CSV",
+    # ---- interface: clays
+    "ESR dating of tooth enamel and clays": "Datación ESR de esmalte dental y arcillas",
+    "The age of a clay": "La edad de una arcilla",
+    "Kaolinite and others: alpha dose of the rock, ages in Ma.":
+        "Caolinita y otras: dosis alfa de la roca, edades en Ma.",
+    "Use this De for the age of a clay": "Usar esta De para la edad de una arcilla",
+    "Added doses in": "Dosis añadidas en",
+    "Other minerals": "Otros minerales",
+    "Decay of U, Th and K since the clay formed (matters beyond some tens of Ma)":
+        "Decaimiento de U, Th y K desde que se formó la arcilla (importa a partir de algunas decenas de Ma)",
+    "Rock around the clay": "Roca que rodea la arcilla",
+    "Grains and radon": "Granos y radón",
+    "Give the mean radius of the quartz grains": "Escribe el radio medio de los granos de cuarzo",
+    "Quartz and other minerals must add up to less than 1": "El cuarzo y los otros minerales deben sumar menos de 1",
+    "The file does not hold a clay": "El archivo no contiene una arcilla",
+    "In kaolinite it is measured on the A-centre (g = 2.049 and 2.002), usually with aliquots irradiated with He⁺ "
+    "ions. It is filled in after a fit in kGy, or type the value you have.":
+        "En la caolinita se mide sobre el centro A (g = 2.049 y 2.002), por lo general con alícuotas irradiadas con "
+        "iones He⁺. Se llena sola después de un ajuste en kGy, o escribe el valor que tienes.",
+    "Contents of the whole rock, per dry mass.": "Contenidos de toda la roca, por masa seca.",
+    "The clay takes the whole alpha dose of the rock, some nine tenths of the total. Quartz grains concentrate it in "
+    "the clay; U and Th inside coarse minerals (zircon) and radon that escapes reduce it.":
+        "La arcilla recibe toda la dosis alfa de la roca, unas nueve décimas partes del total. Los granos de cuarzo la "
+        "concentran en la arcilla; el U y el Th dentro de minerales gruesos (circón) y el radón que escapa la reducen.",
+    "k is 1 when the aliquots are irradiated with He⁺. Leave gamma at 0 to calculate it from the rock.":
+        "k es 1 cuando las alícuotas se irradian con He⁺. Deja gamma en 0 para calcularla a partir de la roca.",
+    "The linear part does not improve the fit (F-test, p = {p}): SSE is enough.":
+        "La parte lineal no mejora el ajuste (prueba F, p = {p}): basta con SSE.",
+    "The linear part improves the fit (F-test, p = {p}): EXPLIN is justified.":
+        "La parte lineal mejora el ajuste (prueba F, p = {p}): EXPLIN está justificado.",
+    # ---- interface: several samples
+    "Several samples at once": "Varias muestras a la vez",
+    "From a table filled in with a spreadsheet, with the joint age of each level.":
+        "Desde una tabla llenada en una hoja de cálculo, con la edad conjunta de cada nivel.",
+    "Table of samples": "Tabla de muestras",
+    "One row per sample. Download the table, fill it in with a spreadsheet, save it as CSV or Excel and upload it "
+    "here. The error of a quantity goes in the column that ends in _err; columns you do not need can be deleted, and "
+    "the lines that start with # explain each one.":
+        "Una fila por muestra. Descarga la tabla, llénala en una hoja de cálculo, guárdala como CSV o Excel y súbela "
+        "aquí. El error de una cantidad va en la columna que termina en _err; las columnas que no necesites se pueden "
+        "borrar, y las líneas que empiezan con # explican cada una.",
+    "Samples": "Muestras",
+    "teeth": "dientes",
+    "clays": "arcillas",
+    "teeth and clays": "dientes y arcillas",
+    "Separator": "Separador",
+    "comma, with decimal point": "coma, con punto decimal",
+    "semicolon, with decimal comma": "punto y coma, con coma decimal",
+    "Table to fill in (CSV)": "Tabla para llenar (CSV)",
+    "Upload the table": "Subir la tabla",
+    "Upload a table first": "Primero sube una tabla",
+    "Monte Carlo draws (0: first-order errors, faster)":
+        "Muestras de Monte Carlo (0: errores de primer orden, más rápido)",
+    "Joint age of the samples of the same level": "Edad conjunta de las muestras del mismo nivel",
+    "Error of the source calibration, common to all": "Error de la calibración de la fuente, común a todas",
+    "{name}: {n} samples.": "{name}: {n} muestras.",
+    "{i} of {n}: {name}": "{i} de {n}: {name}",
+    "Not dated: {names}. The others are not affected; correct those rows and upload the table again.":
+        "Sin datar: {names}. Las demás no se ven afectadas; corrige esas filas y sube la tabla otra vez.",
+    "Ages (CSV)": "Edades (CSV)",
+    "Samples with the same text in the column level. What they share (sediment, water, cosmic rays, alpha efficiency) "
+    "moves all the ages together, so that part of the error does not fall with the number of samples.":
+        "Muestras con el mismo texto en la columna level. Lo que comparten (sedimento, agua, rayos cósmicos, eficiencia "
+        "alfa) mueve todas las edades a la vez, así que esa parte del error no baja con el número de muestras.",
+    # ---- interface: plan of a series
+    "Plan a dose series": "Planear una serie de dosis",
+    "Which doses to give, and the error of De to expect.": "Qué dosis dar y qué error de De esperar.",
+    "What is known beforehand": "Lo que se sabe de antemano",
+    "De does not have to be known: give a rough value and how far off it may be. D0 comes from earlier series of the "
+    "same material (in tooth enamel, some hundreds to a few thousand Gy).":
+        "No hace falta conocer la De: escribe un valor aproximado y cuánto puede alejarse de él. D0 sale de series "
+        "anteriores del mismo material (en esmalte dental, de unos cientos a unos miles de Gy).",
+    "Expected De": "De esperada",
+    "Saturation dose D0": "Dosis de saturación D0",
+    "Slope of the linear part over the initial one": "Pendiente de la parte lineal sobre la inicial",
+    "Take them from the fit already made": "Tomarlos del ajuste ya hecho",
+    "De, D0, scatter and noise taken from the fit. The noise is that of the scans it was measured with, so here one "
+    "scan stands for all of them.":
+        "De, D0, dispersión y ruido tomados del ajuste. El ruido es el de los barridos con que se midió, así que aquí "
+        "un barrido los representa a todos.",
+    "There is no fit yet": "Todavía no hay un ajuste",
+    "There is no plan for the model of that fit": "No hay plan para el modelo de ese ajuste",
+    "What you can measure": "Lo que puedes medir",
+    "Aliquots": "Alícuotas",
+    "Aliquots, the natural ones included": "Alícuotas, incluidas las naturales",
+    "Scatter between aliquots": "Dispersión entre alícuotas",
+    "Noise of the natural with one scan": "Ruido de la natural con un barrido",
+    "Scans per spectrum": "Barridos por espectro",
+    "Maximum dose (0: no limit)": "Dosis máxima (0: sin límite)",
+    "The scatter comes from the mass, the filling of the tube and the dose given, and more scans do not reduce it. "
+    "The noise is that of the signal of the natural aliquot: 5 % is a signal-to-noise ratio of 20.":
+        "La dispersión viene de la masa, del llenado del tubo y de la dosis dada, y más barridos no la reducen. El "
+        "ruido es el de la señal de la alícuota natural: 5 % es una relación señal-ruido de 20.",
+    "Series": "Serie",
+    "Plan the series": "Planear la serie",
+    "Give the saturation dose D0": "Escribe la dosis de saturación D0",
+    "Give the scatter between aliquots or the noise": "Escribe la dispersión entre alícuotas o el ruido",
+    "More aliquots are needed for this model": "Este modelo necesita más alícuotas",
+    "Expected error of De": "Error esperado de De",
+    "Largest dose": "Dosis más alta",
+    "If De were between {a} and {b} {unit}, the error would be {p} % at worst.":
+        "Si la De estuviera entre {a} y {b} {unit}, el error sería a lo sumo de {p} %.",
+    "The error comes mostly from the scatter between aliquots: more scans would not reduce it. With {n} aliquots it "
+    "would be {p} %.":
+        "El error viene sobre todo de la dispersión entre alícuotas: más barridos no lo reducirían. Con {n} alícuotas "
+        "sería de {p} %.",
+    "The error comes mostly from the noise. With {s} scans per spectrum it would be {p} %.":
+        "El error viene sobre todo del ruido. Con {s} barridos por espectro sería de {p} %.",
+    "Doses (CSV)": "Dosis (CSV)",
+    "Compare": "Comparar",
+    "Compare with my own doses": "Comparar con mis propias dosis",
+    "Added doses separated by commas or spaces, repeated as many times as aliquots; decimals with a point.":
+        "Dosis añadidas separadas por comas o espacios, repetidas tantas veces como alícuotas; decimales con punto.",
+    "Write only numbers, separated by commas or spaces": "Escribe solo números, separados por comas o espacios",
+    "Give at least three added doses": "Escribe al menos tres dosis añadidas",
+    "These doses do not fix all the parameters of the model.":
+        "Estas dosis no determinan todos los parámetros del modelo.",
+    "With your doses: {a} %. With the series above, of {n} aliquots: {b} %.":
+        "Con tus dosis: {a} %. Con la serie de arriba, de {n} alícuotas: {b} %.",
 }

@@ -54,6 +54,9 @@ def test_names():
     assert dose_from_name("S_200Gy_19mW.dat") == "200"
     assert dose_from_name("tooth_12,5 Gy.DSC") == "12.5"
     assert dose_from_name("S_3_19mW_4SCAN.dat") == ""
+    assert dose_from_name("KGa_50kGy.DSC") == "50000"
+    assert dose_from_name("KGa_50kGy.DSC", "kGy") == "50"
+    assert dose_from_name("S_200Gy.dat", "kGy") == "0.2"
     assert guess_role("fondo_24h.txt") == "background"
     assert guess_role("RGU1_24h.Spe") == "U"
     assert guess_role("RGTh1.Spe") == "Th"
@@ -403,3 +406,160 @@ def test_jeol_files_without_extension(tmp_path):
     de.folder.value = str(tmp_path)
     de.load_folder.click()
     assert len(de.spectra) == 3 and "3 spectra" in de.status.value
+
+
+# ------------------------------------------------ clays, tables of samples and plans
+
+
+def test_age_of_a_clay(tmp_path):
+    a = app()
+    a.choose("clay")
+    c = a.clay
+    c.run.click()
+    assert "positive De" in c.status.value
+    c.set_De(334e3, 47e3)
+    c.n_mc.value = 100
+    c.quartz.value_widget.value, c.radius.value_widget.value = 0.1, 0.0
+    c.run.click()
+    assert "radius" in c.status.value
+    c.radius.value_widget.value = 80.0
+    c.run.click()
+    assert c.result is not None, c.status.value
+    assert " Ma" in c.summary.value
+    assert "334 ± 47 kGy" in c.summary.value
+    assert c.sample().De == (334e3, 47e3)
+    age = c.result.age
+    c.sed_unit.value = "activity"  # the same rock in Bq/kg
+    assert c.compute().age == pytest.approx(age, rel=1e-4)
+    path = tmp_path / "k.html"
+    path.write_text(c.report(), encoding="utf-8")
+    other = app("es").clay
+    other.open_file(path)
+    other.n_mc.value = 0
+    assert other.compute().age == pytest.approx(age, rel=1e-4)
+    assert "Ma" in other.summary.value
+    assert json.loads(json.dumps(c.settings()))["age_Ma"] == pytest.approx(age / 1e3)
+
+
+def test_a_clay_is_not_a_tooth(tmp_path):
+    from eprdating import ClaySample, Sediment, save_record
+
+    p = tmp_path / "k.json"
+    save_record(ClaySample(De=1e5, sediment=Sediment(U=1, Th=1, K=1), quartz=0.3, quartz_radius_um=50, clay=0.6), p)
+    a = app()
+    with pytest.raises(ValueError, match="does not hold a tooth"):
+        a.age.open_file(p)
+    a.clay.open_file(p)
+    assert a.clay.other.value_widget.value == pytest.approx(0.1)
+    assert a.clay.sample().age().age == pytest.approx(
+        ClaySample(De=1e5, sediment=Sediment(U=1, Th=1, K=1), quartz=0.3, quartz_radius_um=50, clay=0.6).age().age)
+
+
+def test_doses_in_kGy_go_to_the_clay(tmp_path):
+    rng = np.random.default_rng(3)
+    paths = [write_dat(tmp_path / f"K_{d}kGy.dat", 0.004 * (d + DE_TRUE), rng) for d in (0, 50, 100, 150, 200, 250)]
+    a = app()
+    a.choose("dose")
+    a.de.load(paths)
+    assert a.de.dose_unit.value == "kGy"
+    assert a.de.rows["K_50kGy.dat"]["dose"].value == "50"
+    a.de.compute()
+    assert "kGy" in a.de.fit_text.value
+    assert "clay" in a.next.description
+    assert a.clay.De.value_widget.value == pytest.approx(DE_TRUE, rel=0.1)
+    assert a.age.De.value_widget.value == pytest.approx(1e3 * a.clay.De.value_widget.value)
+    De = a.de.drc.De
+    a.de.dose_unit.value = "Gy"
+    assert a.de.rows["K_50kGy.dat"]["dose"].value == "50000"
+    assert a.de.drc.De == pytest.approx(1e3 * De, rel=1e-3)
+    a.de.dose_unit.value = "kGy"
+    a.next.click()
+    assert a.goal == "clay"
+    a.clay.n_mc.value = 0
+    a.clay.compute()
+    report = a.clay.report()
+    assert "Dose (kGy)" in report  # the curve measured goes in the report
+    assert "K_50kGy" in report
+
+
+def test_linear_part_is_tested(series):
+    _, paths = series
+    d = app().de
+    d.load(paths)
+    d.model.value = "SSE"
+    d.compute()
+    assert "F-test" in d.fit_text.value
+
+
+def test_table_of_samples(tmp_path):
+    from eprdating.batch import template
+
+    p = tmp_path / "t.csv"
+    lines = template("tooth").splitlines()
+    second = lines[1].replace("T1", "T2", 1).replace(",60,", ",66,", 1)
+    wrong = lines[1].replace("T1", "T3", 1).replace(",60,", ",x,", 1)
+    p.write_text("\n".join([lines[0], lines[1], second, wrong]), encoding="utf-8")
+    a = app()
+    a.choose("table")
+    b = a.batch
+    b.run.click()
+    assert "Upload a table first" in b.status.value
+    b.load(p)
+    assert "2 / 3" in b.summary.value
+    assert "T3" in b.summary.value
+    assert "Joint age, A" in b.joint_html.value
+    sigma = b.joints["A"].sigma
+    b.calibration.value = 5.0
+    b.run.click()
+    assert b.joints["A"].sigma > sigma
+    a.set_language("es")
+    assert "Edad conjunta, A" in b.joint_html.value
+    assert "Dosis equivalente" in b.summary.value
+    b.export_btn.click()
+    assert "ages_report.html" in b.export_html.value
+    b.with_joint.value = False
+    b.run.click()
+    assert b.joints == {}
+
+
+def test_table_from_a_workbook(tmp_path):
+    openpyxl = pytest.importorskip("openpyxl")
+    book = openpyxl.Workbook()
+    for r in (["sample", "De", "De_err", "dose_rate"], ["A", 60, 3.5, 1.2], ["B", 70.5, None, 1.2], [None] * 4):
+        book.active.append(r)
+    book.save(tmp_path / "t.xlsx")
+    b = app().batch
+    b.load(tmp_path / "t.xlsx")
+    assert [r.age for r in b.result] == pytest.approx([50, 58.75])
+    assert b.result[0].De.sigma == 3.5
+
+
+def test_plan_of_a_series(series):
+    _, paths = series
+    a = app()
+    a.choose("plan")
+    p = a.plan
+    assert p.from_fit.layout.display == "none"  # nothing measured yet
+    p.compute()
+    assert "Expected error" in p.summary.value
+    assert p.doses_csv().splitlines()[0] == "aliquot,dose_Gy"
+    assert len(p.doses_csv().splitlines()) == 11
+    error = p.plan.relative
+    p.mine.value = "0, 20, 40, 60, 80, 100 120 140; 160 180"
+    p.compare.click()
+    assert p.other.relative > error
+    assert "With your doses" in p.mine_html.value
+    p.mine.value = "0, a"
+    p.compare.click()
+    assert "only numbers" in p.status.value
+    p.unit.value = "kGy"
+    assert p.De.value_widget.value == pytest.approx(0.06)
+    assert p.compute().relative == pytest.approx(error, rel=0.05)
+    a.de.load(paths)
+    a.de.compute()
+    a.choose("plan")
+    assert p.from_fit.layout.display is None
+    p.from_fit.click()
+    assert (p.model.value, p.unit.value) == ("LIN", "Gy")
+    assert p.De.value_widget.value == pytest.approx(a.de.drc.De, rel=1e-3)
+    assert p.compute() is p.plan

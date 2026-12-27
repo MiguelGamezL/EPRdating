@@ -4,14 +4,15 @@
     app()              # app("es") opens it in Spanish
 
 It starts by asking what is to be computed: only the equivalent dose, only
-the sediment, only the dose rate, the age from data already at hand, or
-everything from the spectra. Only the steps of that choice are shown, and
-what one step gives goes into the next. The language can be changed at any
-moment. Needs ``ipywidgets`` and ``matplotlib``
+the sediment, only the dose rate, the age from data already at hand,
+everything from the spectra, the age of a clay, many samples from a table, or
+the doses of a series still to be measured. Only the steps of that choice are
+shown, and what one step gives goes into the next. The language can be changed
+at any moment. Needs ``ipywidgets`` and ``matplotlib``
 (``pip install "eprdating[gui]"``; both come with Google Colab).
 
 Each step is also available alone (:class:`DePanel`, :class:`GammaPanel`,
-:class:`AgePanel`) and can be driven from code, which is how it is tested.
+:class:`AgePanel`, :class:`ClayPanel`, :class:`BatchPanel`, :class:`PlanPanel`) and can be driven from code, which is how it is tested.
 """
 
 from __future__ import annotations
@@ -27,8 +28,11 @@ except ImportError as e:  # pragma: no cover
 from ..i18n import LANGUAGES, get_language, language, tr
 from ._common import ReportMeta, Texts, add_class, logo, row, show, style_widget
 from .age import AgePanel
+from .batch import BatchPanel
+from .clay import ClayPanel
 from .de import DePanel
 from .gamma import GammaPanel
+from .plan import PlanPanel
 
 _ICON = ('<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#002060" stroke-width="2" '
          'stroke-linecap="round" stroke-linejoin="round">{}</svg>')
@@ -43,23 +47,35 @@ _ICONS = {
     "age": _ICON.format('<path d="M8 3h18M8 31h18M10 3c0 8 14 9 14 14S10 23 10 31M24 3c0 8-14 9-14 14s14 6 14 14"/>'
                         '<path stroke="#00a2e8" stroke-width="2.6" d="M13 27h8"/>'),
     "all": _ICON.format('<path stroke="#00a2e8" stroke-width="2.6" d="M2 21h5l3-3 4-14 5 24 3-6 3 2h7"/>'),
+    "clay": _ICON.format('<path d="M17 4l12 6-12 6-12-6z"/><path stroke="#00a2e8" d="M5 17l12 6 12-6"/>'
+                         '<path d="M5 24l12 6 12-6"/>'),
+    "table": _ICON.format('<path d="M3 5h28v24H3zM3 21h28M12 5v24"/><path stroke="#00a2e8" stroke-width="2.6" '
+                          'd="M3 13h28"/>'),
+    "plan": _ICON.format('<path d="M3 30h28M3 30V4"/><path stroke="#00a2e8" stroke-width="2.6" '
+                         'stroke-dasharray="3 5" d="M6 25C13 14 20 9 30 7"/><path d="M9 27v6M17 27v6M27 27v6"/>'),
 }
 
 
 class App:
-    """The interface. ``app.de``, ``app.gamma`` and ``app.age`` are the steps
-    and ``app.choose(goal)`` does what the first screen does; the goals are
-    "dose", "sediment", "rate", "age" and "all"."""
+    """The interface. ``app.de``, ``app.gamma``, ``app.age``, ``app.clay``,
+    ``app.batch`` and ``app.plan`` are the steps and ``app.choose(goal)`` does
+    what the first screen does; the goals are the keys of ``GOALS``."""
 
     GOALS: ClassVar[dict[str, tuple[str, ...]]] = {
-        "dose": ("de",), "sediment": ("gamma",), "rate": ("age",), "age": ("age",), "all": ("de", "gamma", "age")}
+        "dose": ("de",), "sediment": ("gamma",), "rate": ("age",), "age": ("age",), "all": ("de", "gamma", "age"),
+        "clay": ("clay",), "table": ("batch",), "plan": ("plan",)}
 
     def __init__(self, lang: str | None = None) -> None:
         self.T = T = Texts(lang or get_language())
         self.meta = ReportMeta(T)
         self.age = AgePanel(T=T, meta=self.meta, sources=self._sources)
-        self.de = DePanel(on_de=self.age.set_De, T=T, meta=self.meta)
-        self.gamma = GammaPanel(on_sediment=self.age.set_sediment, T=T, meta=self.meta)
+        self.clay = ClayPanel(T=T, meta=self.meta, sources=self._clay_sources)
+        self.de = DePanel(on_de=self._set_De, T=T, meta=self.meta)
+        self.gamma = GammaPanel(on_sediment=self._set_sediment, T=T, meta=self.meta)
+        self.batch = BatchPanel(T=T, meta=self.meta)
+        self.plan = PlanPanel(T=T, meta=self.meta, pilot=lambda: (self.de.drc, self.de.dose_unit.value))
+        self.panels = {"de": self.de, "gamma": self.gamma, "age": self.age, "clay": self.clay, "batch": self.batch,
+                       "plan": self.plan}
         self.goal: str | None = None
         self.step: str | None = None
         self._build()
@@ -76,7 +92,7 @@ class App:
 
         def title():
             self.header.value = (
-                f'<div class="epd-logo">{logo()}<div><b>EPRdating</b><small>{tr("ESR dating of tooth enamel")} · '
+                f'<div class="epd-logo">{logo()}<div><b>EPRdating</b><small>{tr("ESR dating of tooth enamel and clays")} · '
                 f'{__version__} · <a href="https://github.com/MiguelGamezL/EPRdating/blob/main/docs/guide.md" '
                 f'target="_blank">{tr("documentation")}</a></small></div></div>')
 
@@ -100,8 +116,9 @@ class App:
         self.steps = add_class(row(self.back, *self._step_btns.values()), "epd-steps")
         self.next = _w.Button(button_style="primary", layout=_w.Layout(width="auto"))
         self.next.on_click(lambda _: self._advance())
+        self.de.dose_unit.observe(lambda _: self._rename_next(), names="value")
         T.bind(self._name_next)
-        self.widget = _w.VBox([self.de.widget, self.gamma.widget, self.age.widget])
+        self.widget = _w.VBox([p.widget for p in self.panels.values()])
         self.work = _w.VBox([self.steps, self.widget, row(self.next)])
         self.box = add_class(_w.VBox([style_widget(), add_class(_w.HBox([self.header, self.language]), "epd-head"),
                                       self.home, self.work]), "epd")
@@ -119,6 +136,10 @@ class App:
                 "age": (tr("The age, with data I already have"),
                         tr("Type De and the contents (µg/g or Bq/kg), or the total dose rate.")),
                 "all": (tr("Everything, from the spectra"), tr("EPR and gamma spectra, dose rate and age.")),
+                "clay": (tr("The age of a clay"), tr("Kaolinite and others: alpha dose of the rock, ages in Ma.")),
+                "table": (tr("Several samples at once"),
+                          tr("From a table filled in with a spreadsheet, with the joint age of each level.")),
+                "plan": (tr("Plan a dose series"), tr("Which doses to give, and the error of De to expect.")),
             }[goal]
             text.value = f"{_ICONS[goal]}<b>{title}</b><span>{about}</span>"
             btn.description = title
@@ -133,8 +154,9 @@ class App:
             b.description = f"{i} · {names[k]}"
 
     def _name_next(self) -> None:
+        clay = self.de.dose_unit.value == "kGy"
         text = {("all", "de"): tr("Next: the sediment"), ("all", "gamma"): tr("Next: the age"),
-                ("dose", "de"): tr("Use this De for an age"),
+                ("dose", "de"): tr("Use this De for the age of a clay") if clay else tr("Use this De for an age"),
                 ("sediment", "gamma"): tr("Use this sediment for an age")}.get((self.goal, self.step))
         self.next.description = (text or "") + (" →" if text else "")
         show(self.next, text is not None)
@@ -158,10 +180,15 @@ class App:
     def go(self, step: str) -> None:
         """Show one step: "de", "gamma" or "age"."""
         self.step = step
-        for k, panel in (("de", self.de), ("gamma", self.gamma), ("age", self.age)):
+        for k, panel in self.panels.items():
             show(panel.widget, k == step)
-            b = self._step_btns[k]
+        for k, b in self._step_btns.items():
             (b.add_class if k == step else b.remove_class)("epd-on")
+        if step == "plan":
+            self.plan._visibility()  # there may be a fit to start from
+        self._rename_next()
+
+    def _rename_next(self) -> None:
         with language(self.T.lang):
             self._name_next()
 
@@ -170,7 +197,15 @@ class App:
             order = self.GOALS["all"]
             self.go(order[order.index(self.step) + 1])
         else:
-            self.choose("age")
+            self.choose("clay" if self.goal == "dose" and self.de.dose_unit.value == "kGy" else "age")
+
+    def _set_De(self, value: float, sigma: float) -> None:
+        self.age.set_De(value, sigma)
+        self.clay.set_De(value, sigma)
+
+    def _set_sediment(self, sed) -> None:
+        self.age.set_sediment(sed)
+        self.clay.set_sediment(sed)
 
     def set_language(self, lang: str) -> None:
         self.language.value = lang
@@ -179,14 +214,19 @@ class App:
     def _sources(self) -> dict:
         """The EPR and gamma results behind the values of the Age step, when
         those values are the ones they gave."""
+        return self._behind(self.age._used or {})
+
+    def _clay_sources(self) -> dict:
+        return self._behind(self.clay._used or {})
+
+    def _behind(self, used: dict) -> dict:
         out: dict = {}
-        used = self.age._used or {}
         sample = used.get("sample")
         tooth = getattr(sample, "tooth", sample)
         De = used.get("De") or getattr(tooth, "De", None)
         d = self.de.drc
-        if d is not None and De is not None and math.isclose(De[0], d.De, rel_tol=2e-3):
-            out.update(dose_response=d, aliquots=self.de.aliquots())
+        if d is not None and De is not None and math.isclose(De[0], self.de._gray * d.De, rel_tol=2e-3):
+            out.update(dose_response=d, aliquots=self.de.aliquots(), dose_unit=self.de.dose_unit.value)
         g = self.gamma.sediment
         if g is not None and tooth is not None and math.isclose(tooth.sediment.U[0], float(g.U), rel_tol=2e-3) \
                 and math.isclose(tooth.sediment.K[0], float(g.K), rel_tol=2e-3):
@@ -204,4 +244,4 @@ def app(lang: str | None = None) -> App:
     return App(lang)
 
 
-__all__ = ["AgePanel", "App", "DePanel", "GammaPanel", "app"]
+__all__ = ["AgePanel", "App", "BatchPanel", "ClayPanel", "DePanel", "GammaPanel", "PlanPanel", "app"]
