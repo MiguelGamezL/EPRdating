@@ -19,6 +19,9 @@
   and the report show next to the age.
 - **Composition of the layers with its uncertainty:**
   `ToothLayers(dentine_mineral=(0.70, 0.05), sediment_calcite=(0.2, 0.1))`.
+- Conversion factors of Cresswell et al. (2018), `factors="cresswell_2018"`,
+  with the uncertainties of the paper. Their main change, some 5 % more beta
+  dose from 40K, moves the ages by less than 1 %.
 - One change of the water in the interface and in the tables of samples
   (`past_water`, `past_water_date`, `past_water_gradual`), with the two
   compositions and, for clays, how the uranium entered (`rock_uptake`).

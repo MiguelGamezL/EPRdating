@@ -134,5 +134,49 @@
       }
     },
     "note": "Values and uncertainties checked against the Luminescence R package transcription (tests/test_reference_data.py)."
+  },
+  "cresswell_2018": {
+    "reference": "Cresswell A.J., Carter J. & Sanderson D.C.W. (2018) Dose rate conversion parameters: Assessment of nuclear data. Radiation Measurements 120, 195-201.",
+    "factors": {
+      "U": {
+        "alpha": [
+          2.79,
+          0.02
+        ],
+        "beta": [
+          0.142,
+          0.002
+        ],
+        "gamma": [
+          0.112,
+          0.001
+        ]
+      },
+      "Th": {
+        "alpha": [
+          0.738,
+          0.004
+        ],
+        "beta": [
+          0.028,
+          0.001
+        ],
+        "gamma": [
+          0.0489,
+          0.0003
+        ]
+      },
+      "K": {
+        "beta": [
+          0.835,
+          0.008
+        ],
+        "gamma": [
+          0.248,
+          0.003
+        ]
+      }
+    },
+    "note": "Table 5 of the paper, with its uncertainties. K without 87Rb: the beta value of K+Rb, 0.854 +/- 0.008, less the 0.019 of 50 ppm of Rb (Table 6). The authors call the values provisional, because the nuclear data libraries disagree. The mean energy of the 40K betas, with the shape factor of Leutz et al. (1965), is the main change (+5 %)."
   }
 }

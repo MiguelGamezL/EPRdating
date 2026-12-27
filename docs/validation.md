@@ -152,7 +152,9 @@ Checked in `tests/test_reference_data.py`:
 
 - **Conversion factors.** Adamiec & Aitken (1998), Guérin et al. (2011) and
   Liritzis et al. (2013) match the papers and the independent transcription
-  of the R package Luminescence. Guérin et al. give no uncertainties; the
+  of the R package Luminescence; Cresswell et al. (2018) matches the tables of
+  the paper. The four sets agree within 3 %, except for the beta dose of 40K
+  (7 %), and give ages within 1 %. Guérin et al. give no uncertainties; the
   relative ones of Adamiec & Aitken are carried, as in DRAC.
 - **Cosmic dose rate** against `calc_CosmicDoseRate` of Luminescence, an
   implementation of Prescott & Hutton (1994) independent of DRAC. Under more

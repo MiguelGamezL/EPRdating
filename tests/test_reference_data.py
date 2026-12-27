@@ -1,6 +1,6 @@
 """Reference data checked against their sources.
 
-Conversion factors: the central values of the three sets are compared with
+Conversion factors: the central values of the sets are compared with
 the papers and with an independent transcription, the
 ``BaseDataSet.ConversionFactors`` table of the R package Luminescence
 (github.com/R-Lum/Luminescence, data/). Guérin et al. (2011, Ancient TL 29,
@@ -24,6 +24,8 @@ PUBLISHED = {
     "adamiec_aitken_1998": {"U": (2.78, 0.146, 0.113), "Th": (0.732, 0.0273, 0.0476), "K": (None, 0.782, 0.243)},
     "guerin_2011": {"U": (2.795, 0.1457, 0.1116), "Th": (0.7375, 0.0277, 0.0479), "K": (None, 0.7982, 0.2491)},
     "liritzis_2013": {"U": (2.793, 0.1459, 0.1118), "Th": (0.7375, 0.0275, 0.0481), "K": (None, 0.8011, 0.2498)},
+    # Tables 5 and 6 of the paper; K without 87Rb
+    "cresswell_2018": {"U": (2.79, 0.142, 0.112), "Th": (0.738, 0.028, 0.0489), "K": (None, 0.854 - 0.019, 0.248)},
 }
 LIRITZIS_SIGMA = {"U": (0.011, 0.0004, 0.0002), "Th": (0.0026, 0.0009, 0.0002), "K": (None, 0.0073, 0.0048)}
 
@@ -35,6 +37,16 @@ def test_conversion_factors_match_the_sources(key):
         for rad, v in zip(("alpha", "beta", "gamma"), vals, strict=True):
             if v is not None:
                 assert cf.get(nuc, rad).value == pytest.approx(v, abs=1e-6), (nuc, rad)
+
+
+def test_the_choice_of_factors_matters_little():
+    """The four sets agree within 3 %, but for the beta of 40K (7 %)."""
+    sets = [conversion_factors(k) for k in PUBLISHED]
+    for nuc, vals in PUBLISHED["guerin_2011"].items():
+        for rad, v in zip(("alpha", "beta", "gamma"), vals, strict=True):
+            if v is not None:
+                x = [cf.get(nuc, rad).value for cf in sets]
+                assert max(x) / min(x) < (1.07 if (nuc, rad) == ("K", "beta") else 1.03)
 
 
 def test_liritzis_uncertainties():

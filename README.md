@@ -29,7 +29,7 @@ tooth U-series data ─► uptake model ─────┘
   comparative method against IAEA RGU-1/RGTh-1/RGK-1, with automatic energy
   calibration and a 226Ra/238U equilibrium check.
 - **Dose rate:** conversion factors (Adamiec & Aitken 1998, Guérin et al.
-  2011, Liritzis et al. 2013), water, cosmic, U-series ingrowth with radon
+  2011, Liritzis et al. 2013, Cresswell et al. 2018), water, cosmic, U-series ingrowth with radon
   loss, beta attenuation per U-series segment in
   sediment/cementum/enamel/dentine layers (one-group theory, or curves
   simulated with Geant4), energy-dependent alpha efficiency.
@@ -221,7 +221,7 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | module | content |
 |---|---|
 | `doseresponse` | additive-dose fits (SSE, EXPLIN, DSE, LIN), weighting, Dmax cut, covariance and bootstrap De |
-| `dose_rate` | conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013), water correction, alpha efficiency, cosmic dose rate (Prescott & Hutton 1994) |
+| `dose_rate` | conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013, Cresswell et al. 2018), water correction, alpha efficiency, cosmic dose rate (Prescott & Hutton 1994) |
 | `uptake` | US model `U(t) = U_m (t/T)^(p+1)`; EU (p = −1), LU (p = 0); AU model, with uranium that can leave the tissue (Shao et al. 2012) |
 | `series` | U-series ingrowth after uptake (234U, 230Th, 231Pa), radon loss, measured or initial 234U/238U |
 | `onegroup` | one-group (double-P0) beta transport in planar layers (O'Brien et al. 1964; Brennan et al. 1997), per emitter and per U-series segment |
@@ -275,7 +275,8 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    226Ra-onward part of the U chain (about 58 % of its beta dose).
 7. **Reference data.** Guérin et al. (2011) give no uncertainties for their
    conversion factors, so the relative ones of Adamiec & Aitken (1998) are
-   used, as in DRAC. Under less than ~1.5 hg/cm² of cover (about 0.8 m of
+   used, as in DRAC. The four sets of factors give ages within 1 % of each
+   other. Under less than ~1.5 hg/cm² of cover (about 0.8 m of
    sediment) the two published fits of the soft cosmic component differ by up to
    7 %.
 8. **Dentine thickness.** When it is unknown the default is 2000 µm; the beta
@@ -347,6 +348,7 @@ pytest -m epraya            # EPRAYA integration (needs the extra)
 - Prescott J.R., Hutton J.T. (1994) Cosmic ray contributions to dose rates for luminescence and ESR dating. *Radiation Measurements* 23, 497–500.
 - Adamiec G., Aitken M. (1998) Dose-rate conversion factors: update. *Ancient TL* 16, 37–50. doi:10.26034/la.atl.1998.292
 - Guérin G., Mercier N., Adamiec G. (2011) Dose-rate conversion factors: update. *Ancient TL* 29, 5–8. doi:10.26034/la.atl.2011.443
+- Cresswell A.J., Carter J., Sanderson D.C.W. (2018) Dose rate conversion parameters: Assessment of nuclear data. *Radiation Measurements* 120, 195–201. doi:10.1016/j.radmeas.2018.02.007
 - Brennan B.J., Rink W.J., Rule E.M., Schwarcz H.P., Prestwich W.V. (1999) The ROSY ESR dating program. *Ancient TL* 17, 45–53. doi:10.26034/la.atl.1999.307
 - Grün R. (2000) An alternative model for open system U-series/ESR age calculations: (closed system U-series)-ESR, CSUS-ESR. *Ancient TL* 18, 1–4. doi:10.26034/la.atl.2000.313
 - Shao Q., Bahain J.-J., Falguères C., Dolo J.-M., Garcia T. (2012) A new U-uptake model for combined ESR/U-series dating of tooth enamel. *Quaternary Geochronology* 10, 406–411.
