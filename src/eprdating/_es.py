@@ -121,6 +121,20 @@ ES: dict[str, str] = {
     "U-series age, {tissue}": "Edad por series del U, {tissue}",
     "Lower bound from the U-series": "Cota inferior por series del U",
     "Distribution of the Monte Carlo ages": "Distribución de las edades de Monte Carlo",
+    "There is no age with the values given: no uptake or loss of uranium that changes linearly with time reproduces "
+    "the U-series ratios and the dose together.":
+        "No hay edad con los valores dados: ninguna entrada o pérdida de uranio que cambie linealmente con el tiempo "
+        "reproduce a la vez las relaciones de las series del uranio y la dosis.",
+    "There is no age with the values given: the dose is reached before the U-series age, {t} ka, the least that the "
+    "tooth can have. It may have lost uranium; the US-AU model allows for it.":
+        "No hay edad con los valores dados: la dosis se alcanza antes de la edad por series del uranio, {t} ka, la "
+        "mínima que puede tener el diente. Puede haber perdido uranio; el modelo US-AU lo tiene en cuenta.",
+    "There is no age with the values given: the ²³⁰Th/²³⁴U of a tissue is higher than uptake alone can give. It has "
+    "lost uranium; the US-AU model allows for it.":
+        "No hay edad con los valores dados: el ²³⁰Th/²³⁴U de un tejido es mayor que el que puede dar la sola entrada "
+        "de uranio. Ha perdido uranio; el modelo US-AU lo tiene en cuenta.",
+    "Age within the errors": "Edad dentro de los errores",
+    "Nor is there one within their errors.": "Tampoco la hay dentro de sus errores.",
     "Only {f} of the draws have a solution: the age is conditional on them.":
         "Solo el {f} de las muestras tiene solución: la edad está condicionada a ellas.",
     "Dose-response curve": "Curva dosis-respuesta",

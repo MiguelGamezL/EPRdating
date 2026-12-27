@@ -658,7 +658,7 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
             detail = mc.nominal if mc is not None else tooth.age()
         if detail is None:
             big.append((tr("Age"), tr("no solution")))
-            warn = result.summary()
+            warn = result.reason()
         else:
             k, _ = _scale(detail.unit)
             big.append((tr("Age"), f"{format_value(k * detail.age, 0.0 if mc is None else k * mc.std)} {detail.unit}"))

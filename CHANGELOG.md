@@ -10,6 +10,9 @@
   (Falguères et al. 2015), four Italian sites (Bahain et al. 2021) and Fumane
   (Falguères et al. 2025): *n* agrees in 24 of 25 tissues of the first two, and
   the ages within the published 1σ (`PUBLISHED_FINDINGS.md`).
+- A tooth without an age at the values given: the interface, the reports and the
+  tables say why, in their language, and the interface shows the age that there
+  is within the errors, with the fraction of draws that have a solution.
 - **Histories.** The dates of a `History` can have an error, sampled in the
   Monte Carlo and shown in the error budget, and a change can be gradual
   (`gradual=True`). Besides the water, the cosmic and the gamma dose rates, the

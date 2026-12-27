@@ -464,7 +464,8 @@ class AgePanel(ResultPanel):
                 ps.append(f"n ({tr(t)}) = {n:.3g} ka⁻¹" + (
                     " (" + tr("uranium leaving since {t} ka after burial", t=f"{-1 / n:.3g}") + ")"
                     if n * r.age < -1 else ""))
-            out += message("; ".join(ps))
+            if ps:
+                out += message("; ".join(ps))
         return out
 
     # ---- export --------------------------------------------------------------------

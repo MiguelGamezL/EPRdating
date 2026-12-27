@@ -333,6 +333,27 @@ def test_us_esr_from_the_form():
     assert "US-ESR" in age.report() and "p (dentine)" in age.summary.value
 
 
+def test_tooth_without_solution_at_the_values_given():
+    """ARA0107 (Falguères et al. 2015): there is an age only within the errors of the ratios."""
+    a = app("es")
+    age = a.age
+    age.set_De(286, 15)
+    age.uptake_mode.value = "US-AU"
+    age.n_mc.value = 60
+    for box, x, s in ((age.enamel_U, 0.19, 0), (age.dentine_U, 12.67, 0), (age.th_e, 1.19, 0.30), (age.r_e, 0.791, 0.18),
+                      (age.th_d, 0.964, 0.05), (age.r_d, 1.119, 0.04)):
+        box.value_widget.value, box.sigma_widget.value = x, s
+    age.run.click()
+    assert age.result.status == "no_solution", age.status.value
+    text = age.summary.value
+    assert "No hay edad con los valores dados" in text and "Edad dentro de los errores" in text
+    assert "de las muestras tiene solución" in text and age.out.value
+    assert "No hay edad con los valores dados" in age.report()
+    age.n_mc.value = 0
+    age.run.click()
+    assert "Edad dentro de los errores" not in age.summary.value
+
+
 def test_language_changes_everything_shown(series):
     _folder, paths = series
     a = app("es")

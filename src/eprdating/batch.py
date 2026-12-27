@@ -475,7 +475,7 @@ def _date(row: BatchRow, n: int, seed: int) -> None:
     r = s.age(**kw)
     detail = getattr(r, "detail", r)
     if detail is None:
-        raise ValueError(r.summary())
+        raise ValueError(r.reason())
     row.age, row.dose_rate, row.unit = r.age, detail.mean_dose_rate, detail.unit
     b = error_budget(s, **kw)
     if b.rows:

@@ -86,7 +86,7 @@ class ResultPanel(Panel):
 
         d, mc = self._detail(), self.mc
         if d is None:
-            self.summary.value = message(self.result.summary(), "warn")
+            self._show_without_solution(mc)
             return
         k, dose = (1e-3, "kGy") if d.unit == "Ma" else (1.0, "Gy")
         gy = lambda x, s=0.0: f"{format_value(k * x, k * s)} {dose}"
@@ -112,6 +112,23 @@ class ResultPanel(Panel):
             plot.plot_age_distribution(mc, ax=figs[-1].axes[0])
         self.out.value = figure_html(*figs, width=500) if figs else ""
         self._show_budget()
+
+    def _show_without_solution(self, mc) -> None:
+        """No age with the values given; there may be one within their errors."""
+        import matplotlib.pyplot as plt
+
+        from .. import plot
+
+        text = message(self.result.reason(), "warn")
+        if mc is not None and mc.ages.size > 1:
+            text += big([(tr("Age within the errors"), f"{format_value(mc.mean, mc.std)} ka")])
+            text += self._intervals(mc.ages, 1.0, "ka") + self._notes()
+            fig = plt.subplots(figsize=(5.8, 3.7))[0]
+            plot.plot_age_distribution(mc, ax=fig.axes[0])
+            self.out.value = figure_html(fig, width=500)
+        elif mc is not None:
+            text += message(tr("Nor is there one within their errors."), "warn")
+        self.summary.value = text
 
     def _intervals(self, x, k: float, unit: str) -> str:
         if x is None or x.size < 2:

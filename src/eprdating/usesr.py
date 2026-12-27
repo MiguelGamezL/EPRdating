@@ -199,6 +199,9 @@ class USESRResult:
             return f"CSUS-ESR age = {self.age:.4g} ka   (U taken up at the closed-system U-series ages: {tis})"
         if self.model in ("AU", "US-AU"):
             return self._summary_au()
+        if self.status != "ok" and not math.isfinite(self.min_age):
+            return ("No US-ESR solution: the 230Th/234U of a tissue is higher than uptake alone can give, so that it "
+                    "has lost uranium (model=\"US-AU\" allows it).")
         if self.status != "ok":
             return (f"No US-ESR solution: the ESR dose is reached before the closed-system "
                     f"U-series age ({self.min_age:.4g} ka); uranium leaching is likely (model=\"US-AU\" "
@@ -208,6 +211,23 @@ class USESRResult:
         return (f"US-ESR age = {self.age:.4g} ka   p(enamel) = {fmt(self.p_enamel)}, "
                 f"p(dentine) = {fmt(self.p_dentine)}, p(cementum) = {fmt(self.p_cementum)}   "
                 f"(U-series lower bound {self.min_age:.4g} ka)")
+
+    def reason(self) -> str:
+        """Why there is no age, in the language of :func:`~eprdating.set_language`
+        (interface, reports and tables of samples); empty if there is one."""
+        from .i18n import tr
+
+        if self.status == "ok":
+            return ""
+        if self.model in ("AU", "US-AU"):
+            return tr("There is no age with the values given: no uptake or loss of uranium that changes linearly "
+                      "with time reproduces the U-series ratios and the dose together.")
+        if not math.isfinite(self.min_age):
+            return tr("There is no age with the values given: the ²³⁰Th/²³⁴U of a tissue is higher than uptake alone "
+                      "can give. It has lost uranium; the US-AU model allows for it.")
+        return tr("There is no age with the values given: the dose is reached before the U-series age, {t} ka, "
+                  "the least that the tooth can have. It may have lost uranium; the US-AU model allows for it.",
+                  t=f"{self.min_age:.4g}")
 
     def _summary_au(self) -> str:
         if self.status != "ok":

@@ -266,3 +266,22 @@ def test_au_finds_every_age_that_the_ratios_allow():
 def test_published_n(sample, T, tissue, th, r, n, err):
     """n at the published age, from the measured ratios."""
     assert solve_n(T, th, r) == pytest.approx(n, abs=err)
+
+
+def test_reason_when_there_is_no_age():
+    from eprdating import language
+
+    def tooth(th, r=1.3, De=150):
+        plain = ToothSample(De=De, enamel_U=1.0, dentine_U=20.0, sediment=Sediment(U=1.5, Th=5.0, K=1.0),
+                            beta=ToothLayers(enamel_um=1000), gamma=0.5, cosmic=0.15)
+        return USESRSample(plain, enamel=UseriesData(th, r), dentine=UseriesData(0.5, r))
+
+    cases = [(tooth(0.9, De=5), "US", "before the U-series age", "antes de la edad por series"),
+             (tooth(1.5), "US", "higher than uptake alone", "sola entrada"),
+             (tooth(1.5, 0.8), "AU", "linearly with time", "linealmente con el tiempo")]
+    for us, model, en, es in cases:
+        res = us.age(model=model)
+        assert res.status == "no_solution" and en in res.reason() and "inf" not in res.summary()
+        with language("es"):
+            assert es in res.reason()
+    assert tooth(0.5).age().reason() == ""

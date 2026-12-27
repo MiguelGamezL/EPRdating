@@ -77,6 +77,8 @@ the uranium that entered. Without a solution `status` is
 
 **Members**
 
+- `reason(self) -> str` — Why there is no age, in the language of `set_language`
+(interface, reports and tables of samples); empty if there is one.
 - `summary(self) -> str`
 
 ### `USESRSample`
