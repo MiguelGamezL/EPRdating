@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 — unreleased
+## 0.4.0 — 2026-12-26
 
 - **Clays.** `ClaySample` dates kaolinite and other clays: the whole alpha
   dose of the rock, quartz grains that concentrate it, uranium and thorium

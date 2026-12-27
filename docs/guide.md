@@ -544,8 +544,11 @@ does. `ToothLayers(..., transport="geant4")` takes curves simulated with Geant4 
 spectra instead:
 
 ```python
-geo = ToothLayers(enamel_um=1100, dentine_um=2000, transport="geant4")
+geo = ToothLayers(enamel_um=1100, dentine_um=2000, transport="geant4")   # default: "one-group"
 ```
+
+It can also be changed in the interface (*Advanced options* of the tooth, *Beta
+attenuation*) and in a table of samples (column `beta_transport`).
 
 Compared with DosiVox, the theory gives 6–14 % more beta dose from U and Th in the
 dentine and the sediment in a 1 mm enamel, and the curves agree within 2 %

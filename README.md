@@ -46,7 +46,7 @@ Inspired by ROSY (Brennan et al. 1997, 1999) and DATA (Grün 2009), written as
 an independent, open implementation from the published equations, and
 validated against both programs run as black boxes.
 
-> **Version 0.3.0** (see `CHANGELOG.md`). Validation (details in
+> **Version 0.4.0** (see `CHANGELOG.md`). Validation (details in
 > `tests/validation/`):
 >
 > | Against | Agreement |
@@ -142,7 +142,10 @@ print(sample.age().summary())
 print(sample.age_mc(n=2000, seed=42).summary())
 ```
 
-Every input accepts a number, a `(value, sigma)` tuple or a `Value`.
+Every input accepts a number, a `(value, sigma)` tuple or a `Value`. The beta
+doses are attenuated with the one-group theory; `ToothLayers(...,
+transport="geant4")` changes it to curves simulated with Geant4
+([guide](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/guide.md#beta-attenuation-theory-or-simulation)).
 
 Each part also works on its own, and the result can be kept as a report:
 

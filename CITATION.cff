@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use EPRdating, please cite it as below."
 title: "EPRdating: open ESR dating of tooth enamel in Python"
 type: software
-version: 0.3.0
+version: 0.4.0
 date-released: 2026-12-26
 authors:
   - family-names: "Gámez López"
