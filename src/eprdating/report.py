@@ -19,6 +19,8 @@ Any part of the chain can be reported on its own:
 * a De and a total dose rate obtained elsewhere:
   ``write_report(path, De=(60, 3), dose_rate=(1.1, 0.08))``.
 
+:func:`write_batch_report` does it for all the samples of a table.
+
 Needs matplotlib for the figures.
 """
 
@@ -39,6 +41,7 @@ from ._types import Value, ValueLike, as_value, format_value
 from .age import AgeMC, DoseMC, ToothSample, age_from_dose_rate
 from .beta import BetaGeometry
 from .budget import ErrorBudget, error_budget, label_of
+from .clay import ClaySample
 from .dose_rate import Sediment, conversion_factors, matrix_dose_rates, water_correction
 from .doseresponse import DoseResponseResult
 from .history import History
@@ -150,6 +153,12 @@ def _figure(fig, alt: str, png: bool = False) -> str:
     mime = "image/png" if png else "image/svg+xml"
     return (f'<figure><img alt="{_e(alt)}" src="data:{mime};base64,'
             f'{base64.b64encode(buf.getvalue()).decode()}"></figure>')
+
+
+def _scale(unit: str) -> tuple[float, str]:
+    """Factor and dose unit that go with an age unit: ages of clays are written
+    in Ma and their doses in kGy."""
+    return (1e-3, "kGy") if unit == "Ma" else (1.0, "Gy")
 
 
 def _q(x: ValueLike | None, unit: str = "") -> str:
@@ -268,7 +277,8 @@ def _gamma_part(r) -> str:
     return out
 
 
-def _dose_section(drc: DoseResponseResult | None, aliquots: Sequence[Aliquot], De: Value | None) -> str:
+def _dose_section(drc: DoseResponseResult | None, aliquots: Sequence[Aliquot], De: Value | None,
+                  unit: str = "Gy") -> str:
     from . import plot
 
     if drc is None and not aliquots:
@@ -276,17 +286,20 @@ def _dose_section(drc: DoseResponseResult | None, aliquots: Sequence[Aliquot], D
     out = f"<h2>{_e(tr('Equivalent dose'))}</h2>"
     if drc is not None:
         excluded = [(a.dose, a.intensity.value, a.intensity.sigma) for a in aliquots if not a.in_fit]
-        ax = plot.plot_dose_response(drc, excluded=excluded or None)
+        ax = plot.plot_dose_response(drc, excluded=excluded or None, dose_unit=unit)
         out += _figure(ax.figure, tr("Dose-response curve"))
-        rows = [[tr("Model"), drc.model], ["De", _q((drc.De, drc.De_sigma), "Gy")],
+        rows = [[tr("Model"), drc.model], ["De", _q((drc.De, drc.De_sigma), unit)],
                 [tr("Points in the fit"), str(drc.dose.size)],
                 *_weights(drc), ["R²", f"{drc.r2:.4f}"]]
         rows += [[k, _q((x, drc.errors[k]))] for k, x in drc.params.items() if k != "De"]
         out += _table(rows)
-        if De is not None and not math.isclose(De.value, drc.De, rel_tol=2e-3):
-            out += (f"<p class=warn>{_e(tr('The age uses De = {a}, not the value of this fit.', a=_q(De, 'Gy')))}</p>")
+        if De is not None:
+            k = 1e-3 if unit == "kGy" else 1.0
+            if not math.isclose(k * De.value, drc.De, rel_tol=2e-3):
+                used = tr("The age uses De = {a}, not the value of this fit.", a=_q((k * De.value, k * De.sigma), unit))
+                out += f"<p class=warn>{_e(used)}</p>"
     if aliquots:
-        out += _aliquot_table(aliquots)
+        out += _aliquot_table(aliquots, unit)
     return out
 
 
@@ -306,14 +319,14 @@ def _each(spectra, name: str) -> str:
     return ", ".join(dict.fromkeys("—" if x is None else f"{x:.6g}" for x in values)) or "—"
 
 
-def _aliquot_table(aliquots: Sequence[Aliquot]) -> str:
+def _aliquot_table(aliquots: Sequence[Aliquot], unit: str = "Gy") -> str:
     peak = max((abs(a.intensity.value) for a in aliquots), default=1.0) or 1.0
     k = 3 * math.floor(math.log10(peak) / 3)
     f = 10.0 ** -k
     rows, off = [], []
     for i, a in enumerate(aliquots):
         x, s = a.intensity, list(a.spectra)
-        rows.append([a.name or f"{a.dose:g} Gy", f"{a.dose:g}", format_value(x.value * f, x.sigma * f),
+        rows.append([a.name or f"{a.dose:g} {unit}", f"{a.dose:g}", format_value(x.value * f, x.sigma * f),
                      "—" if x.p_noise is None else f"{x.p_noise:.3f}",
                      "—" if not a.mass_mg else f"{a.mass_mg:g}",
                      _each(s, "freq_GHz"), _each(s, "power_mW"),
@@ -321,7 +334,7 @@ def _aliquot_table(aliquots: Sequence[Aliquot]) -> str:
                      (tr("yes") if a.in_fit else tr("no")) + (f" ({a.note})" if a.note else "")])
         if not a.in_fit:
             off.append(i)
-    head = [tr("Aliquot"), tr("Dose (Gy)"), tr("Intensity") + (f" (×10{str(k).translate(_SUPER)})" if k else ""), "p_noise",
+    head = [tr("Aliquot"), tr("Dose ({unit})", unit=unit), tr("Intensity") + (f" (×10{str(k).translate(_SUPER)})" if k else ""), "p_noise",
             tr("Mass (mg)"), "GHz", "mW", tr("Scans"), tr("In the fit")]
     x = aliquots[0].intensity
     lo, hi = x.window_mT
@@ -345,15 +358,42 @@ def _component_section(detail) -> str:
     from . import plot
 
     T = detail.age
-    rows = [[tr(k), f"{dose / T:.4f}", f"{dose:.2f}", f"{100 * dose / detail.De:.1f} %"]
+    s, gy = _scale(detail.unit)
+    rows = [[tr(k), f"{dose / T:.4f}", f"{s * dose:.2f}", f"{100 * dose / detail.De:.1f} %"]
             for k, dose in detail.accumulated.items() if dose]
-    rows.append([_Raw(f"<b>{_e(tr('total'))}</b>"), f"{detail.mean_dose_rate:.4f}", f"{detail.De:.2f}", "100 %"])
+    rows.append([_Raw(f"<b>{_e(tr('total'))}</b>"), f"{detail.mean_dose_rate:.4f}", f"{s * detail.De:.2f}", "100 %"])
     out = f"<h2>{_e(tr('Dose rates'))}</h2>"
     out += _figure(plot.plot_dose_rate(detail).figure, tr("Mean dose rate of each component"))
-    return out + _table(rows, ["", tr("Mean (Gy/ka)"), tr("Dose (Gy)"), tr("Share")], num=(1, 2, 3))
+    return out + _table(rows, ["", tr("Mean (Gy/ka)"), tr("Dose ({unit})", unit=gy), tr("Share")], num=(1, 2, 3))
 
 
-def _environment_section(tooth: ToothSample) -> str:
+def _clay_section(c: ClaySample) -> str:
+    v = c._nominal()
+    rows = [[tr("Clay fraction"), _q(v.get("clay_fraction", 1 - v["clay_quartz"]) if c.clay is None else c.clay)],
+            [tr("Quartz fraction"), _q(c.quartz)]]
+    if v["clay_quartz"] > 0:
+        rows.append([tr("Quartz grain radius"), _q(c.quartz_radius_um, "µm")])
+        rows.append([tr("Alpha dose of the clay over that of the rock"), f"{c.alpha_concentration():.3f}"])
+    rows += [[tr("U giving alphas to the clay"), _q(c.U_in_clay)], [tr("Th giving alphas to the clay"), _q(c.Th_in_clay)],
+             [tr("²²²Rn activity ratio"), _q(c.radon)], [tr("²²⁰Rn activity ratio"), _q(c.thoron)]]
+    return f"<h2>{_e(tr('Clay'))}</h2>" + _table(rows)
+
+
+def _clay_conventions(c: ClaySample, mc) -> str:
+    rows = [[tr("Conversion factors"), conversion_factors(c.factors).reference],
+            [tr("Alpha dose"), tr("whole, the crystals being thinner than the alpha range; quartz grains take it only "
+                                  "in their outer {r} µm", r=f"{c.alpha_range_um:g}")],
+            [tr("Alpha efficiency k"), _q(c.k_alpha)],
+            [tr("Decay of the parents"), tr("taken into account") if c.decay else tr("not taken into account")],
+            [tr("Uranium and thorium"), tr("contents constant in time, daughters in equilibrium except radon")],
+            [tr("Water"), tr("mass of water / mass of dry material")]]
+    if mc is not None:
+        rows.append([tr("Uncertainty"), tr("Monte Carlo with {n} draws; every ± is one standard deviation",
+                                           n=mc.samples.size + getattr(mc, "n_failed", 0))])
+    return f"<h2>{_e(tr('Conventions of the calculation'))}</h2>" + _table(rows)
+
+
+def _environment_section(tooth: ToothSample | ClaySample) -> str:
     rows = []
     if tooth.gamma is None:
         rows.append([tr("Gamma dose rate"), tr("from the sediment, infinite matrix")])
@@ -400,18 +440,24 @@ def _conventions(tooth: ToothSample, us: USESRSample | None, model: str, mc) -> 
     return f"<h2>{_e(tr('Conventions of the calculation'))}</h2>" + _table(rows)
 
 
+def halving_text(b: ErrorBudget) -> str:
+    """What halving the largest uncertainty would give."""
+    top, k = b.rows[0], b.scale
+    return tr("Halving the uncertainty of {name} would take the age error from {a} to {b} {unit}.", name=top.label,
+              a=f"{k * b.sigma:.2g}", b=f"{k * b.if_halved(top.key):.2g}", unit=b.unit)
+
+
 def _budget_section(b: ErrorBudget) -> str:
     from . import plot
 
     out = f"<h2>{_e(tr('Where the uncertainty comes from'))}</h2>"
+    k, u = b.scale, b.unit
     if b.rows:
         out += _figure(plot.plot_error_budget(b).figure, tr("Age error from each input"))
-        out += _table([[r.label, _q((r.value, r.sigma), r.unit), f"{r.effect:+.3g}", f"{100 * r.share:.1f} %"]
+        out += _table([[r.label, _q((r.value, r.sigma), r.unit), f"{k * r.effect:+.3g}", f"{100 * r.share:.1f} %"]
                        for r in b.rows if r.share >= 5e-4],
-                      [tr("Input"), tr("Value"), tr("Age change for +1σ (ka)"), tr("Share of the variance")], num=(2, 3))
-        top = b.rows[0]
-        out += "<p class=note>" + _e(tr("Halving the uncertainty of {name} would take the age error from {a} to {b} ka.",
-                                        name=top.label, a=f"{b.sigma:.2g}", b=f"{b.if_halved(top.key):.2g}")) + "</p>"
+                      [tr("Input"), tr("Value"), tr("Age change for +1σ ({unit})", unit=u), tr("Share of the variance")], num=(2, 3))
+        out += "<p class=note>" + _e(halving_text(b)) + "</p>"
     if b.without_sigma:
         out += "<p class=warn>" + _e(tr("Given without uncertainty, so not in the age error: {names}.",
                                         names=", ".join(label_of(k)[0] for k in b.without_sigma))) + "</p>"
@@ -424,13 +470,14 @@ def _budget_section(b: ErrorBudget) -> str:
 # -------------------------------------------------------------- checklist
 
 
-def checklist(sample: ToothSample | USESRSample | None = None, *, De: ValueLike | None = None,
+def checklist(sample: ToothSample | USESRSample | ClaySample | None = None, *, De: ValueLike | None = None,
               aliquots: Sequence[Aliquot] = ()) -> list[tuple[str, str]]:
     """Data a publication should give for its age to be recomputed, and
     whether the calculation holds them: ``(item, status)`` with the status
     "given", "no sigma" (given without uncertainty), "missing" or "does not
     apply"."""
     us = sample if isinstance(sample, USESRSample) else None
+    clay = sample if isinstance(sample, ClaySample) else None
     tooth = us.tooth if us is not None else sample
 
     def state(*xs) -> str:
@@ -440,7 +487,13 @@ def checklist(sample: ToothSample | USESRSample | None = None, *, De: ValueLike 
         return "no sigma" if any(q.sigma == 0 and q.value != 0 for q in map(as_value, parts)) else "given"
 
     out = [(tr("Equivalent dose De"), state(De if De is not None else getattr(tooth, "De", None)))]
-    if tooth is not None:
+    if clay is not None:
+        s = clay.sediment
+        out += [(tr("U, Th and K of the rock"), state(s.U, s.Th, s.K)), (tr("Water, per dry mass"), state(s.water)),
+                (tr("Quartz: fraction and grain radius"), state(clay.quartz, clay.quartz_radius_um)),
+                (tr("Uranium and thorium inside coarse minerals"), "given"), (tr("Radon in equilibrium or not"), "given"),
+                (tr("Program, version and conversion factors"), "given")]
+    elif tooth is not None:
         tis = [t for t in _tissues(tooth) if as_value(getattr(tooth, f"{t}_U")).value > 0]
         out.append((tr("Uranium of each tissue"), state(*[getattr(tooth, f"{t}_U") for t in tis]) if tis else "given"))
         if us is not None:
@@ -489,24 +542,25 @@ def _checklist_section(items) -> str:
 # ------------------------------------------------------------------ report
 
 
-def render_report(sample: ToothSample | USESRSample | Sediment | None = None, *, De: ValueLike | None = None,
+def render_report(sample: ToothSample | USESRSample | ClaySample | Sediment | None = None, *, De: ValueLike | None = None,
                   dose_rate: ValueLike | Mapping | None = None, time: ValueLike | None = None,
                   dose_response: DoseResponseResult | None = None, aliquots: Sequence[Aliquot] = (), gamma=None,
                   mc: AgeMC | DoseMC | USESRMC | None = None, budget: ErrorBudget | bool = True, model: str = "US",
                   n: int = 2000, seed: int = 1, name: str = "", site: str = "", laboratory: str = "", author: str = "",
-                  notes: str = "", lang: str | None = None) -> str:
+                  notes: str = "", dose_unit: str | None = None, lang: str | None = None) -> str:
     """The report as an HTML string; see :func:`write_report`."""
     with language(lang), warnings.catch_warnings():
         warnings.simplefilter("ignore")
         return _render(sample, De, dose_rate, time, dose_response, list(aliquots), gamma, mc, budget, model, n, seed,
-                       {"name": name, "site": site, "laboratory": laboratory, "author": author}, notes)
+                       {"name": name, "site": site, "laboratory": laboratory, "author": author}, notes, dose_unit)
 
 
 def write_report(path: str | Path, sample=None, **kw) -> Path:
     """Write the report of a calculation as one HTML file.
 
     sample : a :class:`~eprdating.ToothSample`, a
-        :class:`~eprdating.USESRSample` or a :class:`~eprdating.Sediment`.
+        :class:`~eprdating.USESRSample`, a :class:`~eprdating.ClaySample` or a
+        :class:`~eprdating.Sediment`.
         With a tooth that has no ``De``, give ``time``: the report is then of
         the dose rate.
     De, dose_rate : instead of a sample, a De and a total dose rate (or its
@@ -522,6 +576,8 @@ def write_report(path: str | Path, sample=None, **kw) -> Path:
         compute it or leave it out.
     model : "US" or "CSUS", for a :class:`~eprdating.USESRSample`.
     name, site, laboratory, author, notes : free text for the heading.
+    dose_unit : unit of the added doses of ``dose_response`` and ``aliquots``:
+        "Gy", or "kGy", the default for clays.
     lang : "en" or "es"; by default the current language
         (:func:`~eprdating.set_language`).
     """
@@ -530,11 +586,15 @@ def write_report(path: str | Path, sample=None, **kw) -> Path:
     return path
 
 
-def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model, n, seed, who, notes) -> str:
+def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model, n, seed, who, notes,
+            dose_unit) -> str:
     from . import __version__
 
     us = sample if isinstance(sample, USESRSample) else None
-    tooth = us.tooth if us is not None else sample if isinstance(sample, ToothSample) else None
+    clay = isinstance(sample, ClaySample)
+    dose_unit = dose_unit or ("kGy" if clay else "Gy")
+    # a clay takes the way of a tooth, except in the sections of its own
+    tooth = us.tooth if us is not None else sample if isinstance(sample, (ToothSample, ClaySample)) else None
     sed = sample if isinstance(sample, Sediment) else tooth.sediment if tooth is not None else None
     if sed is None and gamma is not None:
         sed = gamma.sediment()
@@ -543,7 +603,8 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
     elif De is not None:
         De = as_value(De)
     elif drc is not None and dose_rate is not None:
-        De = Value(drc.De, drc.De_sigma)
+        g = 1e3 if dose_unit == "kGy" else 1.0
+        De = Value(g * drc.De, g * drc.De_sigma)
     if all(x is None for x in (tooth, sed, drc)) and dose_rate is None and not aliquots:
         raise ValueError("nothing to report: give a sample, a dose response, a sediment, or De and dose_rate")
 
@@ -555,10 +616,11 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
         t = as_value(time)
         mc = mc or (tooth.dose_mc(t, n=n, seed=seed) if n else None)
         detail = mc.nominal if mc is not None else tooth.dose_at(t.value)
+        k, gy = _scale(detail.unit)
         rate_s = 0.0 if mc is None or t.sigma else mc.std / t.value
         big += [(tr("Mean dose rate"), f"{format_value(detail.mean_dose_rate, rate_s)} Gy/ka"),
-                (tr("Burial time"), _q(t, "ka")),
-                (tr("Accumulated dose"), f"{format_value(detail.De, 0.0 if mc is None else mc.std)} Gy")]
+                (tr("Burial time"), _q((k * t.value, k * t.sigma), detail.unit)),
+                (tr("Accumulated dose"), f"{format_value(k * detail.De, 0.0 if mc is None else k * mc.std)} {gy}")]
         budget = None
     elif tooth is not None:
         if us is not None:
@@ -572,8 +634,10 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
             big.append((tr("Age"), tr("no solution")))
             warn = result.summary()
         else:
-            big.append((tr("Age"), f"{format_value(detail.age, 0.0 if mc is None else mc.std)} ka"))
-        big.append((tr("Equivalent dose"), _q(De, "Gy")))
+            k, _ = _scale(detail.unit)
+            big.append((tr("Age"), f"{format_value(k * detail.age, 0.0 if mc is None else k * mc.std)} {detail.unit}"))
+        k, gy = _scale("Ma" if clay else "ka")
+        big.append((tr("Equivalent dose"), _q((k * De.value, k * De.sigma), gy)))
         if detail is not None:
             big.append((tr("Mean dose rate"), f"{detail.mean_dose_rate:.3g} Gy/ka"))
         if budget is True:
@@ -592,15 +656,17 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
     else:
         budget = None
         if drc is not None:
-            big += [(tr("Equivalent dose"), _q((drc.De, drc.De_sigma), "Gy")),
+            big += [(tr("Equivalent dose"), _q((drc.De, drc.De_sigma), dose_unit)),
                     (tr("Dose-response model"), drc.model), (tr("Points in the fit"), str(drc.dose.size))]
         if sed is not None:
             big += [("U", _q(sed.U, "µg/g")), ("Th", _q(sed.Th, "µg/g")), ("K", _q(sed.K, "%"))]
 
     if isinstance(mc, (AgeMC, USESRMC)):
         body.append(_age_section(mc))
-    body.append(_dose_section(drc, aliquots, De))
-    if tooth is not None:
+    body.append(_dose_section(drc, aliquots, De, dose_unit))
+    if clay:
+        body.append(_clay_section(sample))
+    elif tooth is not None:
         body.append(_tooth_section(tooth, us))
     if sed is not None:
         body.append(_sediment_section(sed, gamma))
@@ -613,7 +679,9 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
                     + "</p>")
     if isinstance(budget, ErrorBudget):
         body.append(_budget_section(budget))
-    if tooth is not None:
+    if clay:
+        body.append(_clay_conventions(sample, mc))
+    elif tooth is not None:
         body.append(_conventions(tooth, us, model, mc))
     age_like = tooth is not None and tooth.De is not None
     if age_like:
@@ -628,14 +696,98 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
                                    "intensity": [float(x) for x in drc.intensity],
                                    "sigma": None if drc.sigma is None else [float(x) for x in drc.sigma]}
     if target is not None:
-        call = {"ToothSample": "sample.age()" if age_like else "sample.dose_at({t:g})",
-                "USESRSample": f'sample.age("{model}")', "Sediment": "sample"}[type(target).__name__]
+        one = "sample.age()" if age_like else "sample.dose_at({t:g})"
+        call = {"ToothSample": one, "ClaySample": one, "USESRSample": f'sample.age("{model}")',
+                "Sediment": "sample"}[type(target).__name__]
         if time is not None:
             call = call.format(t=as_value(time).value)
         body.append(f"<h2>{_e(tr('To repeat the calculation'))}</h2><p class=note>"
                     + _e(tr("This file holds every input. With the package installed (pip install eprdating):"))
                     + f"</p><pre>from eprdating import load_record\n\nsample = load_record(\"report.html\")\n{_e(call)}</pre>")
     return _page(big, body, warn, record, who, __version__)
+
+
+def render_batch_report(batch, *, joint: Mapping | bool = True, name: str = "", site: str = "", laboratory: str = "",
+                        author: str = "", notes: str = "", lang: str | None = None) -> str:
+    """The report of a table as an HTML string; see :func:`write_batch_report`."""
+    from . import __version__, plot
+
+    with language(lang), warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        if joint is True:
+            joint = batch.joint()
+        rows, off = [], []
+        for i, r in enumerate(batch):
+            if not r.ok:
+                rows.append([r.name, r.level, r.problem, "", "", ""])
+                off.append(i)
+                continue
+            k, gy = _scale(r.unit)
+            rows.append([r.name, r.level, f"{format_value(k * r.age, k * r.sigma)} {r.unit}",
+                         _q((k * r.De.value, k * r.De.sigma), gy), f"{r.dose_rate:.3g}",
+                         f"{r.main_source} ({100 * r.main_share:.0f} %)" if r.main_source else "—"])
+        big = [(tr("Samples dated"), f"{len(batch.dated)} / {len(batch)}")]
+        body = [f"<h2>{_e(tr('Ages'))}</h2>"]
+        if batch.dated:
+            for unit in ("ka", "Ma"):  # enamel and clays do not share an axis
+                some = [r for r in batch.dated if r.unit == unit]
+                if some:
+                    body.append(_figure(plot.plot_ages(some, unit=unit).figure, tr("Ages")))
+        body.append(_table(rows, [tr("Sample"), tr("Level"), tr("Age"), "De", tr("Mean (Gy/ka)"),
+                                  tr("Main source of error")], num=(4,), off=off))
+        body.append("<p class=note>" + _e(tr("Errors of the first order, from the error budget of each sample.")
+                                          if batch.method == "budget" else tr("Monte Carlo errors.")) + "</p>")
+        for level, j in (joint or {}).items():
+            big.append((tr("Joint age, {level}", level=level), _joint_value(j)))
+            body.append(f"<h2>{_e(tr('Joint age, {level}', level=level))}</h2>" + _joint_section(j))
+        if notes.strip():
+            body.append(f"<h2>{_e(tr('Notes'))}</h2><p>{_e(notes.strip()).replace(chr(10), '<br>')}</p>")
+        samples = {r.name: to_record(r.sample)["sample"] for r in batch.dated if not isinstance(r.sample, tuple)}
+        who = {"name": name or tr("Ages of several samples"), "site": site, "laboratory": laboratory, "author": author}
+        return _page(big, body, "", {"record": 1, "eprdating": __version__, "samples": samples}, who, __version__)
+
+
+def write_batch_report(path: str | Path, batch, **kw) -> Path:
+    """Report of a table of samples (:func:`~eprdating.run_batch`) as one HTML
+    file: ages, what their errors come from, the joint age of every level
+    (``joint=False`` leaves it out; a ``{level: JointAge}`` mapping uses those
+    given) and the inputs of all the samples, which
+    :func:`~eprdating.record.load_records` reads back."""
+    path = Path(path)
+    path.write_text(render_batch_report(batch, **kw), encoding="utf-8")
+    return path
+
+
+def _joint_value(j) -> str:
+    k, _ = _scale(j.unit)
+    return f"{format_value(k * j.age, k * j.sigma)} {j.unit}"
+
+
+def joint_texts(j) -> tuple[list[list[str]], str]:
+    """Table of a joint age and, when the ages do not agree, a warning."""
+    k, _ = _scale(j.unit)
+    rows = [[tr("Joint age"), _joint_value(j)],
+            [tr("Error from each sample's own inputs"), f"±{k * j.sigma_own:.2g} {j.unit}"],
+            [tr("Error from the shared inputs"), f"±{k * j.sigma_common:.2g} {j.unit}"],
+            [tr("Shared inputs"), ", ".join(label_of(x)[0] for x in j.common) or "—"],
+            ["χ²", tr("{chi2} for {dof} degrees of freedom, p = {p}", chi2=f"{j.chi2:.3g}", dof=j.dof,
+                      p=f"{j.p_value:.2g}")]]
+    warn = "" if j.consistent else tr(
+        "The ages scatter more than their own errors explain. An extra scatter of {x} {unit} was added to each one; check "
+        "that the samples are of the same age.", x=f"{k * j.extra_scatter:.2g}", unit=j.unit)
+    return rows, warn
+
+
+def _joint_section(j) -> str:
+    from . import plot
+
+    rows, warn = joint_texts(j)
+    k, _ = _scale(j.unit)
+    each = [[n, f"{format_value(k * a, k * s)} {j.unit}", f"{100 * w:.0f} %", f"{d:+.1f} σ"] for n, a, s, w, d in
+            zip(j.names, j.ages, j.total, j.weights, j.departures(), strict=True)]
+    return (_figure(plot.plot_ages(j).figure, tr("Joint age")) + _table(rows)
+            + (f"<p class=warn>{_e(warn)}</p>" if warn else "")
+            + _table(each, [tr("Sample"), tr("Age"), tr("Weight"), tr("Distance from the others")], num=(2, 3)))
 
 
 def _age_section(mc) -> str:
@@ -649,9 +801,12 @@ def _age_section(mc) -> str:
         x, failed = mc.samples, mc.n_failed
     import numpy as np
 
+    u = getattr(mc.nominal, "unit", "ka")
+    x = x * _scale(u)[0]
     q = np.quantile(x, [0.025, 0.16, 0.5, 0.84, 0.975])
-    rows = [[tr("Mean ± standard deviation"), f"{format_value(float(np.mean(x)), float(np.std(x, ddof=1)))} ka"],
-            [tr("Median"), f"{q[2]:.4g} ka"], ["68 %", f"{q[1]:.4g}–{q[3]:.4g} ka"], ["95 %", f"{q[0]:.4g}–{q[4]:.4g} ka"]]
+    rows = [[tr("Mean ± standard deviation"), f"{format_value(float(np.mean(x)), float(np.std(x, ddof=1)))} {u}"],
+            [tr("Median"), f"{q[2]:.4g} {u}"], ["68 %", f"{q[1]:.4g}–{q[3]:.4g} {u}"],
+            ["95 %", f"{q[0]:.4g}–{q[4]:.4g} {u}"]]
     if failed:
         rows.append([tr("Draws without solution"), f"{failed} / {failed + x.size}"])
     if isinstance(mc, USESRMC) and mc.nominal.status == "ok":
@@ -685,4 +840,4 @@ def _page(big, body, warn, record, who, version) -> str:
             f'</main><script type="application/json" id="eprdating-record">{data}</script></body></html>\n')
 
 
-__all__ = ["Aliquot", "checklist", "render_report", "write_report"]
+__all__ = ["Aliquot", "checklist", "render_batch_report", "render_report", "write_batch_report", "write_report"]

@@ -1,0 +1,30 @@
+{
+ "sources": {
+  "allard2018": "Allard et al. (2018) Chemical Geology 479, 136 - https://hal.science/hal-01724387",
+  "allard2025": "Allard et al. (2025) American Journal of Science, article 130891 - https://ajsonline.org/article/130891"
+ },
+ "conventions": "U and Th in ug/g, K2O in %, dry mass; water as mass of water / dry mass; De in kGy; dose rate in Gy/ka; age in Ma. No decay of the parents, k = 1.",
+ "cases": [
+  {"name": "JIC, closed system", "source": "allard2018", "U": 11.49, "Th": 25.28, "K2O": 0.02, "De": 398,
+   "dose_rate": 55.651, "age": 7.2},
+  {"name": "JIC, all radon lost", "source": "allard2018", "U": 11.49, "Th": 25.28, "K2O": 0.02, "De": 398,
+   "radon": 0, "thoron": 0, "dose_rate": 23.849, "age": 16.7},
+  {"name": "ARIX2, closed system", "source": "allard2018", "U": 10.68, "Th": 5.22, "K2O": 0.08, "De": 64,
+   "dose_rate": 36.827, "age": 1.7},
+  {"name": "ARIX2, all radon lost", "source": "allard2018", "U": 10.68, "Th": 5.22, "K2O": 0.08, "De": 64,
+   "radon": 0, "thoron": 0, "dose_rate": 16.023, "age": 4.0},
+  {"name": "JIC, thorium in the clay", "source": "allard2025", "U": 11.49, "Th": 25.28, "K2O": 0.02, "De": 334,
+   "dose_rate": 55.794, "age": 6.0},
+  {"name": "JIC, thorium in coarse minerals", "source": "allard2025", "U": 11.49, "Th": 25.28, "K2O": 0.02, "De": 334,
+   "Th_in_clay": 0, "dose_rate": 37.120, "age": 9.0},
+  {"name": "ARIX2, thorium in the clay", "source": "allard2025", "U": 10.68, "Th": 5.22, "K2O": 0.08, "De": 47,
+   "radon": 1.2, "dose_rate": 41.060, "age": 1.14},
+  {"name": "ARIX2, thorium in coarse minerals", "source": "allard2025", "U": 10.68, "Th": 5.22, "K2O": 0.08, "De": 47,
+   "radon": 1.2, "Th_in_clay": 0, "dose_rate": 36.748, "age": 1.28},
+  {"name": "Lussagnet, thorium in the clay", "source": "allard2025", "U": 0.53, "Th": 4.70, "K2O": 0.25, "De": 155,
+   "water": 0.245, "quartz": 0.70, "quartz_radius_um": 144, "clay": 0.17, "radon": 1.23, "dose_rate": 9.601, "age": 16.1},
+  {"name": "Lussagnet, thorium in coarse minerals", "source": "allard2025", "U": 0.53, "Th": 4.70, "K2O": 0.25,
+   "De": 155, "water": 0.245, "quartz": 0.70, "quartz_radius_um": 144, "clay": 0.17, "radon": 1.23, "Th_in_clay": 0,
+   "dose_rate": 3.553, "age": 43.6}
+ ]
+}

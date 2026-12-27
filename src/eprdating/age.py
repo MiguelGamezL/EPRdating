@@ -90,6 +90,7 @@ class AgeResult:
     De: float  # Gy
     components: dict[str, float]  # dose rates of today's contents in secular equilibrium, Gy/ka
     accumulated: dict[str, float]  # dose delivered by each component, Gy
+    unit: str = "ka"  # unit for writing the age: "ka", or "Ma" for clays (the dose then in kGy)
 
     @property
     def mean_dose_rate(self) -> float:
@@ -97,7 +98,10 @@ class AgeResult:
         return self.De / self.age
 
     def summary(self) -> str:
-        lines = [f"Age = {self.age:.4g} ka   (De = {self.De:.4g} Gy, <Ḋ> = {self.mean_dose_rate:.4g} Gy/ka)"]
+        k = 1e-3 if self.unit == "Ma" else 1.0
+        gy = "kGy" if k < 1 else "Gy"
+        lines = [(f"Age = {self.age * k:.4g} {self.unit}   (De = {self.De * k:.4g} {gy}, "
+                  f"<Ḋ> = {self.mean_dose_rate:.4g} Gy/ka)")]
         for k, dose in self.accumulated.items():
             if dose == 0:
                 continue
@@ -180,11 +184,12 @@ class AgeMC:
         return tuple(np.quantile(self.samples, [a, 1 - a]))
 
     def summary(self) -> str:
-        lo, hi = self.interval(0.68)
-        lo95, hi95 = self.interval(0.95)
+        u, k = self.nominal.unit, 1e-3 if self.nominal.unit == "Ma" else 1.0
+        lo, hi = (k * x for x in self.interval(0.68))
+        lo95, hi95 = (k * x for x in self.interval(0.95))
         return (
-            f"Age (nominal) = {self.nominal.age:.4g} ka\n"
-            f"MC: mean = {self.mean:.4g} ± {self.std:.2g} ka "
+            f"Age (nominal) = {k * self.nominal.age:.4g} {u}\n"
+            f"MC: mean = {k * self.mean:.4g} ± {k * self.std:.2g} {u} "
             f"(68 %: {lo:.4g}–{hi:.4g}; 95 %: {lo95:.4g}–{hi95:.4g}; n = {self.samples.size}"
             + (f", {self.n_failed} failed" if self.n_failed else "")
             + ")"
@@ -211,9 +216,11 @@ class DoseMC:
         return tuple(np.quantile(self.samples, [a, 1 - a]))
 
     def summary(self) -> str:
-        lo, hi = self.interval()
-        return (f"Dose after {self.nominal.age:.4g} ka (nominal) = {self.nominal.De:.4g} Gy\n"
-                f"MC: mean = {self.mean:.4g} ± {self.std:.2g} Gy (68 %: {lo:.4g}–{hi:.4g}; n = {self.samples.size})")
+        u, k, g = self.nominal.unit, *((1e-3, "kGy") if self.nominal.unit == "Ma" else (1.0, "Gy"))
+        lo, hi = (k * x for x in self.interval())
+        return (f"Dose after {k * self.nominal.age:.4g} {u} (nominal) = {k * self.nominal.De:.4g} {g}\n"
+                f"MC: mean = {k * self.mean:.4g} ± {k * self.std:.2g} {g} (68 %: {lo:.4g}–{hi:.4g}; "
+                f"n = {self.samples.size})")
 
 
 @dataclass

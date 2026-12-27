@@ -60,3 +60,13 @@ def test_linear_fit_with_a_noisy_low_dose_end():
     f = fit_dose_response(D, I, "LIN", De_min=-np.inf)
     assert np.isfinite(f.De)
     assert list(f.params.values())[1] > 0
+
+
+def test_series_with_repeated_doses():
+    # several natural aliquots first, as in a planned series
+    d = np.array([0, 0, 0, 0, 0, 100, 400, 1200, 2500, 2500.0])
+    y = 7 * (1 - np.exp(-(d + 60) / 900))
+    for model in ("SSE", "EXPLIN"):
+        assert fit_dose_response(d, y, model=model).De == pytest.approx(60, rel=1e-3)
+    with pytest.raises(ValueError, match="different doses"):
+        fit_dose_response([0, 0, 0, 100, 100], [1, 1, 1, 2, 2.0])

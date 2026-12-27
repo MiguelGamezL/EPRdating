@@ -21,6 +21,7 @@ from pathlib import Path
 from ._types import Value
 from .age import ToothSample
 from .beta import BetaGeometry
+from .clay import ClaySample
 from .dose_rate import Sediment
 from .history import History
 from .onegroup import Material, ToothLayers
@@ -29,7 +30,7 @@ from .uptake import DelayedUptake, USModel
 from .usesr import UseriesData, USESRSample
 
 FORMAT = 1
-_CLASSES = {c.__name__: c for c in (BetaGeometry, DelayedUptake, History, Material, Sediment, ToothLayers, ToothSample,
+_CLASSES = {c.__name__: c for c in (BetaGeometry, ClaySample, DelayedUptake, History, Material, Sediment, ToothLayers, ToothSample,
                                     USESRSample, USModel, UseriesData)}
 
 
@@ -101,15 +102,28 @@ def save_record(sample, path: str | Path, **extra) -> Path:
 _IN_REPORT = re.compile(r'<script type="application/json" id="eprdating-record">(.*?)</script>', re.DOTALL)
 
 
-def load_record(path: str | Path):
-    """Read a sample back from a record (``.json``) or a report (``.html``)."""
+def _read(path: str | Path) -> dict:
     text = Path(path).read_text(encoding="utf-8")
     if text.lstrip().startswith("<"):
         m = _IN_REPORT.search(text)
         if m is None:
             raise ValueError(f"{path}: this report holds no sample record")
         text = m.group(1)
-    return from_record(json.loads(text))
+    return json.loads(text)
 
 
-__all__ = ["from_record", "load_record", "save_record", "to_record"]
+def load_record(path: str | Path):
+    """Read a sample back from a record (``.json``) or a report (``.html``)."""
+    return from_record(_read(path))
+
+
+def load_records(path: str | Path) -> dict[str, object]:
+    """All the samples of a report made with
+    :func:`~eprdating.report.write_batch_report`, by name."""
+    record = _read(path)
+    if "samples" not in record:
+        return {"sample": from_record(record)}
+    return {k: from_record({**record, "sample": s}) for k, s in record["samples"].items()}
+
+
+__all__ = ["from_record", "load_record", "load_records", "save_record", "to_record"]

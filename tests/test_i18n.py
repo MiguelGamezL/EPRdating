@@ -10,6 +10,7 @@ import pytest
 import eprdating
 from eprdating import language
 from eprdating._es import ES
+from eprdating.batch import COLUMNS
 from eprdating.budget import LABELS
 from eprdating.i18n import tr
 from eprdating.report import METHOD_NAMES
@@ -33,7 +34,7 @@ def _texts():
 
 def test_all_texts_are_translated():
     missing = sorted({f"{f}: {t}" for f, t in _texts() if t not in ES})
-    tables = [t for t, _ in LABELS.values()] + list(METHOD_NAMES.values())
+    tables = [t for t, _ in LABELS.values()] + list(METHOD_NAMES.values()) + [c[0] for c in COLUMNS.values()]
     if importlib.util.find_spec("ipywidgets"):
         from eprdating.gui.de import METHOD_LABELS, MODEL_NAMES
         from eprdating.gui.gamma import REFERENCE_LABELS

@@ -107,6 +107,9 @@ def _initial_guess(model: str, D: np.ndarray, I: np.ndarray) -> list:
     order = np.argsort(D)
     D, I = D[order], I[order]
     k = max(2, min(4, len(D)))
+    levels = np.unique(D)
+    if np.unique(D[:k]).size < min(3, levels.size):  # repeated doses: reach the third one
+        k = int(np.sum(D <= levels[min(2, levels.size - 1)]))
     slope, intercept = np.polyfit(D[:k], I[:k], 1)
     De0 = intercept / slope if slope > 0 and intercept > 0 else max(D.max() * 0.1, 1.0)
     D0 = max(D.max(), 1.0)
@@ -178,6 +181,8 @@ def fit_dose_response(
     npar = len(PARAM_NAMES[model])
     if len(D) <= npar:
         raise ValueError(f"model {model} needs more than {npar} points, got {len(D)}")
+    if np.unique(D).size < npar:
+        raise ValueError(f"model {model} needs at least {npar} different doses, got {np.unique(D).size}")
 
     abs_sigma = s is not None
     if s is None and weighting == "1/I^2":
@@ -220,6 +225,26 @@ def fit_dose_response(
         _popt=popt,
         De_min=De_min,
     )
+
+
+def f_test(simple: DoseResponseResult, richer: DoseResponseResult) -> float:
+    """p-value of the F-test between two fits of the same points, ``richer``
+    having more parameters (e.g. "SSE" and "EXPLIN"). A small value (below 0.1
+    is usual) means that the extra parameters are worth it; otherwise keep the
+    simple model."""
+    from scipy.stats import f as fisher
+
+    if simple.dose.size != richer.dose.size or not np.array_equal(simple.dose, richer.dose):
+        raise ValueError("the two fits must be of the same points")
+    n, p1, p2 = simple.dose.size, len(simple.params), len(richer.params)
+    if p2 <= p1 or n <= p2:
+        raise ValueError("the second fit must have more parameters than the first, and fewer than points")
+
+    def ssr(r):
+        return r.chi2_red * (n - len(r.params))
+
+    gain = max(ssr(simple) - ssr(richer), 0.0) / (p2 - p1)
+    return float(fisher.sf(gain / (ssr(richer) / (n - p2)), p2 - p1, n - p2)) if ssr(richer) > 0 else 0.0
 
 
 def bootstrap_De(result: DoseResponseResult, n: int = 1000, seed: int | None = None) -> np.ndarray:

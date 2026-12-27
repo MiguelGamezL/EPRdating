@@ -5,7 +5,16 @@ mpl = pytest.importorskip("matplotlib")
 mpl.use("Agg")
 import matplotlib.pyplot as plt
 
-from eprdating import Sediment, ToothSample, fit_dose_response, plot
+from eprdating import (
+    ClaySample,
+    Sediment,
+    ToothSample,
+    combine_ages,
+    fit_dose_response,
+    plan_series,
+    plot,
+    run_batch,
+)
 from eprdating.beta import BetaGeometry
 from eprdating.spectra import ComponentBasis, Spectrum
 
@@ -61,3 +70,31 @@ def test_gamma_plots():
     plot.plot_gamma_spectrum(s)
     axs = plot.plot_gamma_lines(r)
     assert len(axs) == 4
+
+
+def test_ages_of_several_samples():
+    j = combine_ages({"a": (50, 3), "b": (54, 4)})
+    ax = plot.plot_ages(j)
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["a", "b"]
+    assert ax.get_xlabel() == "Age (ka)"
+    b = run_batch("sample,De,dose_rate\nA,60 ± 3,1.2\nB,x,1.2\nC,70 ± 3,1.2\n")
+    ax = plot.plot_ages(b, title="Level 1")
+    assert [t.get_text() for t in ax.get_yticklabels()] == ["A", "C"]
+    assert ax.get_title(loc="left") == "Level 1"
+    with pytest.raises(ValueError, match="no sample"):
+        plot.plot_ages([r for r in b if not r.ok])
+
+
+def test_series_plan():
+    p = plan_series(60, 900, aliquots=8)
+    ax = plot.plot_series_plan(p)
+    assert "Expected error" in ax.get_title(loc="left")
+    assert ax.get_xlabel() == "Added dose (Gy)"
+
+
+def test_figures_of_a_clay_are_in_millions_of_years():
+    c = ClaySample(De=(334e3, 30e3), sediment=Sediment(U=(11.5, 0.6), Th=(25.3, 1.3), K=0.02, water=(0.05, 0.02)))
+    ax = plot.plot_age_distribution(c.age_mc(n=60, seed=1))
+    assert "Ma" in ax.get_xlabel()
+    assert ax.get_xlim()[1] < 20
+    assert "Ma" in plot.plot_error_budget(c.error_budget()).get_xlabel()

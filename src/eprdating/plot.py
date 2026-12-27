@@ -12,6 +12,8 @@ texts follow :func:`eprdating.set_language`.
 :func:`plot_dose_rate`          contribution of each dose-rate component
 :func:`plot_age_distribution`   Monte Carlo age distribution
 :func:`plot_error_budget`       share of each input in the age error
+:func:`plot_ages`               ages of several samples and their joint age
+:func:`plot_series_plan`        error of De expected from a dose series
 :func:`plot_gamma_spectrum`     HPGe spectrum with the analysed lines
 :func:`plot_gamma_lines`        content from each gamma line, per group
 ==============================  ==========================================
@@ -232,14 +234,15 @@ def plot_dose_rate(result, *, ax=None, unit: str = "Gy/ka", title: str | None = 
     return ax
 
 
-def plot_error_budget(budget, *, ax=None, n: int = 8, unit: str = "ka", title: str | None = None):
+def plot_error_budget(budget, *, ax=None, n: int = 8, unit: str | None = None, title: str | None = None):
     """Age error caused by each input, the largest first.
 
     budget : :class:`~eprdating.budget.ErrorBudget` (``sample.error_budget()``).
     n      : number of inputs shown; the rest are added in quadrature.
     """
     ax = _axes(ax, (6.0, 3.4))
-    rows = [(r.label, abs(r.effect), r.share) for r in budget.rows if r.effect]
+    unit, k = unit or budget.unit, budget.scale
+    rows = [(r.label, k * abs(r.effect), r.share) for r in budget.rows if r.effect]
     if len(rows) > n:
         rest = rows[n - 1:]
         rows = [*rows[:n - 1], (tr("{n} others", n=len(rest)), float(np.sqrt(sum(e**2 for _, e, _ in rest))),
@@ -256,21 +259,25 @@ def plot_error_budget(budget, *, ax=None, n: int = 8, unit: str = "ka", title: s
     _grid(ax, "x")
     ax.set_xlim(0, max(e for _, e, _ in rows) * 1.4)
     ax.set_xlabel(tr("Age error from each input ({unit})", unit=unit))
-    ax.set_title(title if title is not None else tr("All together ±{sigma} {unit}", sigma=f"{budget.sigma:.2g}", unit=unit), loc="left", fontsize=11)
+    ax.set_title(title if title is not None else tr("All together ±{sigma} {unit}", sigma=f"{k * budget.sigma:.2g}", unit=unit), loc="left", fontsize=11)
     return ax
 
 
-def plot_age_distribution(mc, *, ax=None, bins: int = 50, unit: str = "ka", reference: tuple | None = None,
+def plot_age_distribution(mc, *, ax=None, bins: int = 50, unit: str | None = None, reference: tuple | None = None,
                           title: str | None = None):
     """Histogram of Monte Carlo ages with the 68 % interval.
 
     mc        : :class:`~eprdating.AgeMC` or a US-ESR Monte Carlo result.
+    unit      : text for the axis; by default the unit of the result, ka or Ma.
     reference : optional ``(low, high)`` range to compare with (e.g. the
                 archaeological context), drawn as a band.
     """
     ax = _axes(ax)
     ages = np.asarray(getattr(mc, "samples", getattr(mc, "ages", mc)), float)
     ages = ages[np.isfinite(ages)]
+    if unit is None:
+        unit = getattr(getattr(mc, "nominal", None), "unit", "ka")
+        ages = ages / 1e3 if unit == "Ma" else ages
     lo, hi = np.quantile(ages, [0.16, 0.84])
     if reference is not None:
         ax.axvspan(*reference, color=CATEGORICAL[2], alpha=0.12, lw=0, label=tr("reference range"))
@@ -287,6 +294,83 @@ def plot_age_distribution(mc, *, ax=None, bins: int = 50, unit: str = "ka", refe
     ax.legend(frameon=False, fontsize=9, labelcolor=INK_2, loc="upper right")
     if title:
         ax.set_title(title, loc="left", fontsize=11)
+    return ax
+
+
+def plot_ages(result, *, ax=None, unit: str | None = None, title: str | None = None):
+    """Ages of several samples, one under another.
+
+    result : a :class:`~eprdating.batch.BatchResult`, or a
+             :class:`~eprdating.JointAge`: its band is then the joint age, the
+             thick bars the samples' own errors and the thin ones the total.
+    """
+    joint = hasattr(result, "own")
+    if joint:
+        names, ages = list(result.names), np.asarray(result.ages, float)
+        own, total = result.own, result.total
+        unit = unit or result.unit
+    else:
+        rows = [r for r in result if r.ok]
+        if not rows:
+            raise ValueError("no sample was dated")
+        names, ages = [r.name for r in rows], np.array([r.age for r in rows])
+        own = None
+        total = np.array([[r.age - r.low for r in rows], [r.high - r.age for r in rows]])
+        unit = unit or ("Ma" if all(r.unit == "Ma" for r in rows) else "ka")
+    k = 1e-3 if unit == "Ma" else 1.0
+    ax = _axes(ax, (6.4, 1.1 + 0.36 * len(names)))
+    y = np.arange(len(names))[::-1]
+    if joint:
+        ax.axvspan(k * (result.age - result.sigma), k * (result.age + result.sigma), color=CATEGORICAL[0], alpha=0.12,
+                   lw=0)
+        ax.axvline(k * result.age, color=CATEGORICAL[0], lw=1.4)
+    ax.errorbar(k * ages, y, xerr=k * total, fmt="none", ecolor=INK_3, elinewidth=1.0, capsize=0)
+    if own is not None:
+        ax.errorbar(k * ages, y, xerr=k * own, fmt="none", ecolor=INK, elinewidth=2.4, capsize=0)
+    ax.plot(k * ages, y, "o", ms=6, color=INK, mec=SURFACE, mew=1.2)
+    ax.set_yticks(y, names)
+    ax.set_ylim(-0.7, len(names) - 0.3)
+    ax.tick_params(axis="y", length=0)
+    _grid(ax, "x")
+    ax.set_xlabel(tr("Age ({unit})", unit=unit))
+    if title is None and joint:
+        from ._types import format_value
+
+        title = tr("Joint age {age} {unit}", age=format_value(k * result.age, k * result.sigma), unit=unit)
+    if title:
+        ax.set_title(title, loc="left", fontsize=11)
+    return ax
+
+
+def plot_series_plan(plan, *, ax=None, title: str | None = None):
+    """The curve expected for a planned dose series, with the points and their
+    errors, and De with the error expected."""
+    from .doseresponse import MODELS
+    from .plan import _curve
+
+    model = plan.model
+    p = _curve(model, plan.De, plan.D0, plan.linear)
+    levels = np.array([d for d, _ in plan.levels])
+    counts = [n for _, n in plan.levels]
+    y = MODELS[model](levels, *p)
+    s = np.sqrt((plan.scatter * y) ** 2 + plan.noise**2 / plan.scans)
+    ax = _axes(ax)
+    x = np.linspace(-1.12 * plan.De, 1.05 * levels.max(), 300)
+    ax.axhline(0, color=INK_3, lw=0.8)
+    ax.axvline(0, color=GRID, lw=0.8)
+    ax.plot(x, MODELS[model](x, *p), color=CATEGORICAL[0], lw=1.6)
+    ax.errorbar(levels, y, yerr=s, fmt="o", ms=5.5, color=INK, mec=SURFACE, mew=1.2, ecolor=INK_2, elinewidth=1.0,
+                capsize=0, zorder=3)
+    for d, n, v in zip(levels, counts, y, strict=True):
+        if n > 1:
+            ax.annotate(f"×{n}", (d, v), xytext=(7, -3), textcoords="offset points", va="top", fontsize=9, color=INK_2)
+    ax.errorbar([-plan.De], [0], xerr=[plan.De_sigma], fmt="D", ms=6, color=CATEGORICAL[1], mec=SURFACE, mew=1.2,
+                ecolor=CATEGORICAL[1], elinewidth=1.4, capsize=0, zorder=4)
+    _grid(ax, "y")
+    ax.set_xlabel(tr("Added dose ({unit})", unit=plan.unit))
+    ax.set_ylabel(tr("Intensity (natural = 1)"))
+    ax.set_title(title if title is not None else tr("Expected error of De: {p} %", p=f"{100 * plan.relative:.2g}"),
+                 loc="left", fontsize=11)
     return ax
 
 
@@ -373,11 +457,13 @@ def plot_gamma_lines(result, *, ax=None, title: str | None = None):
 
 __all__ = [
     "plot_age_distribution",
+    "plot_ages",
     "plot_dose_rate",
     "plot_dose_response",
     "plot_error_budget",
     "plot_gamma_lines",
     "plot_gamma_spectrum",
+    "plot_series_plan",
     "plot_spectra",
     "plot_spectrum",
     "ramp",

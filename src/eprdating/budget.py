@@ -63,6 +63,15 @@ LABELS = {
     "geo_dentine_density": ("Dentine density", "g/cm³"),
     "geo_cementum_density": ("Cementum density", "g/cm³"),
     "geo_sediment_density": ("Sediment density", "g/cm³"),
+    "clay_quartz": ("Quartz fraction", ""),
+    "clay_radius": ("Quartz grain radius", "µm"),
+    "clay_fraction": ("Clay fraction", ""),
+    "clay_U_in": ("U giving alphas to the clay", ""),
+    "clay_Th_in": ("Th giving alphas to the clay", ""),
+    "clay_radon": ("²²²Rn activity ratio", ""),
+    "clay_thoron": ("²²⁰Rn activity ratio", ""),
+    "dose_calibration": ("Calibration of the added doses", ""),
+    "common_error": ("Common error", ""),
     "us_enamel_th": ("²³⁰Th/²³⁴U enamel", ""),
     "us_enamel_r": ("²³⁴U/²³⁸U enamel", ""),
     "us_dentine_th": ("²³⁰Th/²³⁴U dentine", ""),
@@ -72,6 +81,10 @@ LABELS = {
 }
 #: tabulated or fixed quantities, not reported as "given without uncertainty"
 _TABULATED = {"geo_enamel_density", "geo_dentine_density", "geo_cementum_density", "geo_sediment_density"}
+
+
+#: inputs that cannot be above 1
+_FRACTIONS = {"clay_quartz", "clay_fraction", "clay_U_in", "clay_Th_in"}
 
 
 def label_of(key: str) -> tuple[str, str]:
@@ -110,6 +123,12 @@ class ErrorBudget:
     rows: list[BudgetRow]
     without_sigma: list[str] = field(default_factory=list)  # keys of inputs given as exact
     uptake_range: dict[str, float] | None = None  # EU and LU ages (ka)
+    unit: str = "ka"  # unit for writing the ages: "ka", or "Ma" for clays
+
+    @property
+    def scale(self) -> float:
+        """From ka to ``unit``."""
+        return 1e-3 if self.unit == "Ma" else 1.0
 
     @property
     def sigma(self) -> float:
@@ -129,8 +148,9 @@ class ErrorBudget:
             return self._summary()
 
     def _summary(self) -> str:
-        lines = [f"Error budget: {self.age:.4g} ± {self.sigma:.2g} ka (first order)"]
-        lines += [f"  {r.label:26s} {100 * r.share:5.1f} %   {r.effect:+8.3g} ka for +1σ   "
+        u, k = self.unit, self.scale
+        lines = [f"Error budget: {k * self.age:.4g} ± {k * self.sigma:.2g} {u} (first order)"]
+        lines += [f"  {r.label:26s} {100 * r.share:5.1f} %   {k * r.effect:+8.3g} {u} for +1σ   "
                   f"({format_value(r.value, r.sigma)}{' ' + r.unit if r.unit else ''})"
                   + ("  one-sided" if r.one_sided else "") for r in self.rows if r.share >= 5e-4]
         if self.without_sigma:
@@ -144,7 +164,10 @@ class ErrorBudget:
 def _solver(sample, model: str) -> Callable[[dict], float]:
     """Age as a function of the input values."""
     from .age import ToothSample, solve_age
+    from .clay import ClaySample
 
+    if isinstance(sample, ClaySample):
+        return lambda v: sample._solve(v).age
     if isinstance(sample, ToothSample):
         return lambda v: solve_age(v["De"], sample.components(v)).age
 
@@ -157,7 +180,7 @@ def _solver(sample, model: str) -> Callable[[dict], float]:
 def _displaced(v: dict, key: str, x: float) -> dict:
     """``v`` with one input changed, inside its physical limits."""
     x = max(x, 0.0)
-    if key.startswith("radon_loss"):
+    if key.startswith("radon_loss") or key in _FRACTIONS:
         x = min(x, 1.0)
     out = {**v, key: x}
     base, _, seg = key.partition("#")
@@ -182,8 +205,11 @@ def _uptake_range(sample) -> dict[str, float] | None:
 
 
 def error_budget(sample, *, model: str = "US") -> ErrorBudget:
-    """Error budget of a :class:`~eprdating.ToothSample` or a
-    :class:`~eprdating.USESRSample` (``model`` "US" or "CSUS")."""
+    """Error budget of a :class:`~eprdating.ToothSample`, a
+    :class:`~eprdating.ClaySample` or a :class:`~eprdating.USESRSample`
+    (``model`` "US" or "CSUS")."""
+    from .clay import ClaySample
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         f = _solver(sample, model)
@@ -216,13 +242,15 @@ def error_budget(sample, *, model: str = "US") -> ErrorBudget:
     replaced = {f"u234_u238_{t}" for t in ("enamel", "dentine", "cementum") if f"us_{t}_th" in v}
     missing = [k for k, s in sig.items()
                if s == 0 and k not in _TABULATED | replaced and _matters(k, v)]
-    return ErrorBudget(age, rows, missing, up)
+    return ErrorBudget(age, rows, missing, up, "Ma" if isinstance(sample, ClaySample) else "ka")
 
 
 def _matters(key: str, v: dict) -> bool:
     """Whether an input without uncertainty is a measured quantity in use."""
-    if v[key] == 0:
+    if v[key] == 0 or (key.startswith(("clay_U", "clay_Th", "clay_radon", "clay_thoron")) and v[key] == 1.0):
         return False
+    if key == "k_alpha" and "clay_quartz" in v:  # 1 by definition when De is measured with He+ ions
+        return v[key] != 1.0
     if key.startswith(("u234_u238_", "us_", "radon_loss_")):  # only with uranium in that tissue
         tissue = next(t for t in ("enamel", "dentine", "cementum") if t in key)
         return v[f"{tissue}_U"] > 0 and not (key.startswith("u234_u238_") and v[key] == 1.0)
