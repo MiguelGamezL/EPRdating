@@ -1,7 +1,7 @@
 {
  "study_id": "falgueres2015_arago",
  "reference": "Falguères C., Shao Q., Han F., Bahain J.J., Richard M., Perrenoud C., Moigne A.M., de Lumley H. (2015) New ESR and U-series dating at Caune de l'Arago, France: A key-site for European Middle Pleistocene. Quaternary Geochronology 30, 547-553. https://doi.org/10.1016/j.quageo.2015.02.006",
- "url": "https://doi.org/10.1016/j.quageo.2015.02.006 (copy provided by M.E. Gámez-López)",
+ "url": "https://doi.org/10.1016/j.quageo.2015.02.006",
  "software": "DATA (US) and CAM, a combined US and AU model (Shao, pers. comm. in the paper)",
  "conventions": {
   "conversion_factors": "Adamiec & Aitken 1998",

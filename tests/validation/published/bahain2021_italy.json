@@ -1,7 +1,7 @@
 {
  "study_id": "bahain2021_italy",
  "reference": "Bahain J.-J., Voinchet P., Vietti A., Shao Q., Tombret O., Pereira A., Nomade S., Falguères C. (2021) ESR/U-series and ESR dating of several Middle Pleistocene Italian sites: Comparison with 40Ar/39Ar chronology. Quaternary Geochronology 63, 101151. https://doi.org/10.1016/j.quageo.2021.101151",
- "url": "https://doi.org/10.1016/j.quageo.2021.101151 (copy provided by M.E. Gámez-López)",
+ "url": "https://doi.org/10.1016/j.quageo.2021.101151",
  "software": "USESR, AUESR and combined ESR (Shao et al. 2014)",
  "conventions": {
   "conversion_factors": "Guérin et al. 2011",
