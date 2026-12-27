@@ -627,7 +627,7 @@ published dose rates and ages: [Validation](validation.md#clays-published-dose-r
 from eprdating import run_batch, write_batch_report, write_template
 
 write_template("samples.csv", kind="tooth")  # or "clay", "both"; sep=";" for decimal commas
-ages = run_batch("samples.csv")              # CSV or .xlsx
+ages = run_batch("samples.csv")              # CSV, or .xlsx with openpyxl installed
 print(ages.summary())
 ages["T1"].sample                            # the ToothSample of that row
 ages.to_csv("ages.csv")

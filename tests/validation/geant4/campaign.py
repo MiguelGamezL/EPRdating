@@ -43,7 +43,7 @@ E_TOOTH = (0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.
 TEETH = [(1000, 2000, 0, "enamel dentine sediment", 100000), (500, 2000, 0, "enamel dentine sediment", 100000),
          (300, 2000, 0, "enamel dentine", 100000), (1000, 500, 0, "dentine sediment", 30000),
          (1000, 2000, 0.2, "sediment", 30000), (2000, 2000, 0, "enamel dentine sediment", 30000)]
-DOSIVOX_TEETH = (1000, 500, 2000)  # enamel um, with 2000 um of dentine
+DOSIVOX_TEETH = (1000, 500)  # enamel um, with 2000 um of dentine
 SEGMENTS = ("U238", "U234", "Th230", "Rn222", "U235", "Pa231", "Th", "K")
 
 
