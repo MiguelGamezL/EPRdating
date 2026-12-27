@@ -1,15 +1,17 @@
 import math
 
 import pytest
+from scipy.integrate import solve_ivp
 
-from eprdating import Sediment, ToothLayers, ToothSample, USModel
-from eprdating.series import LAMBDA
+from eprdating import AUModel, Sediment, ToothLayers, ToothSample, USModel, joint_age
+from eprdating.series import _G_U234, LAMBDA, _G_Th230
 from eprdating.usesr import (
     UseriesData,
     USESRSample,
     closed_system_age,
     incoming_ratio,
     predicted_ratios,
+    solve_n,
     solve_p,
     th230_u234,
 )
@@ -138,3 +140,110 @@ def test_csus_no_solution_and_mc():
     assert mc.ages.size > 20 and 250 < mc.mean < 350
     with pytest.raises(ValueError):
         us.age(model="XX")
+
+
+# --- AU-ESR (Shao et al. 2012) ---------------------------------------------
+def _au_forward(T, n, r_in):
+    """234U/238U, 230Th/234U and the accumulated activities (234U, 230Th) of a
+    tissue, from the differential equations of the model."""
+    l4, l0 = LAMBDA["U234"], LAMBDA["Th230"]
+    U = lambda t: (t + n * t * t / 2) / (T + n * T * T / 2)
+    rate = lambda t: (1 + n * t) / (T + n * T * T / 2)
+
+    def f(t, y):
+        u4, th, *_ = y
+        return [r_in * rate(t) + l4 * (U(t) - u4), l0 * (u4 - th), u4, th]
+    y = solve_ivp(f, (0, T), [0, 0, 0, 0], rtol=1e-10, atol=1e-13).y[:, -1]
+    return y[0], y[1] / y[0], y[2], y[3]
+
+
+@pytest.mark.parametrize("T,n,r_in", [(150.0, -0.0105, 1.3), (300.0, -0.002, 1.2), (80.0, 0.05, 1.1), (50.0, 0.0, 1.4)])
+def test_au_ratios_and_dose_against_the_differential_equations(T, n, r_in):
+    r48, th, a4, a0 = _au_forward(T, n, r_in)
+    assert solve_n(T, th, r48) == pytest.approx(n, abs=1e-7)
+    m, k = AUModel(n), r_in - 1
+    assert m.accumulated(T, lambda tau: _G_U234(tau, k)) == pytest.approx(a4, rel=1e-6)
+    assert m.accumulated(T, lambda tau: _G_Th230(tau, k)) == pytest.approx(a0, rel=1e-6)
+
+
+def test_au_model_uptake():
+    assert AUModel(0.0).accumulated(100.0) == pytest.approx(USModel(0.0).accumulated(100.0))
+    m = AUModel(-0.012)  # leaves from 83 ka on
+    assert m.leaching_from == pytest.approx(1 / 0.012)
+    assert m.fraction(1 / 0.012, 100.0) > m.fraction(100.0, 100.0) == pytest.approx(1.0)
+    assert m.accumulated(100.0) == pytest.approx(m.mean(lambda tau: tau, 100.0))
+    with pytest.raises(ValueError):
+        AUModel(-0.03).accumulated(100.0)  # nothing would be left
+
+
+def _au_synthetic(T, n_e, n_d, rin_e, rin_d):
+    e, d = _au_forward(T, n_e, rin_e), _au_forward(T, n_d, rin_d)
+    fwd = ToothSample(De=1.0, uptake_enamel=AUModel(n_e), uptake_dentine=AUModel(n_d),
+                      u234_u238_enamel=rin_e, u234_u238_dentine=rin_d, u234_u238_is="initial", **BASE)
+    De = sum(c.accumulated(T) for c in fwd.components())
+    return De, (e[1], e[0]), (d[1], d[0])
+
+
+@pytest.mark.parametrize("T,n_e,n_d", [(150.0, -0.0105, -0.009), (100.0, -0.015, -0.002), (300.0, 0.0, 0.01)])
+def test_au_round_trip(T, n_e, n_d):
+    De, enamel, dentine = _au_synthetic(T, n_e, n_d, 1.2, 1.3)
+    us = USESRSample(ToothSample(De=De, **BASE), enamel=UseriesData(*enamel), dentine=UseriesData(*dentine))
+    r = us.age(model="AU")
+    assert r.status == "ok" and r.age == pytest.approx(T, rel=1e-6)
+    assert r.n_au["enamel"] == pytest.approx(n_e, abs=1e-7)
+    assert r.n_au["dentine"] == pytest.approx(n_d, abs=1e-7)
+    assert r.p_enamel is None and "AU-ESR age" in r.summary()
+    assert sum(r.detail.accumulated.values()) == pytest.approx(De, rel=1e-6)
+
+
+def test_us_au_uses_the_au_model_only_where_uranium_was_lost():
+    # enamel that lost uranium, dentine with a normal uptake
+    T, n_e, p_d = 100.0, -0.015, -0.3
+    _, enamel, _ = _au_synthetic(T, n_e, 0.0, 1.2, 1.2)
+    r48, th = predicted_ratios(T, p_d, 1.2)
+    fwd = ToothSample(De=1.0, uptake_enamel=AUModel(n_e), uptake_dentine=USModel(p_d), u234_u238_enamel=1.2,
+                      u234_u238_dentine=1.2, u234_u238_is="initial", **BASE)
+    De = sum(c.accumulated(T) for c in fwd.components())
+    us = USESRSample(ToothSample(De=(De, 0.03 * De), **BASE), enamel=UseriesData((enamel[0], 0.01), enamel[1]),
+                     dentine=UseriesData((th, 0.01), r48))
+    none = us.age()
+    assert none.status == "no_solution" and 'model="US-AU"' in none.summary()
+    r = us.age(model="US-AU")
+    assert r.age == pytest.approx(T, rel=1e-6)
+    assert r.p_dentine == pytest.approx(p_d, abs=1e-5) and set(r.n_au) == {"enamel"}
+    assert "U leaving since 66.7 ka after burial" in r.summary() and "p(dentine) = -0.3" in r.summary()
+    mc = us.age_mc(n=30, seed=1, model="US-AU")
+    assert mc.solved_fraction == 1.0 and 80 < mc.mean < 120 and "US-AU-ESR MC" in mc.summary()
+    assert mc.n_au["enamel"].size == 30
+    assert us.error_budget("US-AU").age == pytest.approx(T, rel=1e-6)
+    # with a US solution, US-AU gives the same age as US
+    De, enamel, dentine = _synthetic(300.0, 0.4, -0.5, 1.25, 1.35)
+    normal = USESRSample(ToothSample(De=(De, 0.03 * De), **BASE), enamel=UseriesData(*enamel),
+                         dentine=UseriesData(*dentine))
+    assert normal.age("US-AU").age == pytest.approx(normal.age().age)
+    assert normal.age("US-AU").n_au == {}
+    both = joint_age({"a": us, "b": normal}, model=["US-AU", "US"])
+    assert both.ages == pytest.approx([100.0, 300.0], rel=1e-5)
+
+
+def test_au_without_solution():
+    De, enamel, dentine = _synthetic(100.0, 5.0, 5.0, 1.2, 1.2)  # uptake later than t², out of the AU model
+    us = USESRSample(ToothSample(De=De, **BASE), enamel=UseriesData(*enamel), dentine=UseriesData(*dentine))
+    r = us.age("AU")
+    assert r.status == "no_solution" and "No AU-ESR solution" in r.summary()
+    assert solve_n(100.0, enamel[0], enamel[1]) is None
+    assert "no draw has a solution" in us.age_mc(n=3, seed=1, model="AU").summary()
+
+
+@pytest.mark.parametrize("sample,T,tissue,th,r,n,err", [
+    # Falguères et al. (2025), Fumane
+    ("FU0006", 134, "dentine", 0.762, 1.096, -0.0108, 0.0006),
+    ("FU9623", 186, "enamel", 1.106, 1.23, -0.0082, 0.0009),
+    ("FU9623", 186, "dentine", 0.72, 1.386, -0.0061, 0.0010),
+    ("FU9624", 152, "dentine", 0.783, 1.083, -0.0094, 0.0008),
+    # Pereira et al. (2018), Isoletta
+    ("ISOL1401", 370, "enamel", 0.95, 1.32, -0.0031, 0.0004),
+])
+def test_published_n(sample, T, tissue, th, r, n, err):
+    """n at the published age, from the measured ratios."""
+    assert solve_n(T, th, r) == pytest.approx(n, abs=err)

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — in preparation
+
+- **Teeth that lost uranium (AU-ESR).** `USESRSample.age(model="AU")` uses the
+  model of Shao et al. (2012), whose uptake rate changes linearly with time and
+  can become a loss; `model="US-AU"` uses it only in the tissues that no *p*
+  can explain. It works in the Monte Carlo, the error budget, the joint age,
+  the reports, the tables and the interface. Checked against the *n* and ages
+  published for Fumane and Isoletta (`PUBLISHED_FINDINGS.md`).
+- `joint_age` takes one uptake model for each sample.
+
 ## 0.4.0 — 2026-12-26
 
 - **Clays.** `ClaySample` dates kaolinite and other clays: the whole alpha

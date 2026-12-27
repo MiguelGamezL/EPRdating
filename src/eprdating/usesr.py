@@ -24,6 +24,15 @@ The U-series data alone set a lower bound on the age: the closed-system
 (early uptake) U-series age. When the ESR dose is already exceeded at that
 bound there is no US-ESR solution (typically uranium leaching); this is
 reported, not forced.
+
+Uranium that left the tissue
+----------------------------
+The AU model (Shao et al. 2012) replaces ``p`` by ``n``, the acceleration of an
+uptake whose rate changes linearly with time (:class:`~eprdating.uptake.AUModel`).
+A rate that becomes negative is uranium leaving the tissue without its 230Th, so
+the age can be below the closed-system U-series age. ``model="AU"`` uses it in every tissue with
+U-series data; ``model="US-AU"`` only in those that no ``p`` can explain, as in
+the published ages that mix both parameters.
 """
 
 from __future__ import annotations
@@ -37,9 +46,9 @@ from scipy.integrate import quad
 from scipy.optimize import brentq
 
 from ._types import ValueLike, as_value
-from .age import AgeResult, ToothSample, solve_age
+from .age import AgeResult, ToothSample, age_result, solve_age
 from .series import LAMBDA, activity_ratio_Th230_U238
-from .uptake import DelayedUptake, USModel
+from .uptake import AUModel, DelayedUptake, USModel
 
 P_MAX = 1000.0
 
@@ -74,9 +83,14 @@ def th230_u234(T: float, p: float, u234_u238: float) -> float:
 
 def closed_system_age(th230_u234_meas: float, u234_u238: float, t_max: float = 5000.0) -> float:
     """Closed-system (early uptake) U-series age in ka; ``inf`` if beyond range."""
+    return _age_of_ratio(th230_u234_meas, u234_u238, -1.0, t_max)
+
+
+def _age_of_ratio(th230_u234_meas: float, u234_u238: float, p: float, t_max: float = 5000.0) -> float:
+    """Age at which an uptake ``p`` gives the measured 230Th/234U; ``inf`` if beyond range."""
     if th230_u234_meas <= 0:
         return 0.0
-    f = lambda T: th230_u234(T, -1.0, u234_u238) - th230_u234_meas
+    f = lambda T: th230_u234(T, p, u234_u238) - th230_u234_meas
     if f(t_max) < 0:
         return math.inf
     return brentq(f, 1e-6, t_max, xtol=1e-9)
@@ -94,6 +108,49 @@ def solve_p(T: float, th230_u234_meas: float, u234_u238: float) -> float | None:
     if g(P_MAX) > 0:
         return P_MAX
     return brentq(g, -1.0, P_MAX, xtol=1e-10)
+
+
+def _au_ratio(T: float, n: float, u234_u238: float) -> tuple[float, float]:
+    """(230Th/234U, 234U/238U of the incoming uranium) of a tissue with the
+    measured 234U/238U, for the AU model."""
+    l4, l0 = LAMBDA["U234"], LAMBDA["Th230"]
+    au = AUModel(n)
+    m4, m0 = au.mean_decay(l4, T), au.mean_decay(l0, T)
+    if m4 <= 0:  # more 234U in excess would have left than came in
+        return math.inf, math.inf
+    r_in = 1.0 + (u234_u238 - 1.0) / m4
+    r08 = 1.0 - m0 + (r_in - 1.0) * l0 / (l0 - l4) * (m4 - m0)
+    return r08 / u234_u238, r_in
+
+
+def solve_n(T: float, th230_u234_meas: float, u234_u238: float) -> float | None:
+    """Parameter n (1/ka) of the AU model for a tissue of age T, or None if no
+    n reproduces the ratios: an uptake later than U ~ t², or a ratio beyond what
+    leaching can give with a positive 234U/238U in the incoming uranium."""
+    g = lambda x: _au_ratio(T, x / T, u234_u238)[0] - th230_u234_meas  # x = n T, from -2 up
+    if th230_u234_meas <= 0:
+        return None
+    if g(0.0) >= 0:  # 230Th/234U falls as n grows
+        hi = 1.0
+        while g(hi) > 0:
+            hi *= 4.0
+            if hi > 1e6:
+                return None
+        return brentq(g, 0.0, hi, xtol=1e-12) / T
+    x, step = 0.0, 0.05
+    while step > 1e-9:
+        if x - step > -2.0:
+            y = g(x - step)
+            if y >= 0:
+                if math.isinf(y):
+                    step /= 2.0
+                    continue
+                n = brentq(g, x - step, x, xtol=1e-13) / T
+                return n if _au_ratio(T, n, u234_u238)[1] >= 0 else None
+            x -= step
+        else:
+            step /= 2.0
+    return None
 
 
 @dataclass
@@ -117,6 +174,7 @@ class USESRResult:
     p_cementum: float | None = None
     model: str = "US"
     uptake_ka: dict[str, float] | None = None  # CSUS: closed-system U-series age of each tissue
+    n_au: dict[str, float] | None = None  # parameter n (1/ka) of the tissues with the AU model
 
     def summary(self) -> str:
         if self.status != "ok" and self.model == "CSUS":
@@ -126,15 +184,31 @@ class USESRResult:
         if self.model == "CSUS" and self.status == "ok":
             tis = ", ".join(f"{k} {v:.4g} ka" for k, v in (self.uptake_ka or {}).items())
             return f"CSUS-ESR age = {self.age:.4g} ka   (U taken up at the closed-system U-series ages: {tis})"
+        if self.model in ("AU", "US-AU"):
+            return self._summary_au()
         if self.status != "ok":
             return (f"No US-ESR solution: the ESR dose is reached before the closed-system "
-                    f"U-series age ({self.min_age:.4g} ka); uranium leaching is likely, or the "
-                    f"sample sits at the bound (check USESRSample.age_mc for the fraction of "
-                    f"draws that solve).")
+                    f"U-series age ({self.min_age:.4g} ka); uranium leaching is likely (model=\"US-AU\" "
+                    f"allows it), or the sample sits at the bound (check USESRSample.age_mc for the "
+                    f"fraction of draws that solve).")
         fmt = lambda x: "—" if x is None else f"{x:.3g}"
         return (f"US-ESR age = {self.age:.4g} ka   p(enamel) = {fmt(self.p_enamel)}, "
                 f"p(dentine) = {fmt(self.p_dentine)}, p(cementum) = {fmt(self.p_cementum)}   "
                 f"(U-series lower bound {self.min_age:.4g} ka)")
+
+    def _summary_au(self) -> str:
+        if self.status != "ok":
+            return (f"No {self.model}-ESR solution: no uptake and loss of uranium that change linearly with time "
+                    f"reproduce the U-series ratios and De together.")
+        parts = []
+        for tissue, p in (("enamel", self.p_enamel), ("dentine", self.p_dentine), ("cementum", self.p_cementum)):
+            if tissue in (self.n_au or {}):
+                n = self.n_au[tissue]
+                left = f", U leaving since {-1 / n:.3g} ka after burial" if n * self.age < -1 else ""
+                parts.append(f"n({tissue}) = {n:.3g} /ka{left}")
+            elif p is not None:
+                parts.append(f"p({tissue}) = {p:.3g}")
+        return f"{self.model}-ESR age = {self.age:.4g} ka   " + "; ".join(parts)
 
 
 @dataclass
@@ -155,6 +229,7 @@ class USESRMC:
     nominal: USESRResult
     p_cementum: np.ndarray | None = None
     n_failed: int = 0
+    n_au: dict[str, np.ndarray] | None = None  # n (1/ka) of each tissue; nan in the draws where p was used
     marginal_below: float = 0.8
 
     @property
@@ -188,14 +263,16 @@ class USESRMC:
     def summary(self) -> str:
         frac = f"solution in {self.solved_fraction:.0%} of {self.n} draws"
         if not self.ages.size:
-            return (f"US-ESR MC: no draw has a solution ({frac}); the ESR dose is reached "
+            if self.nominal.model in ("AU", "US-AU"):
+                return f"{self.nominal.model}-ESR MC: no draw has a solution ({frac})."
+            return (f"{self.nominal.model}-ESR MC: no draw has a solution ({frac}); the ESR dose is reached "
                     f"before the closed-system U-series age (~{self.nominal.min_age:.4g} ka).")
         lo, hi = self.interval68
-        text = f"US-ESR MC: {self.mean:.4g} ± {self.std:.2g} ka (68 %: {lo:.4g}–{hi:.4g}; {frac})"
+        text = f"{self.nominal.model}-ESR MC: {self.mean:.4g} ± {self.std:.2g} ka (68 %: {lo:.4g}–{hi:.4g}; {frac})"
         if self.marginal:
             text += (f"\n  WARNING marginal: only {self.solved_fraction:.0%} of the draws have a "
                      f"solution; the age is conditional on those draws.")
-            if self.nominal.status != "ok":
+            if self.nominal.status != "ok" and self.nominal.model in ("US", "CSUS"):
                 text += (f" The nominal inputs have none (dose reached before the U-series "
                          f"bound, {self.nominal.min_age:.4g} ka).")
         return text
@@ -239,11 +316,18 @@ class USESRSample:
         return s
 
     # ---- solver --------------------------------------------------------------
-    def _state(self, T: float, v: dict):
-        """Uptake models and incoming ratios of both tissues at age T."""
+    def _state(self, T: float, v: dict, au: tuple[str, ...] = ()):
+        """Uptake models and incoming ratios of the tissues at age T; those in
+        ``au`` with the AU model."""
         ups, rins = {}, {}
         for t in self._tissues:
-            if self._has(t, v):
+            if self._has(t, v) and t in au:
+                n = solve_n(T, v[f"us_{t}_th"], v[f"us_{t}_r"])
+                if n is None:
+                    return None
+                ups[t] = AUModel(n)
+                rins[t] = _au_ratio(T, n, v[f"us_{t}_r"])[1]
+            elif self._has(t, v):
                 p = solve_p(T, v[f"us_{t}_th"], v[f"us_{t}_r"])
                 if p is None:
                     return None
@@ -254,8 +338,8 @@ class USESRSample:
                 rins[t] = None
         return ups, rins
 
-    def _dose(self, T: float, v: dict) -> float:
-        st = self._state(T, v)
+    def _dose(self, T: float, v: dict, au: tuple[str, ...] = ()) -> float:
+        st = self._state(T, v, au)
         if st is None:
             raise ValueError("age below the closed-system U-series age")
         ups, rins = st
@@ -310,11 +394,69 @@ class USESRSample:
         return USESRResult(T, None, None, rin["enamel"], rin["dentine"], t_min, "ok", solve_age(De, comps),
                            None, model="CSUS", uptake_ka=t_cs)
 
+    def _solve_au(self, v: dict, mixed: bool) -> USESRResult:
+        """AU-ESR in every tissue, or (``mixed``) only in the fewest tissues
+        that allow a solution, starting with the highest closed-system age."""
+        model = "US-AU" if mixed else "AU"
+        tissues = [t for t in self._tissues if self._has(t, v)]
+        closed = {t: closed_system_age(v[f"us_{t}_th"], v[f"us_{t}_r"]) for t in tissues}
+        if mixed:
+            r = self._solve(v, "US")
+            if r.status == "ok":
+                r.model, r.n_au = model, {}
+                return r
+            order = sorted(tissues, key=closed.get, reverse=True)
+            steps = [(closed[order[i + 1]] if i + 1 < len(order) else 0.0, tuple(order[:i + 1]))
+                     for i in range(len(order))]
+        else:
+            steps = [(0.0, tuple(tissues))]
+        lowest = max((x for x in closed.values() if math.isfinite(x)), default=0.0)
+        for low, au in steps:
+            T = self._largest_age(v, au, low) if math.isfinite(low) else None
+            if T is not None:
+                return self._result(T, v, au, lowest, model)
+        return USESRResult(None, None, None, None, None, lowest, "no_solution", model=model)
+
+    def _largest_age(self, v: dict, au: tuple[str, ...], low: float) -> float | None:
+        """Largest T above ``low`` whose dose is De. With
+        leaching the dose grows again at short ages, because the uranium that
+        left was there: the age that continues the US model is the largest one."""
+        De = v["De"]
+
+        def excess(T: float) -> float | None:
+            try:
+                return self._dose(T, v, au) - De
+            except ValueError:
+                return None
+
+        # above this age the uptake would have to be later than U ~ t², the limit of the model for large n
+        top = min((_age_of_ratio(v[f"us_{t}_th"], v[f"us_{t}_r"], 1.0) for t in au), default=math.inf) * (1 - 1e-6)
+        high = max(2.0 * low, 1.0)
+        while high < top and ((e := excess(high)) is None or e < 0):
+            high *= 2.0
+            if high > 1e5:
+                return None
+        high = min(high, top)
+        if high <= low:
+            return None
+        low = max(low * (1 + 1e-9), 1e-3 * high)
+        steps = max(int(math.log(high / low) / 0.07) + 1, 2)
+        T, upper = high, excess(high)
+        for T_next in np.geomspace(high, low, steps + 1)[1:]:
+            e = excess(float(T_next))
+            if e is not None and upper is not None and upper >= 0 > e:
+                return brentq(excess, float(T_next), T, xtol=1e-8, rtol=1e-10)
+            T, upper = float(T_next), e
+        return None
+
     def _solve(self, v: dict, model: str = "US") -> USESRResult:
-        if model.upper() == "CSUS":
+        model = model.upper()
+        if model == "CSUS":
             return self._solve_csus(v)
-        if model.upper() != "US":
-            raise ValueError("model must be 'US' or 'CSUS'")
+        if model in ("AU", "US-AU"):
+            return self._solve_au(v, mixed=model == "US-AU")
+        if model != "US":
+            raise ValueError("model must be 'US', 'AU', 'US-AU' or 'CSUS'")
         bounds = [closed_system_age(v[f"us_{t}_th"], v[f"us_{t}_r"]) for t in self._tissues if self._has(t, v)]
         t_min = max(bounds) if bounds else 1e-6
         if not math.isfinite(t_min):
@@ -333,16 +475,21 @@ class USESRSample:
                 if hi > 1e5:
                     raise RuntimeError("no age below 100 Ma reproduces De")
             T = brentq(lambda x: self._dose(x, v) - De, t_min, hi, xtol=1e-8, rtol=1e-10)
-        ups, rins = self._state(T, v)
+        return self._result(T, v, (), t_min, "US")
+
+    def _result(self, T: float, v: dict, au: tuple[str, ...], t_min: float, model: str) -> USESRResult:
+        ups, rins = self._state(T, v, au)
         vv = dict(v)
         for t in self._tissues:
             if rins[t] is not None:
                 vv[f"u234_u238_{t}"] = rins[t]
-        detail = solve_age(De, self._components(vv, ups))
-        pe = ups["enamel"].p if self._has("enamel", v) else None
-        pd = ups["dentine"].p if self._has("dentine", v) else None
-        pc = ups["cementum"].p if self._has("cementum", v) else None
-        return USESRResult(T, pe, pd, rins["enamel"], rins["dentine"], t_min, "ok", detail, pc)
+        comps = self._components(vv, ups)
+        # with leaching De can have two ages: keep the one found
+        detail = solve_age(v["De"], comps) if not au else age_result(T, v["De"], comps)
+        p = {t: ups[t].p for t in self._tissues if self._has(t, v) and t not in au}
+        n = {t: ups[t].n for t in self._tissues if self._has(t, v) and t in au}
+        return USESRResult(T, p.get("enamel"), p.get("dentine"), rins["enamel"], rins["dentine"], t_min, "ok", detail,
+                           p.get("cementum"), model=model, n_au=n if model != "US" else None)
 
     def _sigmas(self) -> dict[str, float]:
         s = self.tooth._sigmas()
@@ -362,8 +509,9 @@ class USESRSample:
 
     def age(self, model: str = "US") -> USESRResult:
         """Nominal age. ``model="US"``: US-ESR (uptake parameter p of each
-        tissue solved with the age, Grün et al. 1988). ``model="CSUS"``:
-        CSUS-ESR (Grün 2000), U taken up at once at each tissue's
+        tissue solved with the age, Grün et al. 1988). ``model="AU"``: AU-ESR
+        (Shao et al. 2012), for tissues that lost uranium; ``model="US-AU"``
+        uses it only where no p fits. ``model="CSUS"``: CSUS-ESR (Grün 2000), U taken up at once at each tissue's
         closed-system U-series age; comparing both shows how much the age
         depends on the uptake model."""
         return self._solve(self._nominal(), model)
@@ -382,6 +530,7 @@ class USESRSample:
         rng = np.random.default_rng(seed)
         s = self._sample(rng, n)
         ages, pe, pd, pc = [], [], [], []
+        n_au: dict[str, list[float]] = {t: [] for t in self._tissues if self._has(t, self._nominal())}
         failed = 0
         for i in range(n):
             v = {k: float(a[i]) for k, a in s.items()}
@@ -396,8 +545,11 @@ class USESRSample:
             pe.append(np.nan if r.p_enamel is None else r.p_enamel)
             pd.append(np.nan if r.p_dentine is None else r.p_dentine)
             pc.append(np.nan if r.p_cementum is None else r.p_cementum)
+            for t, x in n_au.items():
+                x.append((r.n_au or {}).get(t, np.nan))
         return USESRMC(np.array(ages), np.array(pe), np.array(pd), nominal,
-                       p_cementum=np.array(pc), n_failed=failed, marginal_below=marginal_below)
+                       p_cementum=np.array(pc), n_failed=failed, marginal_below=marginal_below,
+                       n_au={t: np.array(x) for t, x in n_au.items()} if nominal.model in ("AU", "US-AU") else None)
 
 
 __all__ = [
@@ -408,6 +560,7 @@ __all__ = [
     "closed_system_age",
     "incoming_ratio",
     "predicted_ratios",
+    "solve_n",
     "solve_p",
     "th230_u234",
 ]

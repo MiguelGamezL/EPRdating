@@ -27,12 +27,13 @@ from .plan import plan_series
 from .record import load_record, save_record
 from .report import write_batch_report, write_report
 from .series import USeries
-from .uptake import DelayedUptake, EarlyUptake, LinearUptake, USModel
+from .uptake import AUModel, DelayedUptake, EarlyUptake, LinearUptake, USModel
 from .usesr import UseriesData, USESRSample
 
-__version__ = "0.4.0"
+__version__ = "0.5.0.dev0"
 
 __all__ = [
+    "AUModel",
     "AgeMC",
     "AgeResult",
     "BetaGeometry",

@@ -87,7 +87,7 @@ COLUMNS: dict[str, tuple[str, str, str, str]] = {
     "uptake_dentine": ("EU, LU or the value of p", "", "LU", ""),
     "uptake_cementum": ("EU, LU or the value of p", "", "", ""),
     "beta_transport": ("beta attenuation: one-group (default) or geant4", "", "", ""),
-    "model": ("US or CSUS to obtain the uptake from the U-series ratios", "", "", ""),
+    "model": ("US, US-AU, AU or CSUS to obtain the uptake from the U-series ratios", "", "", ""),
     "u234_u238_enamel": ("234U/238U of the enamel", "", "", ""),
     "u234_u238_dentine": ("234U/238U of the dentine", "", "", ""),
     "u234_u238_cementum": ("234U/238U of the cementum", "", "", ""),
@@ -327,10 +327,10 @@ def sample_from_row(row: Mapping[str, str] | _Row):
     ratios = [f"th230_u234_{t}" for t in tissues if row.has(f"th230_u234_{t}")]
     if not model:
         if ratios:
-            raise ValueError(tr("write US or CSUS in model to use {names}", names=", ".join(ratios)))
+            raise ValueError(tr("write US, US-AU, AU or CSUS in model to use {names}", names=", ".join(ratios)))
         return tooth
-    if model not in ("US", "CSUS"):
-        raise ValueError(tr("model: write US or CSUS, not {text}", text=row.text("model")))
+    if model not in ("US", "US-AU", "AU", "CSUS"):
+        raise ValueError(tr("model: write US, US-AU, AU or CSUS, not {text}", text=row.text("model")))
     data = {t: UseriesData(row.value(f"th230_u234_{t}"), row.value(f"u234_u238_{t}") or Value(1.0))
             for t in tissues if row.has(f"th230_u234_{t}")}
     if not data:
@@ -424,7 +424,8 @@ class BatchResult:
         for r in self.dated:
             if r.level and not isinstance(r.sample, tuple):
                 levels.setdefault(r.level, []).append(r)
-        return {k: joint_age([r.sample for r in rs], names=[r.name for r in rs], model=rs[0].model, **kw)
+        return {k: joint_age([r.sample for r in rs], names=[r.name for r in rs],
+                             model=[r.model for r in rs], **kw)
                 for k, rs in levels.items() if len(rs) > 1}
 
     def summary(self) -> str:

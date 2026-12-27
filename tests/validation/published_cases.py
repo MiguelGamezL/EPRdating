@@ -33,9 +33,12 @@ from eprdating.usesr import UseriesData, USESRSample, closed_system_age
 
 DIR = Path(__file__).parent / "published"
 UPTAKE = {"EU": -1.0, "LU": 0.0}
-#: models EPRdating recomputes (others, e.g. AU-ESR or ages combined over
+#: models EPRdating recomputes (others, e.g. ages combined over
 #: laboratories, are listed but not compared)
 MODELS = {"EU", "LU", "US", "CSUS"}
+#: AU-ESR ages, compared apart: the program that calculated them is not named
+AU_MODELS = {"AU", "US_AU_MIXED"}
+UPTAKE_SOLVED = {"US": "US", "CSUS": "CSUS", "AU": "AU", "US_AU_MIXED": "US-AU"}
 
 
 def load_studies() -> dict[str, dict]:
@@ -262,10 +265,12 @@ def recompute(rc: Recalc) -> dict:
         if val is None or not isinstance(val, (list, tuple)) or val[0] is None:
             continue
         m = model.upper()
-        if m in ("US", "CSUS") and rc.us is not None:
-            res = rc.us.age(model=m)
+        if m in UPTAKE_SOLVED and rc.us is not None:
+            # Fumane used the factors of Guerin et al. (2011) in its AU-ESR ages
+            us = replace(rc.us, tooth=replace(rc.tooth, factors="guerin_2011")) if "AU" in m else rc.us
+            res = us.age(model=UPTAKE_SOLVED[m])
             out[model] = {"age": res.age, "status": res.status,
-                          "p_enamel": res.p_enamel, "p_dentine": res.p_dentine,
+                          "p_enamel": res.p_enamel, "p_dentine": res.p_dentine, "n": res.n_au,
                           "dose_rates": components(res, res.age) if res.age else None}
         elif m in UPTAKE:
             t = rc.tooth
@@ -293,7 +298,7 @@ def late_dentine_p(s: dict, model: str = "US") -> bool:
     return abs(th230_u234(age[0], pd[0], _v(de["u234_u238"])) - _v(_th(de))) > 0.02
 
 
-def benchmark() -> list[dict]:
+def benchmark(models: set[str] = MODELS) -> list[dict]:
     """One row per published age: study, sample, model, published and
     recomputed age, and why a row is set apart (``excluded``)."""
     rows = []
@@ -316,7 +321,7 @@ def benchmark() -> list[dict]:
                 res, rc = {}, None
                 err = repr(e)
             for m, v in ages.items():
-                if not (isinstance(v, list) and v and v[0] is not None) or m.upper() not in MODELS:
+                if not (isinstance(v, list) and v and v[0] is not None) or m.upper() not in models:
                     continue
                 r = res.get(m)
                 row = {**base, "model": m, "published": v[0],

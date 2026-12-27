@@ -11,6 +11,9 @@ where ``U_m`` is the U concentration measured today. Special cases:
 * ``p =  0``  linear uptake (LU).
 * ``p >  0``  increasingly recent uptake.
 
+The AU model (:class:`AUModel`, Shao et al. 2012) also admits uranium that
+leaves the tissue.
+
 Uptake only affects the *U-derived* dose-rate contributions of the tissue
 (alpha and beta of enamel, beta of dentine); sediment gamma and cosmic
 contributions are taken as constant.
@@ -61,6 +64,57 @@ class USModel:
         # dU/U_m = (p+1) x**p dx with x = t'/T; algebraic weight handles x**p
         val, _ = quad(lambda x: G(T * (1.0 - x)), 0.0, 1.0, weight="alg", wvar=(self.p, 0.0), limit=200)
         return (self.p + 1.0) * val
+
+
+@dataclass(frozen=True)
+class AUModel:
+    """Accelerating uptake (Shao et al. 2012): the uptake rate changes
+    linearly with time, ``dU/dt = f (1 + n t)``, with t in ka since burial, so
+
+        U(t) = U_m (t + n t²/2) / (T + n T²/2),       n > -2 / T
+
+    ``n`` (1/ka) is the acceleration over the initial rate. ``n = 0`` is linear
+    uptake and ``n = -1/T`` an uptake that has just stopped. Below it the
+    uranium leaves the tissue from ``t = -1/n`` on, and leaves its 230Th
+    behind.
+    """
+
+    n: float = 0.0
+
+    def _norm(self, T: float) -> float:
+        norm = T + self.n * T * T / 2.0
+        if norm <= 0:
+            raise ValueError(f"n = {self.n:.4g} /ka leaves no uranium after {T:.4g} ka (n must be above -2/T)")
+        return norm
+
+    @property
+    def leaching_from(self) -> float | None:
+        """Time after burial (ka) at which uranium starts to leave the tissue."""
+        return -1.0 / self.n if self.n < 0 else None
+
+    def fraction(self, t, T: float):
+        """U(t)/U_m at time ``t`` after burial for a sample of age ``T``."""
+        x = np.clip(np.asarray(t, float), 0.0, T)
+        return (x + self.n * x * x / 2.0) / self._norm(T)
+
+    def mean(self, f, T: float) -> float:
+        """Average of ``f(τ)`` over the uranium that came in, less that which left."""
+        val, _ = quad(lambda x: f(T * (1.0 - x)) * (1.0 + self.n * T * x), 0.0, 1.0, limit=200)
+        return val * T / self._norm(T)
+
+    def mean_decay(self, lam: float, T: float) -> float:
+        """:meth:`mean` of ``exp(-lam τ)``, in closed form."""
+        e = -np.expm1(-lam * T) / lam
+        return float((e + self.n * (T - e) / lam) / self._norm(T))
+
+    def accumulated(self, T: float, G=None) -> float:
+        """Dose accumulated over ``T`` per unit present-day dose rate; see
+        :meth:`USModel.accumulated`."""
+        if G is None:
+            nT = self.n * T
+            self._norm(T)
+            return T * (3.0 + nT) / (3.0 * (2.0 + nT))
+        return self.mean(G, T)
 
 
 def EarlyUptake() -> USModel:

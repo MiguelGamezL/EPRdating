@@ -207,7 +207,7 @@ def _uptake_range(sample) -> dict[str, float] | None:
 def error_budget(sample, *, model: str = "US") -> ErrorBudget:
     """Error budget of a :class:`~eprdating.ToothSample`, a
     :class:`~eprdating.ClaySample` or a :class:`~eprdating.USESRSample`
-    (``model`` "US" or "CSUS")."""
+    (``model`` "US", "AU", "US-AU" or "CSUS")."""
     from .clay import ClaySample
 
     with warnings.catch_warnings():

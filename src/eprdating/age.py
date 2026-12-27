@@ -123,12 +123,16 @@ def solve_age(De: float, components: Sequence[DoseRateComponent], t_max: float =
         hi *= 4.0
         if hi > t_max:
             raise RuntimeError(f"no solution below {t_max} ka: dose rate too low for this De")
-    T = brentq(f, lo, hi, xtol=1e-10, rtol=1e-10)
+    return age_result(brentq(f, lo, hi, xtol=1e-10, rtol=1e-10), De, comps)
+
+
+def age_result(T: float, De: float, components: Sequence[DoseRateComponent]) -> AgeResult:
+    """Result for an age ``T`` already found, with the share of each component."""
     return AgeResult(
         age=T,
         De=De,
-        components={c.name: c.rate for c in comps},
-        accumulated={c.name: c.accumulated(T) for c in comps},
+        components={c.name: c.rate for c in components},
+        accumulated={c.name: c.accumulated(T) for c in components},
     )
 
 

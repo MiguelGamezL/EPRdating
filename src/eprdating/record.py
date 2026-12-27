@@ -26,11 +26,11 @@ from .dose_rate import Sediment
 from .history import History
 from .onegroup import Material, ToothLayers
 from .series import load_partition
-from .uptake import DelayedUptake, USModel
+from .uptake import AUModel, DelayedUptake, USModel
 from .usesr import UseriesData, USESRSample
 
 FORMAT = 1
-_CLASSES = {c.__name__: c for c in (BetaGeometry, ClaySample, DelayedUptake, History, Material, Sediment, ToothLayers, ToothSample,
+_CLASSES = {c.__name__: c for c in (AUModel, BetaGeometry, ClaySample, DelayedUptake, History, Material, Sediment, ToothLayers, ToothSample,
                                     USESRSample, USModel, UseriesData)}
 
 

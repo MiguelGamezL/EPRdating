@@ -142,7 +142,7 @@ def _combine(names, ages, own, effects, common) -> JointAge:
 
 
 def joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[str] | None = None,
-              dose_calibration: float = 0.0, model: str = "US", names: Sequence[str] | None = None) -> JointAge:
+              dose_calibration: float = 0.0, model: str | Sequence[str] = "US", names: Sequence[str] | None = None) -> JointAge:
     """Joint age of samples of the same event.
 
     samples : :class:`~eprdating.ToothSample`, :class:`~eprdating.USESRSample`
@@ -153,7 +153,8 @@ def joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[st
               are identical in every sample.
     dose_calibration : relative error of the irradiation source used for all the
               samples (e.g. 0.03), when the errors of De do not include it.
-    model   : "US" or "CSUS", for US-ESR samples.
+    model   : "US", "AU", "US-AU" or "CSUS", for US-ESR samples; or one for each
+              sample.
     """
     if isinstance(samples, Mapping):
         names, samples = list(samples), list(samples.values())
@@ -163,7 +164,10 @@ def joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[st
     names = list(names) if names is not None else [f"sample {i + 1}" for i in range(len(samples))]
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
-        budgets = [error_budget(s, model=model) for s in samples]
+        models = [model] * len(samples) if isinstance(model, str) else list(model)
+        if len(models) != len(samples):
+            raise ValueError("model: give one name, or one for each sample")
+        budgets = [error_budget(s, model=m) for s, m in zip(samples, models)]
     rows = [{r.key: r for r in b.rows} for b in budgets]
     keys = list(dict.fromkeys(k for r in rows for k in r))
     if common is None:

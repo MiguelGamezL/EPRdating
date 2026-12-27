@@ -45,7 +45,7 @@ It starts by asking what is needed and then shows only those steps:
 * **Only the dose rate** of a tooth in its sediment, without a De.
 * **The age, with data I already have.** Type De and the contents from a
   study made elsewhere, in µg/g and % or in Bq/kg, or directly the total dose
-  rate. The uptake can be early, linear, with a given *p*, US-ESR or CSUS-ESR.
+  rate. The uptake can be early, linear, with a given *p*, US-ESR, AU-ESR or CSUS-ESR.
 * **Everything, from the spectra.** The three steps in order; the De and the
   sediment go into the last one.
 * **The age of a clay** ([Clays](#4-clays)), with De in kGy and the age in Ma. With the
@@ -444,6 +444,23 @@ U-series/ESR): `age()` solves the uptake parameter of each tissue with the
 age (US-ESR, Grün et al. 1988) and `age(model="CSUS")` takes the U as taken
 up at each tissue's closed-system U-series age (CSUS-ESR, Grün 2000).
 
+**Tissues that lost uranium.** US-ESR has no solution when a tissue has more
+230Th than its uranium can have produced, which happens when part of the
+uranium left. The AU model (Shao et al. 2012) describes that case: the uptake
+rate changes linearly with time and can become negative. Its parameter *n*
+(1/ka) takes the place of *p*.
+
+```python
+r = us_sample.age(model="US-AU")   # p where it fits, n in the tissues that lost uranium
+print(r.summary())
+# US-AU-ESR age = 100 ka   n(enamel) = -0.015 /ka, U leaving since 66.7 ka after burial; p(dentine) = -0.3
+us_sample.age(model="AU")          # n in every tissue
+```
+
+Both work in `age_mc`, `error_budget`, `joint_age`, the reports, the tables
+and the interface. A tooth with a US-ESR solution gets the same age with
+`"US-AU"`.
+
 To compare with ages from DATA (Grün 2009), note its conventions: water as
 % of the wet mass (EPRdating uses the dry mass, `w_dry = w_wet / (1 − w_wet)`),
 the 234U/238U entered is the initial ratio (`u234_u238_is="initial"`), radon
@@ -641,7 +658,7 @@ One row per sample. The error of a quantity goes in the column ending in
 `_err`, or in the same cell (`60 ± 3`). Only the columns that are needed have
 to be there; a wrong or misspelt column is reported, never ignored, and a row
 with a problem does not stop the others. A row can be a tooth, a clay, a
-US-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate. The errors come from the
+US-ESR, AU-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate. The errors come from the
 error budget unless `n=` asks for a Monte Carlo. From a terminal:
 `python -m eprdating samples.csv -o ages.csv --joint`.
 

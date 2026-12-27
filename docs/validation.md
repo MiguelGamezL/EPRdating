@@ -138,6 +138,11 @@ Shao et al. (2015) and Yu et al. (2026, De Nadale cave). Details:
   one-group method.
 - A sample at the closed-system U-series bound (CN-55) is flagged as
   marginal by the Monte Carlo instead of being given a spurious age.
+- The AU-ESR model (Shao et al. 2012) gives back the *n* published for the
+  teeth of Fumane and Isoletta, from their isotope ratios and at their age,
+  within its error in 6 of 8 tissues. Its four ages in Fumane come out 6 %
+  younger on average, as the US-ESR ages of the same study
+  ([`PUBLISHED_FINDINGS.md`](../tests/validation/PUBLISHED_FINDINGS.md)).
 - The alternative CSUS-ESR model (Grün 2000) passes a synthetic round trip
   and gives ages 3–4 % older than US-ESR for the De Nadale teeth.
 

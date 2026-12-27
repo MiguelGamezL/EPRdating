@@ -15,7 +15,7 @@ measurements to an age with its uncertainty:
 
 ```
 EPR spectra ──► intensities ──► dose response ──► De ──────┐
-                                                           ├──► age: EU, LU, US, US-ESR, CSUS-ESR (Monte Carlo)
+                                                           ├──► age: EU, LU, US, US-ESR, AU-ESR, CSUS-ESR (Monte Carlo)
 HPGe spectra ─► sediment U, Th, K ─► dose rate ────────────┘
                                          ▲
 tooth U-series data ─► uptake model ─────┘
@@ -33,8 +33,8 @@ tooth U-series data ─► uptake model ─────┘
   loss, beta attenuation per U-series segment in
   sediment/cementum/enamel/dentine layers (one-group theory, or curves
   simulated with Geant4), energy-dependent alpha efficiency.
-- **Age:** EU, LU and US uptake, combined U-series/ESR (US-ESR) and CSUS-ESR;
-  Monte Carlo over every input, geometry included.
+- **Age:** EU, LU and US uptake, combined U-series/ESR (US-ESR), AU-ESR for
+  tissues that lost uranium, and CSUS-ESR; Monte Carlo over every input, geometry included.
 - **Clays:** kaolinite and others, with the alpha dose of the rock, quartz
   grains, radon and the decay of the parents; ages in Ma.
 - **Several samples:** ages from a table (CSV or Excel), joint age that keeps
@@ -222,13 +222,13 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 |---|---|
 | `doseresponse` | additive-dose fits (SSE, EXPLIN, DSE, LIN), weighting, Dmax cut, covariance and bootstrap De |
 | `dose_rate` | conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013), water correction, alpha efficiency, cosmic dose rate (Prescott & Hutton 1994) |
-| `uptake` | US model `U(t) = U_m (t/T)^(p+1)`; EU (p = −1), LU (p = 0) |
+| `uptake` | US model `U(t) = U_m (t/T)^(p+1)`; EU (p = −1), LU (p = 0); AU model, with uranium that can leave the tissue (Shao et al. 2012) |
 | `series` | U-series ingrowth after uptake (234U, 230Th, 231Pa), radon loss, measured or initial 234U/238U |
 | `onegroup` | one-group (double-P0) beta transport in planar layers (O'Brien et al. 1964; Brennan et al. 1997), per emitter and per U-series segment |
 | `betakernel` | beta attenuation curves simulated with Geant4, `ToothLayers(transport="geant4")` |
 | `beta` | fixed beta geometry factors, as an alternative to `onegroup` |
 | `alpha` | energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
-| `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); CSUS-ESR (Grün 2000) with `age(model="CSUS")`; Monte Carlo with the fraction of draws that solve |
+| `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); AU-ESR (Shao et al. 2012) with `model="AU"`, or `"US-AU"` to use it only where uranium was lost; CSUS-ESR (Grün 2000) with `model="CSUS"`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
 | `clay` | dose rate and age of clays, He⁺ fluence to dose |
 | `batch` | ages of the samples of a table (`python -m eprdating`) |
@@ -251,7 +251,10 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
    1 % (`GEANT4_FINDINGS.md`). Both options take the layers as plane.
 2. **US-ESR near the closed-system bound.** Those samples may have no nominal
    solution. The Monte Carlo then gives the fraction of draws that solve, and
-   the age is flagged as *marginal* below 80 %.
+   the age is flagged as *marginal* below 80 %. `model="US-AU"` dates them with
+   the AU model, which assumes one continuous history: an uptake rate that
+   changes linearly with time, with the uranium leaving at the 234U/238U it
+   came in with. A sudden loss is not described by it.
 3. **Material compositions are inputs, not uncertainties.** Enamel is
    hydroxyapatite, sediment silica and dentine 70 % mineral, 20 % collagen,
    10 % water by default; any composition can be given (`compound`,
@@ -350,6 +353,7 @@ pytest -m epraya            # EPRAYA integration (needs the extra)
 - Guérin G., Mercier N., Adamiec G. (2011) Dose-rate conversion factors: update. *Ancient TL* 29, 5–8. doi:10.26034/la.atl.2011.443
 - Brennan B.J., Rink W.J., Rule E.M., Schwarcz H.P., Prestwich W.V. (1999) The ROSY ESR dating program. *Ancient TL* 17, 45–53. doi:10.26034/la.atl.1999.307
 - Grün R. (2000) An alternative model for open system U-series/ESR age calculations: (closed system U-series)-ESR, CSUS-ESR. *Ancient TL* 18, 1–4. doi:10.26034/la.atl.2000.313
+- Shao Q., Bahain J.-J., Falguères C., Dolo J.-M., Garcia T. (2012) A new U-uptake model for combined ESR/U-series dating of tooth enamel. *Quaternary Geochronology* 10, 406–411.
 - Shao Q., Bahain J.-J., Dolo J.-M., Falguères C. (2014) Monte Carlo approach to calculate US-ESR age and age uncertainty for tooth enamel. *Quaternary Geochronology* 22, 99–106.
 - Shao Q., Chadam J., Grün R., Falguères C., Dolo J.-M., Bahain J.-J. (2015) The mathematical basis for the US-ESR dating method. *Quaternary Geochronology* 30, 1–8.
 - Carvajal E., Montes L., Almanza O.A. (2011) Quaternary dating by electron spin resonance (ESR) applied to human tooth enamel. *Earth Sciences Research Journal* 15(2), 115–120. https://revistas.unal.edu.co/index.php/esrj/article/view/27715

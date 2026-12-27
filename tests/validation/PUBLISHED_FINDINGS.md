@@ -59,8 +59,10 @@ no copy errors in the numbers, but it did correct some of the context:
   or have enamel U below detection. ROSY's one-group beta attenuation
   cannot be recomputed without the thickness. The reason for each is
   recorded in its file (`benchmark_reason`).
-- **Models EPRdating does not compute** are not compared: AU-ESR (Fumane),
-  ages combined over laboratories (Rising Star), and minimum ages.
+- **AU-ESR ages** (4, Fumane) are compared apart, since the paper does not
+  name the program that calculated them (section 6).
+- **Ages combined over laboratories** (Rising Star) and minimum ages are not
+  compared.
 - **Not reachable here:** Jebel Irhoud, Lida Ajer, Misliya, Mala Balanica,
   Callabonna, the Laos molar and El Mnasra. Their supplements were images,
   .doc files, or blocked.
@@ -211,3 +213,40 @@ with the age, such as EPRdating's per-sample JSON, removes this problem.
 | `published_cases.py` | conventions and recomputation |
 | `test_published_ages.py` | tests |
 | `tools/plot_published_ages.py` | figure |
+
+### 6. AU-ESR ages
+
+The AU model (Shao et al. 2012) is compared in two steps.
+
+**The parameter n.** At the published age, *n* only depends on the measured
+234U/238U and 230Th/234U:
+
+| Tooth | Age (ka) | Tissue | Published n (1/ka) | EPRdating |
+|---|---|---|---|---|
+| Fumane FU0006 | 134 | dentine | −0.0108 ± 0.0006 | −0.0110 |
+| Fumane FU0009 | 104 | enamel | −0.0121 ± 0.0144 | −0.0149 |
+| Fumane FU0009 | 104 | dentine | −0.0058 ± 0.0091 | −0.0157 |
+| Fumane FU9623 | 186 | enamel | −0.0082 ± 0.0009 | −0.0085 |
+| Fumane FU9623 | 186 | dentine | −0.0061 ± 0.0010 | −0.0061 |
+| Fumane FU9624 | 152 | enamel | −0.0094 ± 0.0007 | −0.0104 |
+| Fumane FU9624 | 152 | dentine | −0.0094 ± 0.0008 | −0.0094 |
+| Isoletta ISOL1401 (Pereira et al. 2018) | 370 | enamel | −0.0031 ± 0.0004 | −0.0031 |
+
+The dentine of ISOL1401 follows the US model, with p = −0.578 ± 0.063
+published and −0.587 calculated. The copy of that paper that was read does not
+show the minus signs of its two parameters; the measured ratios only allow
+negative values.
+
+**The age.** In Fumane, with the factors of Guérin et al. (2011):
+
+| Tooth | Model | Published (ka) | EPRdating (ka) | Difference |
+|---|---|---|---|---|
+| FU0006 | US in the enamel, AU in the dentine | 134 ± 9 | 121.9 | −9.0 % |
+| FU0009 | AU | 104 ± 41 | 107.4 | +3.3 % |
+| FU9623 | AU | 186 ± 17 | 165.9 | −10.8 % |
+| FU9624 | AU | 152 ± 14 | 139.1 | −8.5 % |
+
+The mean, −6.3 %, is that of the seven US-ESR ages of the same study (−6.5 %).
+It comes from the dentine and internal doses, which EPRdating finds higher:
+the radon lost by the tissues was measured but is not printed, so it is not
+corrected here, and the one-group beta factors add their part (section 1).

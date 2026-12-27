@@ -414,8 +414,12 @@ def _conventions(tooth: ToothSample, us: USESRSample | None, model: str, mc) -> 
     if us is not None:
         rows.append([tr("Uranium uptake"), {
             "US": tr("US-ESR: p of each tissue solved together with the age from its U-series ratios"),
+            "AU": tr("AU-ESR: the uptake rate of each tissue changes linearly with time and can become a loss; n is "
+                     "solved together with the age from its U-series ratios"),
+            "US-AU": tr("US-ESR, and AU-ESR in the tissues that lost uranium: p or n of each tissue solved together "
+                        "with the age from its U-series ratios"),
             "CSUS": tr("CSUS-ESR: uranium taken up at the closed-system U-series age of each tissue"),
-        }[model]])
+        }[model.upper()]])
     rows.append([tr("Daughters of uranium"), tr("grow in after the uptake") if tooth.ingrowth
                  else tr("taken in secular equilibrium")])
     rows.append(["²³⁴U/²³⁸U", tr("activity ratio measured today") if tooth.u234_u238_is == "present" or us is not None
@@ -574,7 +578,7 @@ def write_report(path: str | Path, sample=None, **kw) -> Path:
         (``n=0``: no Monte Carlo) with ``seed``.
     budget : an :class:`~eprdating.ErrorBudget`, or ``True`` / ``False`` to
         compute it or leave it out.
-    model : "US" or "CSUS", for a :class:`~eprdating.USESRSample`.
+    model : "US", "AU", "US-AU" or "CSUS", for a :class:`~eprdating.USESRSample`.
     name, site, laboratory, author, notes : free text for the heading.
     dose_unit : unit of the added doses of ``dose_response`` and ``aliquots``:
         "Gy", or "kGy", the default for clays.
@@ -816,7 +820,9 @@ def _age_section(mc) -> str:
         else:
             rows += [[f"p, {tr(t)}", f"{p:.3g}"] for t, p in
                      (("enamel", r.p_enamel), ("dentine", r.p_dentine), ("cementum", r.p_cementum)) if p is not None]
-        rows.append([tr("Lower bound from the U-series"), f"{r.min_age:.4g} ka"])
+        rows += [[f"n, {tr(t)}", f"{n:.3g} ka⁻¹"] for t, n in (r.n_au or {}).items()]
+        if not r.n_au:
+            rows.append([tr("Lower bound from the U-series"), f"{r.min_age:.4g} ka"])
     out = f"<h2>{_e(tr('Age'))}</h2>" + _figure(plot.plot_age_distribution(mc).figure,
                                                 tr("Distribution of the Monte Carlo ages")) + _table(rows)
     if isinstance(mc, USESRMC) and mc.marginal:

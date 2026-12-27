@@ -10,7 +10,7 @@ with the conventions of the program each study used. See
 import math
 
 import pytest
-from published_cases import benchmark, build, late_dentine_p, load_studies, recompute
+from published_cases import AU_MODELS, benchmark, build, late_dentine_p, load_studies, recompute
 
 pytestmark = pytest.mark.validation
 
@@ -108,3 +108,13 @@ def test_excluded_cases_are_documented():
             assert st.get("benchmark_reason"), sid
     assert any(r.get("excluded", "").startswith("the printed dentine U") for r in ROWS)
     assert all(math.isfinite(r["ours"]) for r in COMPARED)
+
+
+def test_au_esr_ages():
+    """AU-ESR (Shao et al. 2012) in Fumane: the same offset as the US-ESR ages of the study."""
+    rows = [r for r in benchmark(AU_MODELS) if r["model"].upper() in AU_MODELS]
+    assert len(rows) == 4 and all(r["status"] == "ok" for r in rows)
+    mean = sum(_dev(r) for r in rows) / 4
+    us = [_dev(r) for r in COMPARED if r["study"] == "falgueres2025_fumane"]
+    assert mean == pytest.approx(sum(us) / len(us), abs=2.0)
+    assert max(abs(_dev(r)) for r in rows) < 12

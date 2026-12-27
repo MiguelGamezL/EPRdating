@@ -113,7 +113,7 @@ def test_u_series_rows():
     ({"material": "wood"}, "tooth or clay"),
     ({"quartz": "0.2"}, "not for this material"),
     ({"uptake_enamel": "XU"}, "EU, LU"),
-    ({"th230_u234_enamel": "0.3"}, "US or CSUS in model"),
+    ({"th230_u234_enamel": "0.3"}, "US, US-AU, AU or CSUS in model"),
 ])
 def test_a_wrong_row_does_not_stop_the_others(change, message):
     b = run_batch([TOOTH, {**TOOTH, "sample": "bad", **change}, {**TOOTH, "sample": "T3"}])

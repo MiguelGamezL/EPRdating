@@ -100,9 +100,11 @@ class AgePanel(ResultPanel):
         self.k_alpha = v("Alpha efficiency k", 0.13, 0.02)
         self.alpha_mode = T.options(w.Dropdown(options=["constant", "energy"], value="constant", **FULL),
                                     lambda: [(tr("constant"), "constant"), (tr("follows the alpha energy"), "energy")])
-        self.uptake_mode = T.options(w.Dropdown(options=["assumed", "US", "CSUS"], value="assumed", **FULL),
+        self.uptake_mode = T.options(w.Dropdown(options=["assumed", "US", "US-AU", "AU", "CSUS"], value="assumed", **FULL),
                                      lambda: [(tr("assumed (early, linear or p)"), "assumed"),
                                               (tr("US-ESR, from U-series ratios"), "US"),
+                                              (tr("US-ESR, and AU-ESR in tissues that lost uranium"), "US-AU"),
+                                              (tr("AU-ESR in every tissue"), "AU"),
                                               (tr("CSUS-ESR, from U-series ratios"), "CSUS")])
         self.uptake_mode.observe(lambda _: self._visibility(), names="value")
         self.up_e, self.p_e, self._up_e = self._uptake_field("Uptake in the enamel")
@@ -439,9 +441,13 @@ class AgePanel(ResultPanel):
             out += message(tr("Only {f} of the draws have a solution: the age is conditional on them.",
                               f=f"{self.mc.solved_fraction:.0%}"), "warn")
         r = self.result
-        if getattr(r, "model", "") == "US" and hasattr(r, "p_enamel"):
+        if getattr(r, "model", "") in ("US", "AU", "US-AU") and hasattr(r, "p_enamel"):
             ps = [f"p ({tr(t)}) = {p:.2f}" for t, p in (("enamel", r.p_enamel), ("dentine", r.p_dentine))
                   if p is not None]
+            for t, n in (r.n_au or {}).items():
+                ps.append(f"n ({tr(t)}) = {n:.3g} ka⁻¹" + (
+                    " (" + tr("uranium leaving since {t} ka after burial", t=f"{-1 / n:.3g}") + ")"
+                    if n * r.age < -1 else ""))
             out += message("; ".join(ps))
         return out
 

@@ -162,6 +162,14 @@ ES: dict[str, str] = {
     "Uranium uptake": "Incorporación del uranio",
     "US-ESR: p of each tissue solved together with the age from its U-series ratios":
         "US-ESR: el p de cada tejido se resuelve junto con la edad a partir de sus razones de series del U",
+    "AU-ESR: the uptake rate of each tissue changes linearly with time and can become a loss; n is solved together "
+    "with the age from its U-series ratios":
+        "AU-ESR: la tasa de incorporación de cada tejido cambia linealmente con el tiempo y puede volverse una "
+        "pérdida; n se resuelve junto con la edad a partir de sus razones de series del U",
+    "US-ESR, and AU-ESR in the tissues that lost uranium: p or n of each tissue solved together with the age from its "
+    "U-series ratios":
+        "US-ESR, y AU-ESR en los tejidos que perdieron uranio: el p o el n de cada tejido se resuelve junto con la "
+        "edad a partir de sus razones de series del U",
     "CSUS-ESR: uranium taken up at the closed-system U-series age of each tissue":
         "CSUS-ESR: uranio incorporado en la edad de sistema cerrado por series del U de cada tejido",
     "Daughters of uranium": "Descendientes del uranio",
@@ -402,6 +410,9 @@ ES: dict[str, str] = {
     "Uptake in the cementum": "Incorporación en el cemento",
     "assumed (early, linear or p)": "supuesta (temprana, lineal o p)",
     "US-ESR, from U-series ratios": "US-ESR, con razones de series del U",
+    "US-ESR, and AU-ESR in tissues that lost uranium": "US-ESR, y AU-ESR en tejidos que perdieron uranio",
+    "AU-ESR in every tissue": "AU-ESR en todos los tejidos",
+    "uranium leaving since {t} ka after burial": "el uranio sale desde {t} ka después del enterramiento",
     "CSUS-ESR, from U-series ratios": "CSUS-ESR, con razones de series del U",
     "other: give p": "otra: escribir p",
     "k with the alpha energy": "k con la energía alfa",
@@ -514,8 +525,8 @@ ES: dict[str, str] = {
     "material: write tooth or clay, not {text}": "material: escribe tooth o clay, no {text}",
     "not for this material: {names}": "no corresponde a este material: {names}",
     "give cosmic, or depth_m with the site": "da cosmic, o depth_m con el sitio",
-    "write US or CSUS in model to use {names}": "escribe US o CSUS en model para usar {names}",
-    "model: write US or CSUS, not {text}": "model: escribe US o CSUS, no {text}",
+    "write US, US-AU, AU or CSUS in model to use {names}": "escribe US, US-AU, AU o CSUS en model para usar {names}",
+    "model: write US, US-AU, AU or CSUS, not {text}": "model: escribe US, US-AU, AU o CSUS, no {text}",
     "The row of {name} has more cells than columns": "La fila de {name} tiene más celdas que columnas",
     "{column}: write EU, LU or the value of p, not {text}": "{column}: escribe EU, LU o el valor de p, no {text}",
     "give {a} or {b}, not both": "da {a} o {b}, no ambos",
@@ -558,8 +569,8 @@ ES: dict[str, str] = {
     "EU, LU or the value of p": "EU, LU o el valor de p",
     "beta attenuation: one-group (default) or geant4": "atenuación beta: one-group (por defecto) o geant4",
     "beta_transport: write one-group or geant4, not {text}": "beta_transport: escribe one-group o geant4, no {text}",
-    "US or CSUS to obtain the uptake from the U-series ratios":
-        "US o CSUS para obtener la incorporación de las razones de series de U",
+    "US, US-AU, AU or CSUS to obtain the uptake from the U-series ratios":
+        "US, US-AU, AU o CSUS para obtener la incorporación de las razones de series de U",
     "234U/238U of the enamel": "234U/238U del esmalte",
     "234U/238U of the dentine": "234U/238U de la dentina",
     "234U/238U of the cementum": "234U/238U del cemento",
