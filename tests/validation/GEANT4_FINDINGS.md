@@ -44,11 +44,13 @@ DosiVox, 2000 µm of dentine. Dose over the infinite-matrix dose, and difference
 | 1000 | sediment | K | 0.116 | +26 % | +3 % |
 | 500 | enamel | U | 0.562 | −6 % | 0 % |
 | 500 | enamel | Th | 0.609 | −9 % | +1 % |
+| 500 | enamel | K | 0.578 | −13 % | −1 % |
 | 500 | dentine | U | 0.205 | +8 % | 0 % |
 | 500 | dentine | Th | 0.186 | +12 % | 0 % |
 | 500 | dentine | K | 0.201 | +16 % | +3 % |
 | 500 | sediment | U | 0.219 | +8 % | −1 % |
 | 500 | sediment | Th | 0.192 | +16 % | −1 % |
+| 500 | sediment | K | 0.207 | +18 % | +2 % |
 
 Whole teeth with Geant4, difference of each option with them:
 

@@ -34,8 +34,8 @@
   {"enamel_um": 1000, "source": "enamel", "fraction": {"U": 0.7175, "Th": 0.7511, "K": 0.7604}},
   {"enamel_um": 1000, "source": "dentine", "fraction": {"U": 0.1318, "Th": 0.1159, "K": 0.1137}},
   {"enamel_um": 1000, "source": "sediment", "fraction": {"U": 0.1362, "Th": 0.1203, "K": 0.1161}},
-  {"enamel_um": 500, "source": "enamel", "fraction": {"U": 0.5625, "Th": 0.6087}},
+  {"enamel_um": 500, "source": "enamel", "fraction": {"U": 0.5625, "Th": 0.6087, "K": 0.5777}},
   {"enamel_um": 500, "source": "dentine", "fraction": {"U": 0.2052, "Th": 0.1856, "K": 0.201}},
-  {"enamel_um": 500, "source": "sediment", "fraction": {"U": 0.2188, "Th": 0.1919}}
+  {"enamel_um": 500, "source": "sediment", "fraction": {"U": 0.2188, "Th": 0.1919, "K": 0.2071}}
  ]
 }
