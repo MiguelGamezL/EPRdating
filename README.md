@@ -243,58 +243,50 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 
 ## Known limitations
 
-1. **U-series conventions differ between programs.** Daughter ingrowth
-   (234U, 230Th, 231Pa), radon loss and a measured 234U/238U per tissue are
-   modelled, with segment fractions from Adamiec & Aitken (1998)
-   (`tools/derive_u_series_partition.py`); *p* comes from U-series data with
-   `USESRSample` (US-ESR, CSUS-ESR). The p–T relation reproduces DATA and
-   USESR. Ages differ from theirs only through the beta doses: EPRdating
-   attenuates each U-series segment with the one-group method (as ROSY), so
-   its ages come out 1–7 % younger than USESR's; DATA's single chain factor
-   is available with `beta_by_segment=False` (see `DATA_FINDINGS.md`,
-   `USESR_FINDINGS.md`, `PUBLISHED_FINDINGS.md`). Samples at the
-   closed-system U-series bound may have no nominal solution; the Monte
-   Carlo then reports the fraction of draws that solve and flags the age as
-   *marginal* below 80 %.
-2. **Material compositions are inputs, not uncertainties.** Enamel is
+1. **Beta attenuation.** The one-group theory, the default, gives more beta
+   dose from the dentine and the sediment than Monte Carlo transport (6–14 %
+   for U and Th and some 20 % for K, with 1 mm of enamel). With it, the
+   published ages calculated with DATA and USESR come out 3–4 % younger on
+   average; with `ToothLayers(transport="geant4")` the mean difference is below
+   1 % (`GEANT4_FINDINGS.md`). Both options take the layers as plane.
+2. **US-ESR near the closed-system bound.** Those samples may have no nominal
+   solution. The Monte Carlo then gives the fraction of draws that solve, and
+   the age is flagged as *marginal* below 80 %.
+3. **Material compositions are inputs, not uncertainties.** Enamel is
    hydroxyapatite, sediment silica and dentine 70 % mineral, 20 % collagen,
    10 % water by default; any composition can be given (`compound`,
-   `mixture`, `sediment_material`, `dentine_material`). Thicknesses,
-   stripping, densities and water contents are sampled in the Monte Carlo,
-   compositions are not; their effect on the beta factors is ≤ 2–3 %
-   (calcite instead of quartz: −2 % sediment factor; dentine mineral 60–80 %:
-   < 1 %).
-3. **Environmental histories are piecewise constant.** Sediment water,
-   cosmic dose rate (from a burial-depth history, `cosmic_history`) and
-   gamma can change during burial (`History`); each segment value is
-   sampled in the Monte Carlo, the break times are fixed. The internal
-   components (enamel, dentine, cementum water and the beta factors of the
-   tooth) keep their present-day values.
-4. **Reference data.** The three conversion-factor sets match the papers and
-   an independent transcription (R package Luminescence); Guérin et al.
-   (2011) give no uncertainties, so the relative ones of Adamiec & Aitken
-   (1998) are carried, as in DRAC. The cosmic dose rate (Prescott & Hutton
-   1994, DRAC's tables) agrees with Luminescence's within 2.5 %; under less
-   than ~1.5 hg/cm² (about 0.8 m of sediment) the two fits of the soft
-   component differ by up to 7 % (`tests/test_reference_data.py`).
+   `mixture`, `sediment_material`, `dentine_material`). The Monte Carlo samples
+   thicknesses, stripping, densities and water contents, but not
+   compositions, which change the beta factors by 2–3 % at most (calcite
+   instead of quartz: −2 % in the sediment factor). The Geant4 curves were
+   simulated for silica and the default dentine, and take other compositions
+   only through their stopping power and attenuation.
+4. **Environmental histories are piecewise constant.** Sediment water, cosmic
+   dose rate (from a burial-depth history, `cosmic_history`) and gamma can
+   change during burial (`History`); each segment value is sampled in the
+   Monte Carlo, the break times are fixed. The water of the dental tissues and
+   the beta factors of the tooth keep their present-day values.
 5. **Alpha escape at layer surfaces** is optional (`alpha_escape=True`,
-   needs a `ToothLayers` geometry; off by default, as in DATA). It matters
-   only for enamel not stripped beyond the alpha range (12–40 µm): ~1 % of
-   the enamel alpha dose for 300 µm, plus the alphas entering from dentine
-   and sediment. Tracks are straight with constant stopping per emitter;
-   the incoming alpha dose from dentine is ~12 % above ROSY's (a
-   component below 1 % of the total in realistic cases).
+   needs a `ToothLayers` geometry; off by default). It matters only for enamel
+   not stripped beyond the alpha range (12–40 µm): ~1 % of the enamel alpha
+   dose for 300 µm, plus the alphas entering from dentine and sediment. Tracks
+   are straight, with constant stopping per emitter.
 6. **Radon loss from the sediment** is entered as a 226Ra deficit
    (`Sediment(U_ra226=...)`) and lowers only the 226Ra-onward part of the U
-   chain (about 59 % of its beta dose). Published USESR values behave as if
-   the loss removed the whole U-chain beta (Rising Star, `PUBLISHED_FINDINGS.md`).
-7. **One-group beta attenuation.** The theory gives more beta dose from the
-   dentine and the sediment than Monte Carlo transport (6–14 % for U and Th
-   and some 20 % for K, with 1 mm of enamel), so ages come out 2–5 % younger than with
-   `ToothLayers(transport="geant4")`. It stays as the default because it is
-   the method of ROSY and of the validation above.
-8. **Dentine thickness.** When it is unknown the default is 2000 µm, within
-   ~1 % of an infinitely thick dentine for the beta dose to the enamel.
+   chain (about 58 % of its beta dose).
+7. **Reference data.** Guérin et al. (2011) give no uncertainties for their
+   conversion factors, so the relative ones of Adamiec & Aitken (1998) are
+   used, as in DRAC. Under less than ~1.5 hg/cm² of cover (about 0.8 m of
+   sediment) the two published fits of the soft cosmic component differ by up to
+   7 %.
+8. **Dentine thickness.** When it is unknown the default is 2000 µm; the beta
+   dose it gives to the enamel is within 1–2 % of that of an infinitely thick
+   dentine.
+9. **Clays.** Uranium and thorium are constant in time apart from their decay:
+   a gain or loss after the clay formed is not modelled, nor is a water content
+   that changes. The correction for quartz grains has been checked with one
+   published sample, and De from clay spectra has not been compared with another
+   laboratory (`CLAY_FINDINGS.md`).
 
 ## Roadmap
 
