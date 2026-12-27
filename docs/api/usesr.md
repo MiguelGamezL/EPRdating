@@ -67,7 +67,13 @@ the closed-system U-series bound, or affected by uranium leaching).
 
 *dataclass* `USESRResult(age: float | None, p_enamel: float | None, p_dentine: float | None, r_in_enamel: float | None, r_in_dentine: float | None, min_age: float, status: str, detail: AgeResult | None = None, p_cementum: float | None = None, model: str = 'US', uptake_ka: dict[str, float] | None = None, n_au: dict[str, float] | None = None)`
 
-USESRResult(age: 'float | None', p_enamel: 'float | None', p_dentine: 'float | None', r_in_enamel: 'float | None', r_in_dentine: 'float | None', min_age: 'float', status: 'str', detail: 'AgeResult | None' = None, p_cementum: 'float | None' = None, model: 'str' = 'US', uptake_ka: 'dict[str, float] | None' = None, n_au: 'dict[str, float] | None' = None)
+Age of a `USESRSample` and the uptake of each tissue.
+
+`p_*` is the uptake parameter of the tissues that follow the US model and
+`n_au` that of those that follow the AU model; `r_in_*` the 234U/238U of
+the uranium that entered. Without a solution `status` is
+`"no_solution"`, the age is `None` and `summary` says why.
+`detail` holds the dose rates.
 
 **Members**
 

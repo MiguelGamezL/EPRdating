@@ -167,6 +167,15 @@ class UseriesData:
 
 @dataclass
 class USESRResult:
+    """Age of a :class:`USESRSample` and the uptake of each tissue.
+
+    ``p_*`` is the uptake parameter of the tissues that follow the US model and
+    ``n_au`` that of those that follow the AU model; ``r_in_*`` the 234U/238U of
+    the uranium that entered. Without a solution ``status`` is
+    ``"no_solution"``, the age is ``None`` and :meth:`summary` says why.
+    ``detail`` holds the dose rates.
+    """
+
     age: float | None  # ka
     p_enamel: float | None
     p_dentine: float | None
@@ -203,7 +212,8 @@ class USESRResult:
     def _summary_au(self) -> str:
         if self.status != "ok":
             return (f"No {self.model}-ESR solution: no uptake and loss of uranium that change linearly with time "
-                    f"reproduce the U-series ratios and De together.")
+                    f"reproduce the U-series ratios and De together. There may be one within the errors of the "
+                    f"ratios: USESRSample.age_mc gives the age and the fraction of draws that solve.")
         parts = []
         for tissue, p in (("enamel", self.p_enamel), ("dentine", self.p_dentine), ("cementum", self.p_cementum)):
             if tissue in (self.n_au or {}):
@@ -279,6 +289,8 @@ class USESRMC:
             if self.nominal.status != "ok" and self.nominal.model in ("US", "CSUS"):
                 text += (f" The nominal inputs have none (dose reached before the U-series "
                          f"bound, {self.nominal.min_age:.4g} ka).")
+            elif self.nominal.status != "ok":
+                text += " The nominal inputs have none."
         return text
 
 

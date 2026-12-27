@@ -1,0 +1,2645 @@
+{
+ "study_id": "bahain2021_italy",
+ "reference": "Bahain J.-J., Voinchet P., Vietti A., Shao Q., Tombret O., Pereira A., Nomade S., Falguères C. (2021) ESR/U-series and ESR dating of several Middle Pleistocene Italian sites: Comparison with 40Ar/39Ar chronology. Quaternary Geochronology 63, 101151. https://doi.org/10.1016/j.quageo.2021.101151",
+ "url": "https://doi.org/10.1016/j.quageo.2021.101151 (copy provided by M.E. Gámez-López)",
+ "software": "USESR, AUESR and combined ESR (Shao et al. 2014)",
+ "conventions": {
+  "conversion_factors": "Guérin et al. 2011",
+  "k_alpha": [
+   0.13,
+   0.02
+  ],
+  "beta_attenuation": "Brennan et al. 1997",
+  "water_basis": "wet",
+  "u234_u238_meaning": "measured present-day",
+  "radon_loss": "222Rn/230Th of each tissue in Table 4 (Bahain et al. 1992)",
+  "cosmic": "Prescott & Hutton 1994, included in gamma + cosmic",
+  "gamma_source": "in situ (TL dosimeters at La Polledrara, Inspector 1000 elsewhere) and laboratory gamma spectrometry",
+  "enamel_water_pct": 0,
+  "dentine_water_pct": [
+   7,
+   null
+  ],
+  "sediment_water_pct": [
+   15,
+   5
+  ],
+  "models": "US (regular type), AU or both (italics) in Table 5; the parameters n are those below 0.01 in absolute value"
+ },
+ "samples": [
+  {
+   "sample": "Po2012-01",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1665.0,
+    169.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     9.89,
+     0.26
+    ],
+    "u234_u238": [
+     1.131,
+     0.021
+    ],
+    "th230_u234": [
+     0.76,
+     0.034
+    ],
+    "rn222_th230": 0.612,
+    "apparent_age_ka": "149 + 16/-13",
+    "thickness_um": [
+     1270.0,
+     159.0
+    ],
+    "removed_outer_um": [
+     32.0,
+     4.0
+    ],
+    "removed_inner_um": [
+     172.0,
+     21.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     342.83,
+     9.12
+    ],
+    "u234_u238": [
+     1.215,
+     0.008
+    ],
+    "th230_u234": [
+     0.658,
+     0.03
+    ],
+    "rn222_th230": 0.351,
+    "apparent_age_ka": "112 ± 9",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      1779.0,
+      868.0
+     ],
+     "beta_total": [
+      708.0,
+      183.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      5203.0,
+      888.0
+     ]
+    },
+    "p_enamel": [
+     0.28,
+     0.248
+    ],
+    "p_dentine": [
+     -0.36,
+     0.151
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      320.0,
+      44.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-02",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1902.0,
+    105.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     10.11,
+     0.33
+    ],
+    "u234_u238": [
+     1.148,
+     0.039
+    ],
+    "th230_u234": [
+     0.798,
+     0.039
+    ],
+    "rn222_th230": 1.0,
+    "apparent_age_ka": "164 + 23/-18",
+    "thickness_um": [
+     1323.0,
+     165.0
+    ],
+    "removed_outer_um": [
+     6.0,
+     1.0
+    ],
+    "removed_inner_um": [
+     116.0,
+     14.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     294.18,
+     9.96
+    ],
+    "u234_u238": [
+     1.172,
+     0.033
+    ],
+    "th230_u234": [
+     0.617,
+     0.027
+    ],
+    "rn222_th230": 0.395,
+    "apparent_age_ka": "101 + 8/-7",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      2691.0,
+      696.0
+     ],
+     "beta_total": [
+      1150.0,
+      212.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      6557.0,
+      729.0
+     ]
+    },
+    "p_enamel": [
+     0.221,
+     0.172
+    ],
+    "p_dentine": [
+     -0.593,
+     0.027
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      290.0,
+      28.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-03",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1845.0,
+    141.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     23.52,
+     0.83
+    ],
+    "u234_u238": [
+     1.153,
+     0.044
+    ],
+    "th230_u234": [
+     0.629,
+     0.032
+    ],
+    "rn222_th230": 0.321,
+    "apparent_age_ka": "105 + 10/-9",
+    "thickness_um": [
+     1124.0,
+     140.0
+    ],
+    "removed_outer_um": [
+     86.0,
+     11.0
+    ],
+    "removed_inner_um": [
+     191.0,
+     24.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     283.76,
+     8.81
+    ],
+    "u234_u238": [
+     1.215,
+     0.031
+    ],
+    "th230_u234": [
+     0.575,
+     0.025
+    ],
+    "rn222_th230": 0.39,
+    "apparent_age_ka": "90 + 7/-6",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      2361.0,
+      487.0
+     ],
+     "beta_total": [
+      1074.0,
+      52.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      6151.0,
+      702.0
+     ]
+    },
+    "p_enamel": [
+     0.58,
+     0.287
+    ],
+    "p_dentine": [
+     0.208,
+     0.234
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      300.0,
+      29.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-04",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1718.0,
+    48.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     13.8,
+     0.49
+    ],
+    "u234_u238": [
+     1.387,
+     0.053
+    ],
+    "th230_u234": [
+     0.704,
+     0.034
+    ],
+    "rn222_th230": 0.497,
+    "apparent_age_ka": "122 + 12/-11",
+    "thickness_um": [
+     1394.0,
+     174.0
+    ],
+    "removed_outer_um": [
+     114.0,
+     14.0
+    ],
+    "removed_inner_um": [
+     43.0,
+     5.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     326.73,
+     8.79
+    ],
+    "u234_u238": [
+     1.209,
+     0.026
+    ],
+    "th230_u234": [
+     0.646,
+     0.026
+    ],
+    "rn222_th230": 0.426,
+    "apparent_age_ka": "108 + 8/-7",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      3008.0,
+      955.0
+     ],
+     "beta_total": [
+      1902.0,
+      530.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      7626.0,
+      1093.0
+     ]
+    },
+    "p_enamel": [
+     -0.538,
+     0.135
+    ],
+    "p_dentine": [
+     -0.683,
+     0.112
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      183.0,
+      23.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-05",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1421.0,
+    89.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     9.98,
+     0.28
+    ],
+    "u234_u238": [
+     1.185,
+     0.023
+    ],
+    "th230_u234": [
+     0.699,
+     0.033
+    ],
+    "rn222_th230": 0.557,
+    "apparent_age_ka": "125 + 12/-11",
+    "thickness_um": [
+     1238.0,
+     155.0
+    ],
+    "removed_outer_um": [
+     78.0,
+     10.0
+    ],
+    "removed_inner_um": [
+     109.0,
+     14.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     273.0,
+     9.22
+    ],
+    "u234_u238": [
+     1.239,
+     0.036
+    ],
+    "th230_u234": [
+     0.633,
+     0.033
+    ],
+    "rn222_th230": 0.533,
+    "apparent_age_ka": "105 + 10/-9",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      1472.0,
+      314.0
+     ],
+     "beta_total": [
+      1230.0,
+      200.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      5418.0,
+      375.0
+     ]
+    },
+    "p_enamel": [
+     0.304,
+     0.114
+    ],
+    "p_dentine": [
+     -0.076,
+     0.088
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      317.0,
+      20.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-06",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1500.0,
+    104.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     8.92,
+     0.25
+    ],
+    "u234_u238": [
+     1.164,
+     0.024
+    ],
+    "th230_u234": [
+     0.679,
+     0.037
+    ],
+    "rn222_th230": 0.65,
+    "apparent_age_ka": "119 + 13/-12",
+    "thickness_um": [
+     1339.0,
+     167.0
+    ],
+    "removed_outer_um": [
+     155.0,
+     19.0
+    ],
+    "removed_inner_um": [
+     225.0,
+     28.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     340.53,
+     11.61
+    ],
+    "u234_u238": [
+     1.252,
+     0.034
+    ],
+    "th230_u234": [
+     0.503,
+     0.027
+    ],
+    "rn222_th230": 0.385,
+    "apparent_age_ka": "74 ± 6",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      1388.0,
+      528.0
+     ],
+     "beta_total": [
+      863.0,
+      233.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      4968.0,
+      578.0
+     ]
+    },
+    "p_enamel": [
+     1.076,
+     0.263
+    ],
+    "p_dentine": [
+     -0.128,
+     0.137
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      286.0,
+      28.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "Po2012-07",
+   "layer": "La Polledrara di Cecanibbio",
+   "De_Gy": [
+    1248.0,
+    35.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     5.72,
+     0.24
+    ],
+    "u234_u238": [
+     1.473,
+     0.061
+    ],
+    "th230_u234": [
+     0.724,
+     0.035
+    ],
+    "rn222_th230": 0.78,
+    "apparent_age_ka": "127 + 13/-11",
+    "thickness_um": [
+     1376.0,
+     172.0
+    ],
+    "removed_outer_um": [
+     75.0,
+     9.0
+    ],
+    "removed_inner_um": [
+     138.0,
+     17.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     396.22,
+     13.7
+    ],
+    "u234_u238": [
+     1.062,
+     0.03
+    ],
+    "th230_u234": [
+     0.654,
+     0.035
+    ],
+    "rn222_th230": 0.279,
+    "apparent_age_ka": "114 + 12/-11",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      1566.0,
+      338.0
+     ],
+     "beta_total": [
+      1928.0,
+      360.0
+     ],
+     "gamma_cosmic": [
+      2716.0,
+      40.0
+     ],
+     "total": [
+      6211.0,
+      495.0
+     ]
+    },
+    "p_enamel": [
+     -0.489,
+     0.084
+    ],
+    "p_dentine": [
+     -0.641,
+     0.068
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      201.0,
+      15.0
+     ]
+    },
+    "ar_ar_ka": [
+     324,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": "The parameter p of each tissue is the one that the U-series data of the other tissue give at the published age: the two rows seem to be in the opposite order."
+  },
+  {
+   "sample": "SN1001",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    1029.0,
+    31.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     2.45,
+     0.01
+    ],
+    "u234_u238": [
+     1.303,
+     0.004
+    ],
+    "th230_u234": [
+     0.897,
+     0.011
+    ],
+    "rn222_th230": 0.796,
+    "apparent_age_ka": "207 ± 8",
+    "thickness_um": [
+     1053.0,
+     132.0
+    ],
+    "removed_outer_um": [
+     12.0,
+     1.0
+    ],
+    "removed_inner_um": [
+     68.0,
+     8.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     103.67,
+     0.45
+    ],
+    "u234_u238": [
+     1.253,
+     0.003
+    ],
+    "th230_u234": [
+     0.95,
+     0.011
+    ],
+    "rn222_th230": 0.407,
+    "apparent_age_ka": "251 ± 12",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     40.76,
+     0.09
+    ],
+    "u234_u238": [
+     1.319,
+     0.004
+    ],
+    "th230_u234": [
+     1.133,
+     0.008
+    ],
+    "rn222_th230": 0.29,
+    "apparent_age_ka": ">500",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      643.0,
+      154.0
+     ],
+     "beta_dentine": [
+      1211.0,
+      211.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      3408.0,
+      301.0
+     ]
+    },
+    "p_enamel": [
+     -0.0038,
+     0.0005
+    ],
+    "p_dentine": [
+     -0.0042,
+     0.0005
+    ],
+    "p_cementum": [
+     -0.0051,
+     0.0005
+    ],
+    "ages_ka": {
+     "AU": [
+      302.0,
+      25.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "SN1002",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    1153.0,
+    20.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     2.96,
+     0.01
+    ],
+    "u234_u238": [
+     1.281,
+     0.004
+    ],
+    "th230_u234": [
+     0.765,
+     0.008
+    ],
+    "rn222_th230": 0.705,
+    "apparent_age_ka": "145 ± 4",
+    "thickness_um": [
+     1204.0,
+     151.0
+    ],
+    "removed_outer_um": [
+     13.0,
+     2.0
+    ],
+    "removed_inner_um": [
+     67.0,
+     8.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     121.74,
+     0.45
+    ],
+    "u234_u238": [
+     1.248,
+     0.004
+    ],
+    "th230_u234": [
+     0.831,
+     0.009
+    ],
+    "rn222_th230": 0.352,
+    "apparent_age_ka": "175 ± 6",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     108.95,
+     0.44
+    ],
+    "u234_u238": [
+     1.234,
+     0.004
+    ],
+    "th230_u234": [
+     0.84,
+     0.007
+    ],
+    "rn222_th230": 0.352,
+    "apparent_age_ka": "180 ± 5",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      584.0,
+      233.0
+     ],
+     "beta_dentine": [
+      1170.0,
+      329.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      3304.0,
+      430.0
+     ]
+    },
+    "p_enamel": [
+     -0.25,
+     0.15
+    ],
+    "p_dentine": [
+     -0.518,
+     0.111
+    ],
+    "p_cementum": [
+     -0.549,
+     0.106
+    ],
+    "ages_ka": {
+     "US": [
+      349.0,
+      45.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "SN0902",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    1193.0,
+    45.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     3.38,
+     0.01
+    ],
+    "u234_u238": [
+     1.223,
+     0.005
+    ],
+    "th230_u234": [
+     0.786,
+     0.005
+    ],
+    "rn222_th230": 0.662,
+    "apparent_age_ka": "155 ± 3",
+    "thickness_um": [
+     1273.0,
+     159.0
+    ],
+    "removed_outer_um": [
+     80.0,
+     10.0
+    ],
+    "removed_inner_um": [
+     32.0,
+     4.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     140.33,
+     0.43
+    ],
+    "u234_u238": [
+     1.204,
+     0.003
+    ],
+    "th230_u234": [
+     0.855,
+     0.005
+    ],
+    "rn222_th230": 0.419,
+    "apparent_age_ka": "190 ± 4",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     38.99,
+     0.11
+    ],
+    "u234_u238": [
+     1.319,
+     0.003
+    ],
+    "th230_u234": [
+     1.167,
+     0.007
+    ],
+    "rn222_th230": 0.307,
+    "apparent_age_ka": ">500",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      605.0,
+      160.0
+     ],
+     "beta_dentine": [
+      1072.0,
+      223.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      3237.0,
+      313.0
+     ]
+    },
+    "p_enamel": [
+     -0.0015,
+     0.0001
+    ],
+    "p_dentine": [
+     -0.0025,
+     0.0001
+    ],
+    "p_cementum": [
+     -0.0038,
+     0.0001
+    ],
+    "ages_ka": {
+     "AU": [
+      369.0,
+      33.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "SN0906",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    815.0,
+    26.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     1.35,
+     0.01
+    ],
+    "u234_u238": [
+     1.254,
+     0.006
+    ],
+    "th230_u234": [
+     1.114,
+     0.01
+    ],
+    "rn222_th230": 0.779,
+    "apparent_age_ka": ">500",
+    "thickness_um": [
+     1793.0,
+     224.0
+    ],
+    "removed_outer_um": [
+     58.0,
+     7.0
+    ],
+    "removed_inner_um": [
+     48.0,
+     6.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     67.27,
+     0.27
+    ],
+    "u234_u238": [
+     1.338,
+     0.006
+    ],
+    "th230_u234": [
+     1.048,
+     0.01
+    ],
+    "rn222_th230": 0.085,
+    "apparent_age_ka": "365 ± 31",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      438.0,
+      122.0
+     ],
+     "beta_total": [
+      563.0,
+      96.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      2554.0,
+      216.0
+     ]
+    },
+    "p_enamel": [
+     -0.0044,
+     0.0001
+    ],
+    "p_dentine": [
+     -0.0042,
+     0.0001
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "AU": [
+      319.0,
+      25.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "SN1003",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    698.0,
+    74.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     0.5,
+     0.01
+    ],
+    "u234_u238": [
+     1.23,
+     0.006
+    ],
+    "th230_u234": [
+     0.934,
+     0.012
+    ],
+    "rn222_th230": 0.79,
+    "apparent_age_ka": "241 ± 14",
+    "thickness_um": [
+     2328.0,
+     291.0
+    ],
+    "removed_outer_um": [
+     28.0,
+     4.0
+    ],
+    "removed_inner_um": [
+     56.0,
+     7.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     86.26,
+     0.21
+    ],
+    "u234_u238": [
+     1.328,
+     0.004
+    ],
+    "th230_u234": [
+     1.055,
+     0.009
+    ],
+    "rn222_th230": 0.363,
+    "apparent_age_ka": "384 ± 31",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      128.0,
+      272.0
+     ],
+     "beta_total": [
+      283.0,
+      126.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      1971.0,
+      335.0
+     ]
+    },
+    "p_enamel": [
+     -0.0033,
+     0.0001
+    ],
+    "p_dentine": [
+     -0.0037,
+     0.0001
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "AU": [
+      354.0,
+      47.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "SN1004",
+   "layer": "Guado San Nicola",
+   "De_Gy": [
+    887.0,
+    45.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     0.71,
+     0.01
+    ],
+    "u234_u238": [
+     1.402,
+     0.005
+    ],
+    "th230_u234": [
+     0.918,
+     0.011
+    ],
+    "rn222_th230": 0.644,
+    "apparent_age_ka": "213 ± 9",
+    "thickness_um": [
+     1896.0,
+     237.0
+    ],
+    "removed_outer_um": [
+     40.0,
+     5.0
+    ],
+    "removed_inner_um": [
+     67.0,
+     8.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     83.68,
+     0.38
+    ],
+    "u234_u238": [
+     1.318,
+     0.003
+    ],
+    "th230_u234": [
+     1.051,
+     0.01
+    ],
+    "rn222_th230": 0.411,
+    "apparent_age_ka": "379 ± 29",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      204.0,
+      107.0
+     ],
+     "beta_total": [
+      605.0,
+      172.0
+     ],
+     "gamma_cosmic": [
+      1560.0,
+      150.0
+     ],
+     "total": [
+      2365.0,
+      227.0
+     ]
+    },
+    "p_enamel": [
+     -0.0028,
+     0.0004
+    ],
+    "p_dentine": [
+     -0.0035,
+     0.0004
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "AU": [
+      373.0,
+      35.0
+     ]
+    },
+    "ar_ar_ka": "between 378 ± 4 and 399 ± 7"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "IS0901",
+   "layer": "Isernia la Pineta",
+   "De_Gy": [
+    1645.0,
+    113.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     3.78,
+     0.02
+    ],
+    "u234_u238": [
+     1.355,
+     0.001
+    ],
+    "th230_u234": [
+     0.673,
+     0.023
+    ],
+    "rn222_th230": 0.647,
+    "apparent_age_ka": "114 ± 9",
+    "thickness_um": [
+     1098.0,
+     137.0
+    ],
+    "removed_outer_um": [
+     108.0,
+     13.0
+    ],
+    "removed_inner_um": [
+     68.0,
+     9.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     225.2,
+     1.07
+    ],
+    "u234_u238": [
+     1.314,
+     0.005
+    ],
+    "th230_u234": [
+     0.72,
+     0.008
+    ],
+    "rn222_th230": 0.255,
+    "apparent_age_ka": "129 ± 3",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     120.33,
+     0.77
+    ],
+    "u234_u238": [
+     1.327,
+     0.009
+    ],
+    "th230_u234": [
+     0.77,
+     0.018
+    ],
+    "rn222_th230": 0.265,
+    "apparent_age_ka": "146 ± 9",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      448.0,
+      37.0
+     ],
+     "beta_dentine": [
+      1264.0,
+      76.0
+     ],
+     "gamma_cosmic": [
+      1910.0,
+      50.0
+     ],
+     "total": [
+      3622.0,
+      99.0
+     ]
+    },
+    "p_enamel": [
+     0.743,
+     0.256
+    ],
+    "p_dentine": [
+     0.385,
+     0.21
+    ],
+    "p_cementum": [
+     0.071,
+     0.167
+    ],
+    "ages_ka": {
+     "US": [
+      456.0,
+      54.0
+     ]
+    },
+    "ar_ar_ka": "older than 584 ± 5 by position (X < 584 ± 5)"
+   },
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "IS0902",
+   "layer": "Isernia la Pineta",
+   "De_Gy": [
+    1238.0,
+    61.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     3.25,
+     0.01
+    ],
+    "u234_u238": [
+     1.343,
+     0.001
+    ],
+    "th230_u234": [
+     0.691,
+     0.031
+    ],
+    "rn222_th230": 0.479,
+    "apparent_age_ka": "120 ± 2",
+    "thickness_um": [
+     1269.0,
+     159.0
+    ],
+    "removed_outer_um": [
+     88.0,
+     11.0
+    ],
+    "removed_inner_um": [
+     153.0,
+     19.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     193.61,
+     0.95
+    ],
+    "u234_u238": [
+     1.276,
+     0.005
+    ],
+    "th230_u234": [
+     0.695,
+     0.01
+    ],
+    "rn222_th230": 0.25,
+    "apparent_age_ka": "122 ± 4",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      401.0,
+      28.0
+     ],
+     "beta_total": [
+      713.0,
+      43.0
+     ],
+     "gamma_cosmic": [
+      1990.0,
+      50.0
+     ],
+     "total": [
+      3104.0,
+      71.0
+     ]
+    },
+    "p_enamel": [
+     0.362,
+     0.187
+    ],
+    "p_dentine": [
+     0.323,
+     0.184
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      400.0,
+      42.0
+     ]
+    },
+    "ar_ar_ka": "older than 584 ± 5 by position (X < 584 ± 5)"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "IS0903",
+   "layer": "Isernia la Pineta",
+   "De_Gy": [
+    1360.0,
+    88.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     4.39,
+     0.01
+    ],
+    "u234_u238": [
+     1.32,
+     0.001
+    ],
+    "th230_u234": [
+     0.543,
+     0.016
+    ],
+    "rn222_th230": 0.564,
+    "apparent_age_ka": "82 ± 4",
+    "thickness_um": [
+     1212.0,
+     151.0
+    ],
+    "removed_outer_um": [
+     53.0,
+     7.0
+    ],
+    "removed_inner_um": [
+     115.0,
+     14.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     237.29,
+     1.07
+    ],
+    "u234_u238": [
+     1.263,
+     0.005
+    ],
+    "th230_u234": [
+     0.574,
+     0.009
+    ],
+    "rn222_th230": 0.238,
+    "apparent_age_ka": "129 ± 3",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     216.03,
+     1.04
+    ],
+    "u234_u238": [
+     1.253,
+     0.01
+    ],
+    "th230_u234": [
+     0.621,
+     0.014
+    ],
+    "rn222_th230": 0.182,
+    "apparent_age_ka": "146 ± 9",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      284.0,
+      30.0
+     ],
+     "beta_dentine": [
+      888.0,
+      66.0
+     ],
+     "gamma_cosmic": [
+      1720.0,
+      50.0
+     ],
+     "total": [
+      2892.0,
+      88.0
+     ]
+    },
+    "p_enamel": [
+     2.2,
+     0.466
+    ],
+    "p_dentine": [
+     1.796,
+     0.413
+    ],
+    "p_cementum": [
+     1.275,
+     0.343
+    ],
+    "ages_ka": {
+     "US": [
+      471.0,
+      59.0
+     ]
+    },
+    "ar_ar_ka": "older than 584 ± 5 by position (X < 584 ± 5)"
+   },
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "IS0904",
+   "layer": "Isernia la Pineta",
+   "De_Gy": [
+    1455.0,
+    89.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     2.62,
+     0.01
+    ],
+    "u234_u238": [
+     1.343,
+     0.001
+    ],
+    "th230_u234": [
+     0.683,
+     0.037
+    ],
+    "rn222_th230": 0.598,
+    "apparent_age_ka": "118 ± 14",
+    "thickness_um": [
+     1323.0,
+     165.0
+    ],
+    "removed_outer_um": [
+     101.0,
+     13.0
+    ],
+    "removed_inner_um": [
+     243.0,
+     30.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     201.84,
+     1.14
+    ],
+    "u234_u238": [
+     1.276,
+     0.005
+    ],
+    "th230_u234": [
+     0.686,
+     0.009
+    ],
+    "rn222_th230": 0.239,
+    "apparent_age_ka": "119 ± 4",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     126.93,
+     0.97
+    ],
+    "u234_u238": [
+     1.362,
+     0.013
+    ],
+    "th230_u234": [
+     0.901,
+     0.015
+    ],
+    "rn222_th230": 0.173,
+    "apparent_age_ka": "205 ± 13",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      321.0,
+      23.0
+     ],
+     "beta_dentine": [
+      1043.0,
+      42.0
+     ],
+     "gamma_cosmic": [
+      1945.0,
+      50.0
+     ],
+     "total": [
+      3309.0,
+      69.0
+     ]
+    },
+    "p_enamel": [
+     0.599,
+     0.209
+    ],
+    "p_dentine": [
+     0.563,
+     0.206
+    ],
+    "p_cementum": [
+     -0.551,
+     0.072
+    ],
+    "ages_ka": {
+     "US": [
+      441.0,
+      46.0
+     ]
+    },
+    "ar_ar_ka": "older than 584 ± 5 by position (X < 584 ± 5)"
+   },
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "VN1201",
+   "layer": "Venosa Notarchirico",
+   "De_Gy": [
+    751.0,
+    20.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     3.19,
+     0.01
+    ],
+    "u234_u238": [
+     1.153,
+     0.001
+    ],
+    "th230_u234": [
+     0.532,
+     0.002
+    ],
+    "rn222_th230": 1.0,
+    "apparent_age_ka": "81 ± 1",
+    "thickness_um": [
+     1254.0,
+     157.0
+    ],
+    "removed_outer_um": [
+     88.0,
+     11.0
+    ],
+    "removed_inner_um": [
+     283.0,
+     35.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     246.25,
+     1.77
+    ],
+    "u234_u238": [
+     1.153,
+     0.009
+    ],
+    "th230_u234": [
+     0.892,
+     0.01
+    ],
+    "rn222_th230": 0.972,
+    "apparent_age_ka": "217 ± 8",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      445.0,
+      127.0
+     ],
+     "beta_total": [
+      2075.0,
+      546.0
+     ],
+     "gamma_cosmic": [
+      1092.0,
+      55.0
+     ],
+     "total": [
+      3612.0,
+      null
+     ]
+    },
+    "p_enamel": [
+     -0.151,
+     0.282
+    ],
+    "p_dentine": [
+     -1.0,
+     null
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      208.0,
+      32.0
+     ]
+    },
+    "ar_ar_ka": "between 612 ± 4 and 658 ± 8"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "VN1202",
+   "layer": "Venosa Notarchirico",
+   "De_Gy": [
+    1596.0,
+    77.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     11.1,
+     0.04
+    ],
+    "u234_u238": [
+     1.174,
+     0.006
+    ],
+    "th230_u234": [
+     0.638,
+     0.005
+    ],
+    "rn222_th230": 1.0,
+    "apparent_age_ka": "107 ± 1",
+    "thickness_um": [
+     1469.0,
+     184.0
+    ],
+    "removed_outer_um": [
+     58.0,
+     7.0
+    ],
+    "removed_inner_um": [
+     255.0,
+     32.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     216.96,
+     1.68
+    ],
+    "u234_u238": [
+     1.164,
+     0.011
+    ],
+    "th230_u234": [
+     0.743,
+     0.012
+    ],
+    "rn222_th230": 0.842,
+    "apparent_age_ka": "141 ± 5",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      1128.0,
+      327.0
+     ],
+     "beta_total": [
+      701.0,
+      165.0
+     ],
+     "gamma_cosmic": [
+      1092.0,
+      55.0
+     ],
+     "total": [
+      2921.0,
+      370.0
+     ]
+    },
+    "p_enamel": [
+     1.475,
+     0.344
+    ],
+    "p_dentine": [
+     0.479,
+     0.217
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US": [
+      546.0,
+      64.0
+     ]
+    },
+    "ar_ar_ka": "between 612 ± 4 and 658 ± 8"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "VN1203",
+   "layer": "Venosa Notarchirico",
+   "De_Gy": [
+    2078.0,
+    79.0
+   ],
+   "geometry": "CEM/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     7.65,
+     0.04
+    ],
+    "u234_u238": [
+     1.307,
+     0.007
+    ],
+    "th230_u234": [
+     0.965,
+     0.008
+    ],
+    "rn222_th230": 0.515,
+    "apparent_age_ka": "256 ± 8",
+    "thickness_um": [
+     1105.0,
+     138.0
+    ],
+    "removed_outer_um": [
+     124.0,
+     16.0
+    ],
+    "removed_inner_um": [
+     92.0,
+     12.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     197.72,
+     2.32
+    ],
+    "u234_u238": [
+     1.307,
+     0.012
+    ],
+    "th230_u234": [
+     1.056,
+     0.017
+    ],
+    "rn222_th230": 0.638,
+    "apparent_age_ka": "398 ± 54",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": {
+    "U_ppm": [
+     158.83,
+     1.23
+    ],
+    "u234_u238": [
+     1.246,
+     0.008
+    ],
+    "th230_u234": [
+     1.02,
+     0.013
+    ],
+    "rn222_th230": 0.733,
+    "apparent_age_ka": "342 ± 26",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      2352.0,
+      487.0
+     ],
+     "beta_dentine": [
+      3402.0,
+      502.0
+     ],
+     "gamma_cosmic": [
+      1092.0,
+      55.0
+     ],
+     "total": [
+      6836.0,
+      702.0
+     ]
+    },
+    "p_enamel": [
+     -0.898,
+     0.024
+    ],
+    "p_dentine": [
+     -0.0045,
+     0.0006
+    ],
+    "p_cementum": [
+     -0.0044,
+     0.0006
+    ],
+    "ages_ka": {
+     "US_AU_mixed": [
+      304.0,
+      29.0
+     ]
+    },
+    "ar_ar_ka": "between 612 ± 4 and 658 ± 8"
+   },
+   "age_model": "US-AU: p, or n in the tissues with |n| < 0.01",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "VN1204",
+   "layer": "Venosa Notarchirico",
+   "De_Gy": [
+    1889.0,
+    80.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     5.77,
+     0.01
+    ],
+    "u234_u238": [
+     1.306,
+     0.003
+    ],
+    "th230_u234": [
+     1.14,
+     0.004
+    ],
+    "rn222_th230": 0.671,
+    "apparent_age_ka": ">500",
+    "thickness_um": [
+     1172.0,
+     146.0
+    ],
+    "removed_outer_um": [
+     163.0,
+     20.0
+    ],
+    "removed_inner_um": [
+     190.0,
+     24.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     140.8,
+     0.73
+    ],
+    "u234_u238": [
+     1.458,
+     0.008
+    ],
+    "th230_u234": [
+     1.078,
+     0.008
+    ],
+    "rn222_th230": 0.679,
+    "apparent_age_ka": "380 ± 21",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      2026.0,
+      329.0
+     ],
+     "beta_total": [
+      1350.0,
+      200.0
+     ],
+     "gamma_cosmic": [
+      1092.0,
+      55.0
+     ],
+     "total": [
+      4477.0,
+      389.0
+     ]
+    },
+    "p_enamel": [
+     -0.0032,
+     0.0003
+    ],
+    "p_dentine": [
+     -0.0029,
+     0.0003
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "AU": [
+      422.0,
+      32.0
+     ]
+    },
+    "ar_ar_ka": "between 612 ± 4 and 658 ± 8"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "ISOL1401",
+   "layer": "Isoletta",
+   "De_Gy": [
+    1151.0,
+    33.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     1.65,
+     0.07
+    ],
+    "u234_u238": [
+     1.316,
+     0.063
+    ],
+    "th230_u234": [
+     0.953,
+     0.057
+    ],
+    "rn222_th230": 0.953,
+    "apparent_age_ka": "245 + 76/-44",
+    "thickness_um": [
+     1078.0,
+     100.0
+    ],
+    "removed_outer_um": [
+     67.0,
+     8.0
+    ],
+    "removed_inner_um": [
+     98.0,
+     12.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     109.86,
+     9.97
+    ],
+    "u234_u238": [
+     1.281,
+     0.027
+    ],
+    "th230_u234": [
+     0.865,
+     0.036
+    ],
+    "rn222_th230": 0.865,
+    "apparent_age_ka": "190 + 23/-19",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      553.0,
+      125.0
+     ],
+     "beta_total": [
+      1063.0,
+      194.0
+     ],
+     "gamma_cosmic": [
+      1494.0,
+      150.0
+     ],
+     "total": [
+      3110.0,
+      275.0
+     ]
+    },
+    "p_enamel": [
+     -0.0031,
+     0.0004
+    ],
+    "p_dentine": [
+     -0.578,
+     0.063
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "US_AU_mixed": [
+      370.0,
+      31.0
+     ]
+    },
+    "ar_ar_ka": [
+     374,
+     4
+    ]
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "US-AU: p, or n in the tissues with |n| < 0.01",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  },
+  {
+   "sample": "VG1501",
+   "layer": "Valle Giumentina",
+   "De_Gy": [
+    1577.0,
+    51.0
+   ],
+   "geometry": "SED/EN/DE",
+   "enamel": {
+    "U_ppm": [
+     1.6,
+     0.07
+    ],
+    "u234_u238": [
+     1.316,
+     0.06
+    ],
+    "th230_u234": [
+     1.058,
+     0.061
+    ],
+    "rn222_th230": 0.364,
+    "apparent_age_ka": ">300",
+    "thickness_um": [
+     1063.0,
+     100.0
+    ],
+    "removed_outer_um": [
+     109.0,
+     14.0
+    ],
+    "removed_inner_um": [
+     118.0,
+     15.0
+    ],
+    "density": null
+   },
+   "dentine": {
+    "U_ppm": [
+     53.67,
+     1.67
+    ],
+    "u234_u238": [
+     1.426,
+     0.038
+    ],
+    "th230_u234": [
+     1.078,
+     0.052
+    ],
+    "rn222_th230": 0.898,
+    "apparent_age_ka": ">300",
+    "water_pct": [
+     7,
+     null
+    ]
+   },
+   "dentine2_or_cementum": null,
+   "sediment": null,
+   "gamma_uGy_a": null,
+   "cosmic_uGy_a": null,
+   "depth_m": null,
+   "lat_deg": null,
+   "lon_deg": null,
+   "altitude_m": null,
+   "published": {
+    "dose_rates_uGy_a": {
+     "internal": [
+      405.0,
+      110.0
+     ],
+     "beta_total": [
+      800.0,
+      175.0
+     ],
+     "gamma_cosmic": [
+      2307.0,
+      150.0
+     ],
+     "total": [
+      3512.0,
+      254.0
+     ]
+    },
+    "p_enamel": [
+     -0.0027,
+     0.0002
+    ],
+    "p_dentine": [
+     -0.0027,
+     0.0002
+    ],
+    "p_cementum": null,
+    "ages_ka": {
+     "AU": [
+      449.0,
+      29.0
+     ]
+    },
+    "ar_ar_ka": "X < 455 ± 3"
+   },
+   "exclude": "no cementum on the outer side, and the beta dose rate of the sediment is not given apart",
+   "age_model": "AU (all the parameters are n, 1/ka)",
+   "provenance": "Tables 4 and 5",
+   "notes": ""
+  }
+ ],
+ "benchmark": false,
+ "benchmark_reason": "compared apart, with the AU-ESR ages (test_au_esr_studies): the main benchmark is the set of 58 ages of the article",
+ "au_benchmark": true,
+ "completeness": "partial: U, Th and K of the sediments are not given, so that the sediment beta cannot be calculated in teeth without cementum",
+ "extraction_notes": "Table 4 read from the text of the PDF by a script; Table 5 typed from the image of the pages and every number checked against the text. The column 'Da alpha internal' is read as the whole internal dose rate (alpha and beta of the enamel) and 'Da beta' as that of dentine, cementum and sediment: the components of the teeth with cementum agree only in this way."
+}

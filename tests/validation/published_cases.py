@@ -36,7 +36,7 @@ UPTAKE = {"EU": -1.0, "LU": 0.0}
 #: models EPRdating recomputes (others, e.g. ages combined over
 #: laboratories, are listed but not compared)
 MODELS = {"EU", "LU", "US", "CSUS"}
-#: AU-ESR ages, compared apart: the program that calculated them is not named
+#: AU-ESR ages, compared apart from the main set
 AU_MODELS = {"AU", "US_AU_MIXED"}
 UPTAKE_SOLVED = {"US": "US", "CSUS": "CSUS", "AU": "AU", "US_AU_MIXED": "US-AU"}
 
@@ -200,6 +200,7 @@ def build(study: dict, s: dict, beta_by_segment: bool | None = None, water_basis
     if not rn_d and de.get("rn222_th230") is not None:
         rn_d = 1.0 - _v(de["rn222_th230"])
     rn_e = 1.0 - _v(en["rn222_th230"]) if en.get("rn222_th230") is not None else 0.0
+    rn_c = 1.0 - _v(c2["rn222_th230"]) if c2.get("rn222_th230") is not None else rn_d
     tooth = ToothSample(
         De=_v(s["De_Gy"]),
         enamel_U=_v(en.get("U_ppm")),
@@ -210,13 +211,14 @@ def build(study: dict, s: dict, beta_by_segment: bool | None = None, water_basis
         gamma=None if gamma is None else gamma / 1000.0,
         cosmic=0.0 if cosmic is None else cosmic / 1000.0,
         k_alpha=k,
+        enamel_water=_water(conv.get("enamel_water_pct"), basis),
         dentine_water=_water(de.get("water_pct"), basis),
         cementum_water=_water((c2 or de).get("water_pct"), basis),
         u234_u238_enamel=_r0(en, prog, conv),
         u234_u238_dentine=_r0(de, prog, conv),
         u234_u238_cementum=_r0(c2, prog, conv),
         u234_u238_is="initial",
-        radon_loss_enamel=rn_e, radon_loss_dentine=rn_d, radon_loss_cementum=rn_d,
+        radon_loss_enamel=rn_e, radon_loss_dentine=rn_d, radon_loss_cementum=rn_c,
         factors=factors_of(study),
         beta_by_segment=seg,
     )
@@ -267,7 +269,8 @@ def recompute(rc: Recalc) -> dict:
         m = model.upper()
         if m in UPTAKE_SOLVED and rc.us is not None:
             # Fumane used the factors of Guerin et al. (2011) in its AU-ESR ages
-            us = replace(rc.us, tooth=replace(rc.tooth, factors="guerin_2011")) if "AU" in m else rc.us
+            fumane = m in AU_MODELS and rc.study == "falgueres2025_fumane"
+            us = replace(rc.us, tooth=replace(rc.tooth, factors="guerin_2011")) if fumane else rc.us
             res = us.age(model=UPTAKE_SOLVED[m])
             out[model] = {"age": res.age, "status": res.status,
                           "p_enamel": res.p_enamel, "p_dentine": res.p_dentine, "n": res.n_au,
@@ -298,12 +301,14 @@ def late_dentine_p(s: dict, model: str = "US") -> bool:
     return abs(th230_u234(age[0], pd[0], _v(de["u234_u238"])) - _v(_th(de))) > 0.02
 
 
-def benchmark(models: set[str] = MODELS) -> list[dict]:
+def benchmark(models: set[str] = MODELS, flag: str = "benchmark") -> list[dict]:
     """One row per published age: study, sample, model, published and
-    recomputed age, and why a row is set apart (``excluded``)."""
+    recomputed age, and why a row is set apart (``excluded``). ``flag``:
+    ``"benchmark"`` for the main set, ``"au_benchmark"`` for the studies with
+    AU-ESR ages that are compared apart."""
     rows = []
     for sid, st in load_studies().items():
-        if not st.get("benchmark"):
+        if not st.get(flag):
             continue
         for s in st["samples"]:
             ages = (s.get("published") or {}).get("ages_ka") or {}

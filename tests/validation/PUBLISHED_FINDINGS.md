@@ -59,8 +59,8 @@ no copy errors in the numbers, but it did correct some of the context:
   or have enamel U below detection. ROSY's one-group beta attenuation
   cannot be recomputed without the thickness. The reason for each is
   recorded in its file (`benchmark_reason`).
-- **AU-ESR ages** (4, Fumane) are compared apart, since the paper does not
-  name the program that calculated them (section 6).
+- **AU-ESR ages** (Fumane, Arago and Italian sites) are compared apart, with
+  the US-ESR ages of the last two studies (section 6).
 - **Ages combined over laboratories** (Rising Star) and minimum ages are not
   compared.
 - **Not reachable here:** Jebel Irhoud, Lida Ajer, Misliya, Mala Balanica,
@@ -216,28 +216,105 @@ with the age, such as EPRdating's per-sample JSON, removes this problem.
 
 ### 6. AU-ESR ages
 
-The AU model (Shao et al. 2012) is compared in two steps.
+The AU model (Shao et al. 2012) is compared in two steps, with three studies:
+Fumane (Falguères et al. 2025), Arago cave in France (Falguères et al. 2015)
+and Middle Pleistocene sites in Italy (Bahain et al. 2021).
 
 **The parameter n.** At the published age, *n* only depends on the measured
-234U/238U and 230Th/234U:
+234U/238U and 230Th/234U, so that it tests the model alone. Arago and Italy
+give 24 of 25 tissues within the published error (or within half of the last
+digit printed), and their *p* agree in 52 of 55:
 
 | Tooth | Age (ka) | Tissue | Published n (1/ka) | EPRdating |
 |---|---|---|---|---|
-| Fumane FU0006 | 134 | dentine | −0.0108 ± 0.0006 | −0.0110 |
-| Fumane FU0009 | 104 | enamel | −0.0121 ± 0.0144 | −0.0149 |
-| Fumane FU0009 | 104 | dentine | −0.0058 ± 0.0091 | −0.0157 |
-| Fumane FU9623 | 186 | enamel | −0.0082 ± 0.0009 | −0.0085 |
-| Fumane FU9623 | 186 | dentine | −0.0061 ± 0.0010 | −0.0061 |
-| Fumane FU9624 | 152 | enamel | −0.0094 ± 0.0007 | −0.0104 |
-| Fumane FU9624 | 152 | dentine | −0.0094 ± 0.0008 | −0.0094 |
-| Isoletta ISOL1401 (Pereira et al. 2018) | 370 | enamel | −0.0031 ± 0.0004 | −0.0031 |
+| ARA0107 | 396 | enamel | −0.004 ± 0.001 | no solution |
+| ARA0106 | 433 | enamel | −0.003 ± 0.001 | −0.0029 |
+| ARA0101 | 428 | dentine | −0.003 ± 0.001 | −0.0032 |
+|  |  | cementum | −0.003 ± 0.001 | −0.0030 |
+| ARA0102 | 392 | dentine | −0.004 ± 0.001 | −0.0035 |
+| ARA0301 | 532 | cementum | −0.002 ± 0.001 | −0.0021 |
+| SN1001 | 302 | enamel | −0.0038 ± 0.0005 | −0.0038 |
+|  |  | dentine | −0.0042 ± 0.0005 | −0.0042 |
+|  |  | cementum | −0.0051 ± 0.0005 | −0.0048 |
+| SN0902 | 369 | enamel | −0.0015 ± 0.0001 | −0.0015 |
+|  |  | dentine | −0.0025 ± 0.0001 | −0.0025 |
+|  |  | cementum | −0.0038 ± 0.0001 | −0.0038 |
+| SN0906 | 319 | enamel | −0.0044 ± 0.0001 | −0.0044 |
+|  |  | dentine | −0.0042 ± 0.0001 | −0.0042 |
+| SN1003 | 354 | enamel | −0.0033 ± 0.0001 | −0.0033 |
+|  |  | dentine | −0.0037 ± 0.0001 | −0.0037 |
+| SN1004 | 373 | enamel | −0.0028 ± 0.0004 | −0.0028 |
+|  |  | dentine | −0.0035 ± 0.0004 | −0.0035 |
+| VN1203 | 304 | dentine | −0.0045 ± 0.0006 | −0.0045 |
+|  |  | cementum | −0.0044 ± 0.0006 | −0.0044 |
+| VN1204 | 422 | enamel | −0.0032 ± 0.0003 | −0.0032 |
+|  |  | dentine | −0.0029 ± 0.0003 | −0.0029 |
+| ISOL1401 | 370 | enamel | −0.0031 ± 0.0004 | −0.0031 |
+| VG1501 | 449 | enamel | −0.0027 ± 0.0002 | −0.0027 |
+|  |  | dentine | −0.0027 ± 0.0002 | −0.0027 |
 
-The dentine of ISOL1401 follows the US model, with p = −0.578 ± 0.063
-published and −0.587 calculated. The copy of that paper that was read does not
-show the minus signs of its two parameters; the measured ratios only allow
-negative values.
+- **ARA0107.** Its enamel has 230Th/234U = 1.19 ± 0.30 and 234U/238U = 0.791 ±
+  0.18. With that 234U/238U the model reaches 0.89 at most at 396 ka, so that
+  the measured pair has no solution, but there are some within its errors: with
+  234U/238U = 0.97, *n* is −0.0040, as published, and the age 397 ka.
+- **The three *p* that differ:** VN1203, enamel (−0.93, against −0.898 ±
+  0.024), and the two tissues of VN1201, whose dentine is at the bound *p* =
+  −1 (its apparent U-series age, 217 ka, is above the ESR age, 208 ka).
+- **La Polledrara (7 teeth, US model)** is not counted. Each published *p* is
+  the one that the U-series data of the other tissue give, as if the two rows
+  were in the opposite order; read that way, the 14 values agree within their
+  errors.
 
-**The age.** In Fumane, with the factors of Guérin et al. (2011):
+In Fumane, 5 of 7 values agree:
+
+| Tooth | Age (ka) | Tissue | Published n (1/ka) | EPRdating |
+|---|---|---|---|---|
+| FU0006 | 134 | dentine | −0.0108 ± 0.0006 | −0.0110 |
+| FU0009 | 104 | enamel | −0.0121 ± 0.0144 | −0.0149 |
+| FU0009 | 104 | dentine | −0.0058 ± 0.0091 | −0.0157 |
+| FU9623 | 186 | enamel | −0.0082 ± 0.0009 | −0.0085 |
+| FU9623 | 186 | dentine | −0.0061 ± 0.0010 | −0.0061 |
+| FU9624 | 152 | enamel | −0.0094 ± 0.0007 | −0.0104 |
+| FU9624 | 152 | dentine | −0.0094 ± 0.0008 | −0.0094 |
+
+**The ages of Arago and Italy.** Neither study gives the beta dose rate of the
+sediment, which reaches the enamel when there is no cementum: those teeth
+are left out (`exclude` in their files), and the 16 with cementum are
+compared, the US-ESR ones too. The radon lost by each tissue is printed and
+used.
+
+| Tooth | Model | Published (ka) | EPRdating (ka) | Difference |
+|---|---|---|---|---|
+| SN1001 | AU | 302 ± 25 | 299 | −1.0 % |
+| SN0902 | AU | 369 ± 33 | 356 | −3.5 % |
+| VN1203 | US-AU | 304 ± 29 | 286 | −6.1 % |
+| ARA0107 | US-AU | 396 ± 57 | no solution at the measured ratios | — |
+| ARA0106 | US-AU | 433 ± 43 | 428 | −1.1 % |
+| ARA0101 | US-AU | 428 ± 34 | 424 | −0.9 % |
+| ARA0301 | US-AU | 532 ± 106 | 505 | −5.0 % |
+| SN1002 | US | 349 ± 45 | 312 | −10.5 % |
+| IS0901 | US | 456 ± 54 | 438 | −3.9 % |
+| IS0903 | US | 471 ± 59 | 457 | −2.9 % |
+| IS0904 | US | 441 ± 46 | 431 | −2.4 % |
+| ARA0308 | US | 392 ± 43 | 384 | −2.1 % |
+| ARA0108 | US | 513 ± 67 | 519 | +1.1 % |
+| ARA0303 | US | 436 ± 52 | 430 | −1.3 % |
+| ARA1001 | US | 357 ± 35 | 352 | −1.5 % |
+| ARA1002 | US | 410 ± 42 | 405 | −1.3 % |
+
+- The 15 ages are within the published 1σ. The mean difference is −2.9 % with
+  the AU model and −2.8 % with the US model, as in the 58 ages of the main
+  benchmark (−3.2 %); with `transport="geant4"` it is −1.2 % in both.
+- SN1002 differs more: its dentine and cementum give 28 % more beta dose rate
+  than published. The other teeth of the study agree within 8 %.
+- **ARA0107:** the Monte Carlo gives 419 ± 46 ka (published, 396 ± 57) and
+  says that only a third of the draws have a solution.
+- The errors agree too: 42, 33 and 95 ka calculated for ARA0106, ARA0101 and
+  ARA0301, against 43, 34 and 106 ka.
+
+These two studies are not part of the main benchmark of 58 ages.
+
+**The ages of Fumane**, with the factors of Guérin et al. (2011):
 
 | Tooth | Model | Published (ka) | EPRdating (ka) | Difference |
 |---|---|---|---|---|
@@ -250,3 +327,7 @@ The mean, −6.3 %, is that of the seven US-ESR ages of the same study (−6.5 %
 It comes from the dentine and internal doses, which EPRdating finds higher:
 the radon lost by the tissues was measured but is not printed, so it is not
 corrected here, and the one-group beta factors add their part (section 1).
+
+**Isoletta, ISOL1401** (Pereira et al. 2018; also in Bahain et al. 2021): US in
+the dentine, *p* = −0.578 ± 0.063 published and −0.57 calculated, and AU in the
+enamel, *n* = −0.0031 ± 0.0004 and −0.0031.

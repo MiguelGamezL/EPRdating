@@ -33,13 +33,17 @@ File: <study_id>.json, e.g. "dirks2017_rising_star.json". Top level:
       "published": {
         "dose_rates_uGy_a": {"internal": [v,e], "beta_dentine": [v,e], "beta_sediment": [v,e],
                              "gamma_cosmic": [v,e], "total": [v,e]},    # any subset, as printed
-        "p_enamel": [v,e], "p_dentine": [v,e],
-        "ages_ka": {"US": [v, +err, -err], "EU": [v,e], "LU": [v,e], "CSUS": [v,e]}   # any subset
+        "p_enamel": [v,e], "p_dentine": [v,e], "p_cementum": [v,e],   # or n (1/ka), below 0.01 in absolute value
+        "ages_ka": {"US": [v, +err, -err], "EU": [v,e], "LU": [v,e], "CSUS": [v,e],
+                    "AU": [v,e], "US_AU_mixed": [v,e]}   # any subset
       },
+      "exclude": "why the ages of this tooth are not compared (optional)",
       "provenance": "Table 2 row 3; Table S4; page 7",
       "notes": "anything unusual"
     }
   ],
+  "benchmark": true | false,             # part of the main set of 58 ages; if false, "benchmark_reason" says why
+  "au_benchmark": true,                  # compared apart, with the AU-ESR ages (optional)
   "completeness": "complete" | "partial: <what is missing>",
   "extraction_notes": "how values were read, any ambiguity"
 }
