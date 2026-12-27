@@ -136,8 +136,7 @@ class ResultPanel(Panel):
             text += message(tr("Given without uncertainty, so not in the age error: {names}.",
                                names=", ".join(label_of(k)[0] for k in b.without_sigma)), "warn")
         if b.uptake_range:
-            text += message(tr("The uptake model is a choice, not part of the error: {ages}.",
-                               ages=b.uptake_text()))
+            text += message(b.uptake_note())
         self.budget_html.value = (f'<div class="epd-h" style="margin-top:14px">{tr("Where the uncertainty comes from")}'
                                   "</div>" + figure_html(plot.plot_error_budget(b).figure, width=600) + text)
 

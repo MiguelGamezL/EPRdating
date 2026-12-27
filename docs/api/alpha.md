@@ -15,9 +15,9 @@ its efficiency per unit dose scales as R(E)/E. Relative to a reference energy
 k(E) = k_ref · [R(E)/E] / [R(E_ref)/E_ref]
 ```
 
-R(E) is the CSDA range in the medium from the Bethe stopping power for alpha
-particles (below 1 MeV the range is extrapolated with R ∝ E^1.5). Alpha
-energies per decay are those of Adamiec & Aitken (1998), Tables 2 and 3.
+R(E) is the CSDA range in the medium. The stopping powers are those of Geant4,
+which follow ICRU Report 49 and its measurements below 2 MeV, where the Bethe
+formula alone makes the ranges some 10-15 % too short. Alpha energies per decay are those of Adamiec & Aitken (1998), Tables 2 and 3.
 
 **Contents:** [`alpha_range`](#alpha_range), [`escape_fractions`](#escape_fractions), [`k_ratio`](#k_ratio), [`natural_u_k_ratio`](#natural_u_k_ratio), [`segment_k_ratios`](#segment_k_ratios), [`slab_fractions`](#slab_fractions), [`stopping_power`](#stopping_power), [`surface_fraction`](#surface_fraction), [`th232_k_ratio`](#th232_k_ratio)
 
@@ -72,9 +72,10 @@ The measured part is what remains after stripping `strip_outer_um` and
 
 ### `stopping_power`
 
-`stopping_power(E: float, material: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397})) -> float`
+`stopping_power(E, material: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397}))`
 
-Bethe electronic stopping power for alpha particles, MeV cm²/g.
+Total stopping power for alpha particles of `E` MeV (0.01-10), MeV
+cm²/g, by Bragg's additivity rule from those of the elements.
 
 ### `surface_fraction`
 

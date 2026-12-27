@@ -4,7 +4,30 @@
 
 Everything most scripts need, importable as `from eprdating import ...`.
 
-**Contents:** [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`BetaGeometry`](#betageometry), [`ClaySample`](#claysample), [`DelayedUptake`](#delayeduptake), [`DoseMC`](#dosemc), [`DoseRateComponent`](#doseratecomponent), [`DoseResponseResult`](#doseresponseresult), [`EarlyUptake`](#earlyuptake), [`ErrorBudget`](#errorbudget), [`History`](#history), [`JointAge`](#jointage), [`LinearUptake`](#linearuptake), [`Material`](#material), [`Sediment`](#sediment), [`ToothLayers`](#toothlayers), [`ToothSample`](#toothsample), [`USESRSample`](#usesrsample), [`USModel`](#usmodel), [`USeries`](#useries), [`UseriesData`](#useriesdata), [`Value`](#value), [`age_from_dose_rate`](#age_from_dose_rate), [`available_factor_sets`](#available_factor_sets), [`bootstrap_De`](#bootstrap_de), [`combine_ages`](#combine_ages), [`compound`](#compound), [`conversion_factors`](#conversion_factors), [`cosmic_dose_rate`](#cosmic_dose_rate), [`cosmic_history`](#cosmic_history), [`dentine_material`](#dentine_material), [`error_budget`](#error_budget), [`f_test`](#f_test), [`fit_dose_response`](#fit_dose_response), [`fluence_to_dose`](#fluence_to_dose), [`get_language`](#get_language), [`joint_age`](#joint_age), [`language`](#language), [`load_record`](#load_record), [`matrix_dose_rates`](#matrix_dose_rates), [`mixture`](#mixture), [`plan_series`](#plan_series), [`run_batch`](#run_batch), [`save_record`](#save_record), [`sediment_material`](#sediment_material), [`set_language`](#set_language), [`solve_age`](#solve_age), [`water_correction`](#water_correction), [`write_batch_report`](#write_batch_report), [`write_report`](#write_report), [`write_template`](#write_template)
+**Contents:** [`AUModel`](#aumodel), [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`BetaGeometry`](#betageometry), [`ClaySample`](#claysample), [`DelayedUptake`](#delayeduptake), [`DoseMC`](#dosemc), [`DoseRateComponent`](#doseratecomponent), [`DoseResponseResult`](#doseresponseresult), [`EarlyUptake`](#earlyuptake), [`ErrorBudget`](#errorbudget), [`History`](#history), [`JointAge`](#jointage), [`LinearUptake`](#linearuptake), [`Material`](#material), [`Sediment`](#sediment), [`ToothLayers`](#toothlayers), [`ToothSample`](#toothsample), [`USESRSample`](#usesrsample), [`USModel`](#usmodel), [`USeries`](#useries), [`UseriesData`](#useriesdata), [`Value`](#value), [`age_from_dose_rate`](#age_from_dose_rate), [`available_factor_sets`](#available_factor_sets), [`bootstrap_De`](#bootstrap_de), [`combine_ages`](#combine_ages), [`compound`](#compound), [`conversion_factors`](#conversion_factors), [`cosmic_dose_rate`](#cosmic_dose_rate), [`cosmic_history`](#cosmic_history), [`dentine_material`](#dentine_material), [`error_budget`](#error_budget), [`f_test`](#f_test), [`fit_dose_response`](#fit_dose_response), [`fluence_to_dose`](#fluence_to_dose), [`get_language`](#get_language), [`joint_age`](#joint_age), [`language`](#language), [`load_record`](#load_record), [`matrix_dose_rates`](#matrix_dose_rates), [`mixture`](#mixture), [`plan_series`](#plan_series), [`run_batch`](#run_batch), [`save_record`](#save_record), [`sediment_material`](#sediment_material), [`set_language`](#set_language), [`solve_age`](#solve_age), [`water_correction`](#water_correction), [`write_batch_report`](#write_batch_report), [`write_report`](#write_report), [`write_template`](#write_template)
+
+### `AUModel`
+
+*dataclass* `AUModel(n: float = 0.0)`
+
+Accelerating uptake (Shao et al. 2012): the uptake rate changes
+linearly with time, `dU/dt = f (1 + n t)`, with t in ka since burial, so
+
+    U(t) = U_m (t + n t²/2) / (T + n T²/2),       n > -2 / T
+
+`n` (1/ka) is the acceleration over the initial rate. `n = 0` is linear
+uptake and `n = -1/T` an uptake that has just stopped. Below it the
+uranium leaves the tissue from `t = -1/n` on, and leaves its 230Th
+behind.
+
+**Members**
+
+- `accumulated(self, T: float, G = None) -> float` — Dose accumulated over `T` per unit present-day dose rate; see
+`accumulated`.
+- `fraction(self, t, T: float)` — U(t)/U_m at time `t` after burial for a sample of age `T`.
+- `leaching_from` *(property)* — Time after burial (ka) at which uranium starts to leave the tissue.
+- `mean(self, f, T: float) -> float` — Average of `f(τ)` over the uranium that came in, less that which left.
+- `mean_decay(self, lam: float, T: float) -> float` — `mean` of `exp(-lam τ)`, in closed form.
 
 ### `AgeMC`
 
@@ -46,12 +69,12 @@ Fractions of infinite-matrix beta dose rate reaching the dated enamel.
 
 ### `ClaySample`
 
-*dataclass* `ClaySample(De: ValueLike | None, sediment: Sediment, quartz: ValueLike = 0.0, quartz_radius_um: ValueLike = 0.0, clay: ValueLike | None = None, U_in_clay: ValueLike = 1.0, Th_in_clay: ValueLike = 1.0, radon: ValueLike = 1.0, thoron: ValueLike = 1.0, cosmic: ValueLike = 0.0, gamma: ValueLike | None = None, k_alpha: ValueLike = 1.0, alpha_range_um: float = 20.0, decay: bool = True, factors: str = 'guerin_2011')`
+*dataclass* `ClaySample(De: ValueLike | None, sediment: Sediment, quartz: ValueLike = 0.0, quartz_radius_um: ValueLike = 0.0, clay: ValueLike | None = None, U_in_clay: ValueLike = 1.0, Th_in_clay: ValueLike = 1.0, radon: ValueLike = 1.0, thoron: ValueLike = 1.0, cosmic: ValueLike = 0.0, gamma: ValueLike | None = None, k_alpha: ValueLike = 1.0, alpha_range_um: float = 20.0, uptake: USModel | None = None, decay: bool = True, factors: str = 'guerin_2011')`
 
 Dating of a clay by its radiation-induced defects.
 
 - `De`: equivalent dose (paleodose), Gy. `None` for the dose rates alone.
-- `sediment`: U, Th, K and water of the rock around the clay (`Sediment`; `U_ra226` if ²²⁶Ra was measured apart).
+- `sediment`: U, Th, K and water of the rock around the clay (`Sediment`; `U_ra226` if ²²⁶Ra was measured apart). Any of them may be a `History`, with dates in ka.
 - `quartz`, `quartz_radius_um`: mass fraction of quartz (or other grains without uranium) and mean radius of the grains. With a radius of 0 the grains are taken as fine as the clay and change nothing.
 - `clay`: mass fraction of clay; by default all that is not quartz.
 - `U_in_clay`, `Th_in_clay`: fraction of the U and Th whose alphas reach the clay.
@@ -59,6 +82,7 @@ Dating of a clay by its radiation-induced defects.
 - `cosmic`: cosmic dose rate, Gy/ka (negligible for most clays).
 - `gamma`: external gamma dose rate, Gy/ka, if measured.
 - `k_alpha`: efficiency of the natural alphas relative to the radiation used to measure De; 1 for He⁺ ions. For gamma-irradiated aliquots give a measured value.
+- `uptake`: how the uranium of the rock entered (`USModel`, e.g. `LinearUptake()`); `None` if it was there when the clay formed. Its daughters are taken in equilibrium.
 - `decay`: the parents were more abundant in the past (see the module).
 - `factors`: name of the conversion-factor set.
 
@@ -74,6 +98,8 @@ using De.
 - `dose_rate(self) -> float` — Total dose rate today, Gy/ka.
 - `error_budget(self)` — Share of every input in the uncertainty of the age
 (`error_budget`).
+- `uranium_range(self, mean: tuple[float, ...] = (0.5, 1.0, 2.0)) -> dict[float, float]` — Ages (ka) if the uranium of the rock had been, on average since the
+clay formed, `mean` times that of today.
 
 ### `DelayedUptake`
 
@@ -105,14 +131,15 @@ Monte Carlo distribution of the dose accumulated in a given time.
 
 ### `DoseRateComponent`
 
-*dataclass* `DoseRateComponent(name: str, rate: float, uptake: USModel | None = None, G: Callable[[float], float] | None = None, profile: tuple[Sequence[float], Sequence[float]] | None = None)`
+*dataclass* `DoseRateComponent(name: str, rate: float, uptake: USModel | None = None, G: Callable[[float], float] | None = None, profile: tuple[Sequence[float], Sequence[float]] | None = None, dose: Callable[[float], float] | None = None)`
 
 One contribution to the total dose rate (Gy/ka).
 
 - `rate`: present-day dose rate the source would deliver in secular equilibrium with its present U content.
 - `uptake`: None for a constant source, else a `USModel`.
 - `G`: time-integrated activity ratio of incorporated U (`tau -> ∫ D/D_eq`); None means secular equilibrium.
-- `profile`: for a constant source whose rate changed in the past, `(breaks, rates)`: piecewise-constant rates in ka before present (see `History`); `rate` is then `rates[0]`.
+- `profile`: for a constant source whose rate changed in the past, `(breaks, rates)`: piecewise-constant rates in ka before present (see `History`); `rate` is then today's.
+- `dose`: the accumulated dose as a function of time (Gy, ka), when none of the above describes it; `rate` is then only informative.
 
 **Members**
 
@@ -151,23 +178,30 @@ Result of `error_budget`; `rows` go from the largest share down.
 - `scale` *(property)* — From ka to `unit`.
 - `sigma` *(property)* — Age error from all the inputs, added in quadrature (ka).
 - `summary(self) -> str`
+- `uptake_text(self) -> str` — The ages of `uptake_range`, written.
 
 ### `History`
 
-*dataclass* `History(values: Sequence[ValueLike], breaks: Sequence[float] = ())`
+*dataclass* `History(values: Sequence[ValueLike], breaks: Sequence[ValueLike] = (), *, gradual: bool = False, break_errors: Sequence[float] | None = None, mid_ratio: Sequence[float] | None = None)`
 
-Piecewise-constant parameter history, in ka before present.
+History of a parameter, in ka before present.
 
-`values[0]` holds from today back to `breaks[0]`, `values[i]`
-between `breaks[i-1]` and `breaks[i]`, and the last value before
-the last break.
+`values[0]` is today's. By default the parameter is constant between
+- `changes`: `values[0]` holds back to `breaks[0]`, `values[i]` between
+`breaks[i-1]` and `breaks[i]`, and the last value before the last
+break. With `gradual=True` it goes in a straight line from one value to
+the next: `values[i]` is the value at `breaks[i-1]`, and the last one
+holds before.
+
+- `breaks`: dates (ka before present), each a number or `(date, error)`.
+- `mid_ratio`: for a gradual history that is not straight, the value half-way through each change over the mean of its two ends.
 
 **Members**
 
 - `at(self, t: float) -> float` — Nominal value at `t` ka before present.
 - `mean(self, T: float) -> float` — Time-weighted nominal mean over the last `T` ka.
 - `nominal(self) -> list[float]`
-- `sample(self, rng: np.random.Generator, n: int) -> list[np.ndarray]` — `n` draws of every segment value, sampled independently.
+- `sample(self, rng: np.random.Generator, n: int) -> list[np.ndarray]` — `n` draws of every value, sampled independently.
 
 ### `JointAge`
 
@@ -204,26 +238,27 @@ different compositions never share cached coefficients).
 
 ### `Sediment`
 
-*dataclass* `Sediment(U: ValueLike = 0.0, Th: ValueLike = 0.0, K: ValueLike = 0.0, water: ValueLike | History = 0.0, U_ra226: ValueLike | None = None)`
+*dataclass* `Sediment(U: ValueLike | History = 0.0, Th: ValueLike | History = 0.0, K: ValueLike | History = 0.0, water: ValueLike | History = 0.0, U_ra226: ValueLike | History | None = None)`
 
 Radionuclide content of a sediment or soil (U, Th in ppm, K in %).
 
 `U_ra226`: 226Ra and its daughters as ppm of U in equilibrium, when it
 differs from the 238U content `U` (e.g. from gamma spectrometry, 214Pb
 and 214Bi lines vs 234Th and 234mPa). `None` means equilibrium.
-`water` (mass of water / dry mass) may be a
-`History` when it changed during burial; its
-first value is the present-day one.
+`water` (mass of water / dry mass), the contents and `U_ra226` may be a
+`History` when they changed during burial; its
+first value is the present-day one. `U_ra226=History(...)` describes a
+radon loss that was not always the same.
 
 **Members**
 
-- `activities(self) -> dict[str, Value]` — Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K.
-- `dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values = None) -> float` — Wet dose rate for one radiation type, with the present-day water.
+- `activities(self) -> dict[str, Value]` — Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K, today.
+- `dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values = None) -> float` — Wet dose rate for one radiation type, with the present-day water and contents.
 `values` overrides the inputs (used by the Monte Carlo engine).
 
 ### `ToothLayers`
 
-*dataclass* `ToothLayers(enamel_um: ValueLike, dentine_um: ValueLike = 2000.0, cementum_um: ValueLike = 0.0, strip_outer_um: ValueLike = 0.0, strip_inner_um: ValueLike = 0.0, enamel_density: ValueLike = 3.0, dentine_density: ValueLike = 2.82, cementum_density: ValueLike = 2.54, sediment_density: ValueLike = 2.0, sediment_water: float = 0.0, dentine_water: float = 0.0, cementum_water: float = 0.0, enamel: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397}), dentine: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), cementum: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), sediment: Material = Material(name='silica', fractions={'Si': 0.46743671254764246, 'O': 0.5325632874523576}), scatter_factor: float = 1.0, transport: str = 'one-group')`
+*dataclass* `ToothLayers(enamel_um: ValueLike, dentine_um: ValueLike = 2000.0, cementum_um: ValueLike = 0.0, strip_outer_um: ValueLike = 0.0, strip_inner_um: ValueLike = 0.0, enamel_density: ValueLike = 3.0, dentine_density: ValueLike = 2.82, cementum_density: ValueLike = 2.54, sediment_density: ValueLike = 2.0, sediment_water: float = 0.0, dentine_water: float = 0.0, cementum_water: float = 0.0, enamel: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397}), dentine: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), cementum: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), sediment: Material = Material(name='silica', fractions={'Si': 0.46743671254764246, 'O': 0.5325632874523576}), scatter_factor: float = 1.0, transport: str = 'one-group', dentine_mineral: ValueLike | None = None, sediment_calcite: ValueLike | None = None)`
 
 Planar tooth geometry for one-group beta attenuation.
 
@@ -233,6 +268,8 @@ Geometric inputs accept a number, a `(value, sigma)` tuple or a
 `Value`; the uncertainties are sampled by
 `age_mc`.
 
+- `dentine_mineral`: mass fraction of mineral in the dentine and cementum (0.7 by default); the rest is collagen and water, two to one.
+- `sediment_calcite`: mass fraction of calcite in the dry sediment; the rest is `sediment` (silica by default). Both are for giving the composition with its uncertainty; `dentine`, `cementum` and `sediment` accept any other `Material`.
 - `transport`: "one-group" (the theory of ROSY, default) or "geant4", curves simulated with the full beta spectra (`betakernel`). They give a smaller beta dose from dentine and sediment, by some 5-20 %, and a larger one from the enamel's own uranium.
 
 **Members**
@@ -242,6 +279,9 @@ Geometric inputs accept a number, a `(value, sigma)` tuple or a
 - `fraction(self, source: str, E: float) -> float` — Mean dose in the dated enamel per unit infinite-matrix dose of
 `source` ('enamel', 'dentine', 'cementum', 'sediment' — both sides —,
 'sediment_outer', 'sediment_inner') for energy E, with the one-group method.
+- `inputs(self) -> tuple[str, ...]` — Names of the inputs that may carry an uncertainty: the geometry, and
+the composition of the layers where it was given.
+- `materials(self) -> dict[str, Material]` — Dry composition of each layer.
 - `nominal_values(self) -> dict`
 
 ### `ToothSample`
@@ -256,9 +296,9 @@ ESR dating of tooth enamel with the classical component model.
 
 - `De`: equivalent dose of the enamel. `None` when only dose rates are wanted: `dose_at` and `dose_mc` work without it.
 - `enamel_U`, `dentine_U`: present-day U in each tissue.
-- `sediment`: U, Th, K and water content of the surrounding sediment. The water may be a `History` (wetter or drier periods); the sediment beta and gamma dose rates then follow it, and the present-day value (its first segment) is used elsewhere.
+- `sediment`: U, Th, K and water content of the surrounding sediment. The water, the contents and the 226Ra may be a `History` (wetter or drier periods, radon that escaped more or less); the sediment beta and gamma dose rates then follow it, and the present-day value is used elsewhere.
 - `beta`: either fixed geometry factors (`BetaGeometry`) or a layered geometry (`ToothLayers`), in which case beta attenuation is computed with one-group theory for each emitter and U-series segment (as ROSY does). Uncertainties on the layer thicknesses, stripping and densities are sampled in `age_mc` together with the water contents.
-- `gamma`: external gamma dose rate. If None, computed from `sediment` as an infinite matrix (use in-situ measurements when available). A measured value is taken as today's; with a water history it is rescaled to the water of each period. A `History` is used as given.
+- `gamma`: external gamma dose rate. If None, computed from `sediment` as an infinite matrix (use in-situ measurements when available). A measured value is taken as today's; with a history of the sediment it is rescaled to the water and contents of each period. A `History` is used as given.
 - `cosmic`: cosmic dose rate (see `cosmic_dose_rate`), or a `History` of it, e.g. from a burial depth history with `cosmic_history`.
 - `k_alpha`: alpha efficiency of enamel. With `alpha_efficiency="energy"` it is the value at `alpha_eref` MeV.
 - `alpha_efficiency`: `"constant"` (default, as in DATA) or `"energy"` (as in ROSY): k varies with alpha energy as R(E)/E, so each U-series segment gets its own efficiency (see `alpha`).
@@ -301,8 +341,9 @@ and 234U/238U fields are ignored for tissues with U-series data).
 **Members**
 
 - `age(self, model: str = 'US') -> USESRResult` — Nominal age. `model="US"`: US-ESR (uptake parameter p of each
-tissue solved with the age, Grün et al. 1988). `model="CSUS"`:
-CSUS-ESR (Grün 2000), U taken up at once at each tissue's
+tissue solved with the age, Grün et al. 1988). `model="AU"`: AU-ESR
+(Shao et al. 2012), for tissues that lost uranium; `model="US-AU"`
+uses it only where no p fits. `model="CSUS"`: CSUS-ESR (Grün 2000), U taken up at once at each tissue's
 closed-system U-series age; comparing both shows how much the age
 depends on the uptake model.
 - `age_mc(self, n: int = 1000, seed: int | None = None, marginal_below: float = 0.8, model: str = 'US') -> USESRMC` — Monte Carlo over all inputs, U-series ratios included.
@@ -423,8 +464,9 @@ Cosmic dose-rate history from a burial-depth history (m, ka before present).
 
 Each segment gets `cosmic_dose_rate` at its depth, with the
 `rel_sigma` uncertainty combined in quadrature with that of the depth
-(propagated through the local slope of the depth curve). A gradual
-burial is approximated by several short segments.
+(propagated through the local slope of the depth curve). A gradual burial
+(`History(..., gradual=True)`) gives a gradual cosmic history with the
+mean dose rate of the depths crossed in each interval.
 
 ### `dentine_material`
 
@@ -438,7 +480,7 @@ Dentine (or cementum) as hydroxyapatite + collagen + water by mass.
 
 Error budget of a `ToothSample`, a
 `ClaySample` or a `USESRSample`
-(`model` "US" or "CSUS").
+(`model` "US", "AU", "US-AU" or "CSUS").
 
 ### `f_test`
 
@@ -483,14 +525,14 @@ are 231 kGy.
 
 ### `joint_age`
 
-`joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[str] | None = None, dose_calibration: float = 0.0, model: str = 'US', names: Sequence[str] | None = None) -> JointAge`
+`joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[str] | None = None, dose_calibration: float = 0.0, model: str | Sequence[str] = 'US', names: Sequence[str] | None = None) -> JointAge`
 
 Joint age of samples of the same event.
 
 - `samples`: `ToothSample`, `USESRSample` or `ClaySample` objects, or `{name: sample}`.
 - `common`: keys of the inputs shared by all the samples (see `LABELS`; a prefix such as `"sed_"` takes all that start with it); by default those of the environment that are identical in every sample.
 - `dose_calibration`: relative error of the irradiation source used for all the samples (e.g. 0.03), when the errors of De do not include it.
-- `model`: "US" or "CSUS", for US-ESR samples.
+- `model`: "US", "AU", "US-AU" or "CSUS", for US-ESR samples; or one for each sample.
 
 ### `language`
 
@@ -606,7 +648,7 @@ Write the report of a calculation as one HTML file.
 - `gamma`: the `GammaResult` of the sediment.
 - `mc`: a Monte Carlo result already computed; otherwise `n` draws are made (`n=0`: no Monte Carlo) with `seed`.
 - `budget`: an `ErrorBudget`, or `True` / `False` to compute it or leave it out.
-- `model`: "US" or "CSUS", for a `USESRSample`.
+- `model`: "US", "AU", "US-AU" or "CSUS", for a `USESRSample`.
 - `name`, `site`, `laboratory`, `author`, `notes`: free text for the heading.
 - `dose_unit`: unit of the added doses of `dose_response` and `aliquots`: "Gy", or "kGy", the default for clays.
 - `lang`: "en" or "es"; by default the current language (`set_language`).

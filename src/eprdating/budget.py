@@ -169,6 +169,13 @@ class ErrorBudget:
         """The ages of ``uptake_range``, written."""
         return "; ".join(f"{tr(k)}: {self.scale * a:.4g} {self.unit}" for k, a in (self.uptake_range or {}).items())
 
+    def uptake_note(self) -> str:
+        """What the ages of ``uptake_range`` mean, in the current language."""
+        if self.uptake_range and "EU" not in self.uptake_range:
+            return tr("If the uranium of the rock came or went, the age is another one, and that is not in the error: "
+                      "{ages}.", ages=self.uptake_text())
+        return tr("The uptake model is a choice, not part of the error: {ages}.", ages=self.uptake_text())
+
 
 def _solver(sample, model: str) -> Callable[[dict], float]:
     """Age as a function of the input values."""

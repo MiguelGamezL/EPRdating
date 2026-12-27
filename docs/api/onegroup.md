@@ -49,7 +49,7 @@ different compositions never share cached coefficients).
 
 ### `ToothLayers`
 
-*dataclass* `ToothLayers(enamel_um: ValueLike, dentine_um: ValueLike = 2000.0, cementum_um: ValueLike = 0.0, strip_outer_um: ValueLike = 0.0, strip_inner_um: ValueLike = 0.0, enamel_density: ValueLike = 3.0, dentine_density: ValueLike = 2.82, cementum_density: ValueLike = 2.54, sediment_density: ValueLike = 2.0, sediment_water: float = 0.0, dentine_water: float = 0.0, cementum_water: float = 0.0, enamel: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397}), dentine: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), cementum: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), sediment: Material = Material(name='silica', fractions={'Si': 0.46743671254764246, 'O': 0.5325632874523576}), scatter_factor: float = 1.0, transport: str = 'one-group')`
+*dataclass* `ToothLayers(enamel_um: ValueLike, dentine_um: ValueLike = 2000.0, cementum_um: ValueLike = 0.0, strip_outer_um: ValueLike = 0.0, strip_inner_um: ValueLike = 0.0, enamel_density: ValueLike = 3.0, dentine_density: ValueLike = 2.82, cementum_density: ValueLike = 2.54, sediment_density: ValueLike = 2.0, sediment_water: float = 0.0, dentine_water: float = 0.0, cementum_water: float = 0.0, enamel: Material = Material(name='hydroxyapatite', fractions={'Ca': 0.39893929409703627, 'P': 0.1849904540450362, 'O': 0.41406351096042854, 'H': 0.0020067408974989397}), dentine: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), cementum: Material = Material(name='dentine', fractions={'Ca': 0.2792575058679254, 'P': 0.12949331783152535, 'O': 0.4306537832343316, 'H': 0.026595393066217624, 'C': 0.10000000000000002, 'N': 0.03400000000000001}), sediment: Material = Material(name='silica', fractions={'Si': 0.46743671254764246, 'O': 0.5325632874523576}), scatter_factor: float = 1.0, transport: str = 'one-group', dentine_mineral: ValueLike | None = None, sediment_calcite: ValueLike | None = None)`
 
 Planar tooth geometry for one-group beta attenuation.
 
@@ -59,6 +59,8 @@ Geometric inputs accept a number, a `(value, sigma)` tuple or a
 `Value`; the uncertainties are sampled by
 `age_mc`.
 
+- `dentine_mineral`: mass fraction of mineral in the dentine and cementum (0.7 by default); the rest is collagen and water, two to one.
+- `sediment_calcite`: mass fraction of calcite in the dry sediment; the rest is `sediment` (silica by default). Both are for giving the composition with its uncertainty; `dentine`, `cementum` and `sediment` accept any other `Material`.
 - `transport`: "one-group" (the theory of ROSY, default) or "geant4", curves simulated with the full beta spectra (`betakernel`). They give a smaller beta dose from dentine and sediment, by some 5-20 %, and a larger one from the enamel's own uranium.
 
 **Members**
@@ -68,6 +70,9 @@ Geometric inputs accept a number, a `(value, sigma)` tuple or a
 - `fraction(self, source: str, E: float) -> float` — Mean dose in the dated enamel per unit infinite-matrix dose of
 `source` ('enamel', 'dentine', 'cementum', 'sediment' — both sides —,
 'sediment_outer', 'sediment_inner') for energy E, with the one-group method.
+- `inputs(self) -> tuple[str, ...]` — Names of the inputs that may carry an uncertainty: the geometry, and
+the composition of the layers where it was given.
+- `materials(self) -> dict[str, Material]` — Dry composition of each layer.
 - `nominal_values(self) -> dict`
 
 ### `bethe_stopping`

@@ -83,7 +83,7 @@ Write the report of a calculation as one HTML file.
 - `gamma`: the `GammaResult` of the sediment.
 - `mc`: a Monte Carlo result already computed; otherwise `n` draws are made (`n=0`: no Monte Carlo) with `seed`.
 - `budget`: an `ErrorBudget`, or `True` / `False` to compute it or leave it out.
-- `model`: "US" or "CSUS", for a `USESRSample`.
+- `model`: "US", "AU", "US-AU" or "CSUS", for a `USESRSample`.
 - `name`, `site`, `laboratory`, `author`, `notes`: free text for the heading.
 - `dose_unit`: unit of the added doses of `dose_response` and `aliquots`: "Gy", or "kGy", the default for clays.
 - `lang`: "en" or "es"; by default the current language (`set_language`).

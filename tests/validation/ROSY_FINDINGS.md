@@ -152,16 +152,21 @@ checks the agreement within 25 % with 400 draws.
 
 ROSY's default "varies with energy, Eref = 5.3 MeV" is reproduced with
 k(E) = k_ref · [R(E)/E] / [R(5.3)/5.3], R being the CSDA range of alphas in
-hydroxyapatite from the Bethe stopping power, applied per emitter (A&A 1998
-energies) and weighted per U-series segment inside the ingrowth integral.
-Segment ratios k/k_ref: 238U 0.875, 234U 0.931, 230Th+226Ra 0.931, post-radon
-1.103, 235U 0.884, 231Pa+ 1.102 (natural U in equilibrium 1.026). Nothing is
-fitted to ROSY.
+hydroxyapatite, applied per emitter (A&A 1998 energies) and weighted per
+U-series segment inside the ingrowth integral. Segment ratios k/k_ref: 238U
+0.904, 234U 0.946, 230Th+226Ra 0.946, post-radon 1.084, 235U 0.911, 231Pa+
+1.083 (natural U in equilibrium 1.023). Nothing is fitted to ROSY.
+
+Since version 0.5 the ranges come from the stopping powers of ICRU Report 49 as
+Geant4 has them; up to 0.4 they came from the Bethe formula alone, 10–15 %
+shorter, with ratios from 0.875 to 1.103. ROSY's own numbers are closer to the
+older ones, which suggests that it uses similar ranges. The ages with this
+option change by less than 0.2 %.
 
 The effective k of the enamel alpha dose in the reference cases is predicted
-within −0.2 to +2.6 % (largest for total radon loss and the youngest case),
+within −0.4 to +2.2 % (+4.3 % for total radon loss),
 and full ages with one-group beta plus energy-dependent alpha agree with ROSY
-within **−0.6 to +0.7 %** (−0.58 to +0.67 %; mean |deviation| 0.4 %, against 0.6 % with constant
+within **−0.7 to +0.6 %** (mean |deviation| 0.4 %, against 0.6 % with constant
 k). A small residual remains for thin enamel (300 µm: ROSY's alpha dose is
 ~1 % lower), because ROSY also accounts for alpha escape at the layer
 surfaces; see below.
@@ -182,17 +187,18 @@ to ROSY. Against the reference cases (EU, age-averaged rates at ROSY's age):
 
 | Component | Without | With `alpha_escape` |
 |---|---|---|
-| Enamel self alpha, 300 → 3000 µm | +1.2 → −0.2 % (trend with thickness) | −0.4 → −0.3 % (no trend) |
-| Alpha from sediment U (10 ppm) / Th (30 ppm) | missing | +3.9 % / +2.3 % |
-| Alpha from dentine U | missing | +12 to +16 % |
+| Enamel self alpha, 300 → 3000 µm | +1.0 → −0.4 % (trend with thickness) | −0.8 → −0.6 % (no trend) |
+| Alpha from sediment U (10 ppm) / Th (30 ppm) | missing | +14 % / +10 % |
+| Alpha from dentine U | missing | +24 % |
 
-Ages: enamel-thickness series within 0.25 % (were −1.05 % at 300 µm),
-realistic cases H within 0.11 % (were +0.67 %), dentine-U-only cases within
-−0.85 to −1.9 % (were +2.8 to +5.1 %), sediment-U-only cases +0.6 to +2.0 %
-(were +6.3 to +8.3 %), sediment Th only +3.7 % (was +13.3 %). The remaining
-+12 % on the dentine alphas is not explained (ROSY's dentine stopping power
-or a different treatment of the crossing); it is below 1 % of the total dose
-in realistic cases. Stripped cases (Brennan et al. 1997) are unchanged.
+Ages: enamel-thickness series within 0.6 % (were −0.9 % at 300 µm),
+realistic cases H within 0.2 % (were +0.6 %), dentine-U-only cases within
+−1.2 to −2.6 % (were +2.8 to +5.1 %), sediment-U-only cases −0.1 to +1.6 %
+(were +6.3 to +8.3 %). The incoming alphas are larger than ROSY's mostly
+because the ranges are 13–17 % longer (up to version 0.4, with the shorter
+ones, they were +4 % and +12 %); the simulation with Geant4 supports the longer
+ranges (`GEANT4_FINDINGS.md`). They are a few per cent of the dose only in thin
+enamel that was not stripped. Stripped cases (Brennan et al. 1997) are unchanged.
 `test_alpha_escape_brings_unstripped_ages_closer_to_rosy` checks these.
 
 `ToothSample(alpha_efficiency="energy")` selects this option; the default

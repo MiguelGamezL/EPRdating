@@ -29,11 +29,20 @@ The U-series data alone set a lower bound on the age: the closed-system
 bound there is no US-ESR solution (typically uranium leaching); this is
 reported, not forced.
 
-**Contents:** [`USESRMC`](#usesrmc), [`USESRResult`](#usesrresult), [`USESRSample`](#usesrsample), [`UseriesData`](#useriesdata), [`closed_system_age`](#closed_system_age), [`incoming_ratio`](#incoming_ratio), [`predicted_ratios`](#predicted_ratios), [`solve_p`](#solve_p), [`th230_u234`](#th230_u234)
+**Uranium that left the tissue**
+
+The AU model (Shao et al. 2012) replaces `p` by `n`, the acceleration of an
+uptake whose rate changes linearly with time (`AUModel`).
+A rate that becomes negative is uranium leaving the tissue without its 230Th, so
+the age can be below the closed-system U-series age. `model="AU"` uses it in every tissue with
+U-series data; `model="US-AU"` only in those that no `p` can explain, as in
+the published ages that mix both parameters.
+
+**Contents:** [`USESRMC`](#usesrmc), [`USESRResult`](#usesrresult), [`USESRSample`](#usesrsample), [`UseriesData`](#useriesdata), [`closed_system_age`](#closed_system_age), [`incoming_ratio`](#incoming_ratio), [`predicted_ratios`](#predicted_ratios), [`solve_n`](#solve_n), [`solve_p`](#solve_p), [`th230_u234`](#th230_u234)
 
 ### `USESRMC`
 
-*dataclass* `USESRMC(ages: np.ndarray, p_enamel: np.ndarray, p_dentine: np.ndarray, nominal: USESRResult, p_cementum: np.ndarray | None = None, n_failed: int = 0, marginal_below: float = 0.8)`
+*dataclass* `USESRMC(ages: np.ndarray, p_enamel: np.ndarray, p_dentine: np.ndarray, nominal: USESRResult, p_cementum: np.ndarray | None = None, n_failed: int = 0, n_au: dict[str, np.ndarray] | None = None, marginal_below: float = 0.8)`
 
 Monte Carlo result of a US-ESR age.
 
@@ -56,9 +65,9 @@ the closed-system U-series bound, or affected by uranium leaching).
 
 ### `USESRResult`
 
-*dataclass* `USESRResult(age: float | None, p_enamel: float | None, p_dentine: float | None, r_in_enamel: float | None, r_in_dentine: float | None, min_age: float, status: str, detail: AgeResult | None = None, p_cementum: float | None = None, model: str = 'US', uptake_ka: dict[str, float] | None = None)`
+*dataclass* `USESRResult(age: float | None, p_enamel: float | None, p_dentine: float | None, r_in_enamel: float | None, r_in_dentine: float | None, min_age: float, status: str, detail: AgeResult | None = None, p_cementum: float | None = None, model: str = 'US', uptake_ka: dict[str, float] | None = None, n_au: dict[str, float] | None = None)`
 
-USESRResult(age: 'float | None', p_enamel: 'float | None', p_dentine: 'float | None', r_in_enamel: 'float | None', r_in_dentine: 'float | None', min_age: 'float', status: 'str', detail: 'AgeResult | None' = None, p_cementum: 'float | None' = None, model: 'str' = 'US', uptake_ka: 'dict[str, float] | None' = None)
+USESRResult(age: 'float | None', p_enamel: 'float | None', p_dentine: 'float | None', r_in_enamel: 'float | None', r_in_dentine: 'float | None', min_age: 'float', status: 'str', detail: 'AgeResult | None' = None, p_cementum: 'float | None' = None, model: 'str' = 'US', uptake_ka: 'dict[str, float] | None' = None, n_au: 'dict[str, float] | None' = None)
 
 **Members**
 
@@ -76,8 +85,9 @@ and 234U/238U fields are ignored for tissues with U-series data).
 **Members**
 
 - `age(self, model: str = 'US') -> USESRResult` — Nominal age. `model="US"`: US-ESR (uptake parameter p of each
-tissue solved with the age, Grün et al. 1988). `model="CSUS"`:
-CSUS-ESR (Grün 2000), U taken up at once at each tissue's
+tissue solved with the age, Grün et al. 1988). `model="AU"`: AU-ESR
+(Shao et al. 2012), for tissues that lost uranium; `model="US-AU"`
+uses it only where no p fits. `model="CSUS"`: CSUS-ESR (Grün 2000), U taken up at once at each tissue's
 closed-system U-series age; comparing both shows how much the age
 depends on the uptake model.
 - `age_mc(self, n: int = 1000, seed: int | None = None, marginal_below: float = 0.8, model: str = 'US') -> USESRMC` — Monte Carlo over all inputs, U-series ratios included.
@@ -108,6 +118,14 @@ Closed-system (early uptake) U-series age in ka; `inf` if beyond range.
 
 Present-day (234U/238U, 230Th/234U) of a tissue for age T, uptake p and
 incoming ratio r_in.
+
+### `solve_n`
+
+`solve_n(T: float, th230_u234_meas: float, u234_u238: float) -> float | None`
+
+Parameter n (1/ka) of the AU model for a tissue of age T, or None if no
+n reproduces the ratios: an uptake later than U ~ t², or a ratio beyond what
+leaching can give with a positive 234U/238U in the incoming uranium.
 
 ### `solve_p`
 

@@ -16,7 +16,7 @@ U-series ingrowth function. `solve_age` combines any list of them.
 enamel (internal alpha and beta, beta from dentine and sediment, gamma,
 cosmic) and provides a Monte Carlo age with `age_mc`.
 
-**Contents:** [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`DoseMC`](#dosemc), [`DoseRateComponent`](#doseratecomponent), [`ToothSample`](#toothsample), [`age_from_dose_rate`](#age_from_dose_rate), [`solve_age`](#solve_age)
+**Contents:** [`AgeMC`](#agemc), [`AgeResult`](#ageresult), [`DoseMC`](#dosemc), [`DoseRateComponent`](#doseratecomponent), [`ToothSample`](#toothsample), [`age_from_dose_rate`](#age_from_dose_rate), [`age_result`](#age_result), [`solve_age`](#solve_age)
 
 ### `AgeMC`
 
@@ -57,14 +57,15 @@ Monte Carlo distribution of the dose accumulated in a given time.
 
 ### `DoseRateComponent`
 
-*dataclass* `DoseRateComponent(name: str, rate: float, uptake: USModel | None = None, G: Callable[[float], float] | None = None, profile: tuple[Sequence[float], Sequence[float]] | None = None)`
+*dataclass* `DoseRateComponent(name: str, rate: float, uptake: USModel | None = None, G: Callable[[float], float] | None = None, profile: tuple[Sequence[float], Sequence[float]] | None = None, dose: Callable[[float], float] | None = None)`
 
 One contribution to the total dose rate (Gy/ka).
 
 - `rate`: present-day dose rate the source would deliver in secular equilibrium with its present U content.
 - `uptake`: None for a constant source, else a `USModel`.
 - `G`: time-integrated activity ratio of incorporated U (`tau -> ∫ D/D_eq`); None means secular equilibrium.
-- `profile`: for a constant source whose rate changed in the past, `(breaks, rates)`: piecewise-constant rates in ka before present (see `History`); `rate` is then `rates[0]`.
+- `profile`: for a constant source whose rate changed in the past, `(breaks, rates)`: piecewise-constant rates in ka before present (see `History`); `rate` is then today's.
+- `dose`: the accumulated dose as a function of time (Gy, ka), when none of the above describes it; `rate` is then only informative.
 
 **Members**
 
@@ -82,9 +83,9 @@ ESR dating of tooth enamel with the classical component model.
 
 - `De`: equivalent dose of the enamel. `None` when only dose rates are wanted: `dose_at` and `dose_mc` work without it.
 - `enamel_U`, `dentine_U`: present-day U in each tissue.
-- `sediment`: U, Th, K and water content of the surrounding sediment. The water may be a `History` (wetter or drier periods); the sediment beta and gamma dose rates then follow it, and the present-day value (its first segment) is used elsewhere.
+- `sediment`: U, Th, K and water content of the surrounding sediment. The water, the contents and the 226Ra may be a `History` (wetter or drier periods, radon that escaped more or less); the sediment beta and gamma dose rates then follow it, and the present-day value is used elsewhere.
 - `beta`: either fixed geometry factors (`BetaGeometry`) or a layered geometry (`ToothLayers`), in which case beta attenuation is computed with one-group theory for each emitter and U-series segment (as ROSY does). Uncertainties on the layer thicknesses, stripping and densities are sampled in `age_mc` together with the water contents.
-- `gamma`: external gamma dose rate. If None, computed from `sediment` as an infinite matrix (use in-situ measurements when available). A measured value is taken as today's; with a water history it is rescaled to the water of each period. A `History` is used as given.
+- `gamma`: external gamma dose rate. If None, computed from `sediment` as an infinite matrix (use in-situ measurements when available). A measured value is taken as today's; with a history of the sediment it is rescaled to the water and contents of each period. A `History` is used as given.
 - `cosmic`: cosmic dose rate (see `cosmic_dose_rate`), or a `History` of it, e.g. from a burial depth history with `cosmic_history`.
 - `k_alpha`: alpha efficiency of enamel. With `alpha_efficiency="energy"` it is the value at `alpha_eref` MeV.
 - `alpha_efficiency`: `"constant"` (default, as in DATA) or `"energy"` (as in ROSY): k varies with alpha energy as R(E)/E, so each U-series segment gets its own efficiency (see `alpha`).
@@ -125,6 +126,12 @@ Age from a De and a dose rate obtained elsewhere, constant in time.
 
 The dose rate of a tooth with uranium in its tissues changes with time;
 use `ToothSample` for that.
+
+### `age_result`
+
+`age_result(T: float, De: float, components: Sequence[DoseRateComponent]) -> AgeResult`
+
+Result for an age `T` already found, with the share of each component.
 
 ### `solve_age`
 

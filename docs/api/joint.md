@@ -57,11 +57,11 @@ Joint age from ages already calculated, e.g. published ones.
 
 ### `joint_age`
 
-`joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[str] | None = None, dose_calibration: float = 0.0, model: str = 'US', names: Sequence[str] | None = None) -> JointAge`
+`joint_age(samples: Sequence | Mapping[str, object], *, common: Collection[str] | None = None, dose_calibration: float = 0.0, model: str | Sequence[str] = 'US', names: Sequence[str] | None = None) -> JointAge`
 
 Joint age of samples of the same event.
 
 - `samples`: `ToothSample`, `USESRSample` or `ClaySample` objects, or `{name: sample}`.
 - `common`: keys of the inputs shared by all the samples (see `LABELS`; a prefix such as `"sed_"` takes all that start with it); by default those of the environment that are identical in every sample.
 - `dose_calibration`: relative error of the irradiation source used for all the samples (e.g. 0.03), when the errors of De do not include it.
-- `model`: "US" or "CSUS", for US-ESR samples.
+- `model`: "US", "AU", "US-AU" or "CSUS", for US-ESR samples; or one for each sample.

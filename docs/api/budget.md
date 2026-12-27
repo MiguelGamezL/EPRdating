@@ -18,7 +18,7 @@ when the age responds almost linearly to each input; `age_mc`
 remains the error to report. Two things are not in the budget: inputs given
 without an uncertainty (listed in `without_sigma`) and the uptake model,
 which is a choice, not a measurement (`uptake_range` gives the EU and LU
-ages).
+ages; for clays, those with a mean uranium of half and twice today's).
 
 **Contents:** [`LABELS`](#labels), [`BudgetRow`](#budgetrow), [`ErrorBudget`](#errorbudget), [`error_budget`](#error_budget), [`label_of`](#label_of)
 
@@ -52,6 +52,7 @@ Result of `error_budget`; `rows` go from the largest share down.
 - `scale` *(property)* — From ka to `unit`.
 - `sigma` *(property)* — Age error from all the inputs, added in quadrature (ka).
 - `summary(self) -> str`
+- `uptake_text(self) -> str` — The ages of `uptake_range`, written.
 
 ### `error_budget`
 
@@ -59,11 +60,11 @@ Result of `error_budget`; `rows` go from the largest share down.
 
 Error budget of a `ToothSample`, a
 `ClaySample` or a `USESRSample`
-(`model` "US" or "CSUS").
+(`model` "US", "AU", "US-AU" or "CSUS").
 
 ### `label_of`
 
 `label_of(key: str) -> tuple[str, str]`
 
 Label and unit of an input key, in the current language
-(`sed_water#1` is the second period of a history).
+(`sed_water#1` is the second value of a history).

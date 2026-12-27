@@ -76,7 +76,7 @@ class ClayPanel(ResultPanel):
         self.water = v("Water (water mass / dry mass)", 0.05, 0.02)
         self.past = PastWater(T, v, "Ma")
         self.entry = T.options(w.Dropdown(options=["EU", "LU"], value="EU", **FULL),
-                               lambda: [(tr("there since the clay formed"), "EU"), (tr("entered steadily"), "LU")])
+                               lambda: [(tr("from the start"), "EU"), (tr("entered steadily"), "LU")])
 
         self.quartz = v("Quartz fraction", 0.0, 0.0, "(0–1)")
         self.radius = v("Quartz grain radius", 0.0, 0.0, "µm")
@@ -99,8 +99,8 @@ class ClayPanel(ResultPanel):
                  row(self.open), self._place("open"), grid(self.De)),
             card(T, "Rock around the clay",
                  hint(T, "Contents of the whole rock, per dry mass."),
-                 self.sed_unit, grid(self.U, self.Th, self.K, self.Ra, self.water),
-                 grid(field(T, "Uranium of the rock", self.entry)), self.past.widget.widget),
+                 self.sed_unit, grid(self.U, self.Th, self.K, self.Ra, self.water,
+                                     field(T, "Uranium in the rock", self.entry)), self.past.widget.widget),
             card(T, "Grains and radon",
                  hint(T, "The clay takes the whole alpha dose of the rock, some nine tenths of the total. Quartz "
                          "grains concentrate it in the clay; U and Th inside coarse minerals (zircon) and radon that "

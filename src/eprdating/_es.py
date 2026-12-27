@@ -210,6 +210,8 @@ ES: dict[str, str] = {
     "Share of the variance": "Parte de la varianza",
     "Given without uncertainty, so not in the age error: {names}.":
         "Datos sin incertidumbre, que no entran en el error de la edad: {names}.",
+    "If the uranium of the rock came or went, the age is another one, and that is not in the error: {ages}.":
+        "Si el uranio de la roca entró o salió, la edad es otra, y eso no está en el error: {ages}.",
     "The uptake model is a choice, not part of the error: {ages}.":
         "El modelo de incorporación es una elección y no entra en el error: {ages}.",
     "Data needed to recompute the age": "Datos necesarios para recalcular la edad",
@@ -486,8 +488,8 @@ ES: dict[str, str] = {
     "Uranium and thorium": "Uranio y torio",
     "contents that follow the history given, daughters in equilibrium except radon":
         "contenidos según la historia indicada, hijos en equilibrio salvo el radón",
-    "Uranium of the rock": "Uranio de la roca",
-    "there since the clay formed": "presente desde que se formó la arcilla",
+    "Uranium in the rock": "Uranio en la roca",
+    "from the start": "desde el principio",
     "entered steadily": "entró de forma constante",
     "Water before the change": "Agua antes del cambio",
     "Date of the change (0: none)": "Fecha del cambio (0: ninguno)",

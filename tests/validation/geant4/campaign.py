@@ -1,9 +1,11 @@
-"""Simulations of the beta attenuation: how they were run and collected.
+"""Simulations of the beta attenuation and of the alphas: how they were run and collected.
 
     python campaign.py decays WORK         # electrons of each emitter
     python campaign.py boundaries WORK     # enamel beside silica and dentine
     python campaign.py teeth WORK          # whole teeth, electrons of one energy
     python campaign.py dosivox WORK        # whole teeth with the DosiVox program
+    python campaign.py curved WORK         # teeth that are cylinders instead of planes
+    python campaign.py alphas WORK         # alphas in enamel beside enamel, dentine and silica
     python campaign.py collect WORK        # -> results.json
 
 ``GEANT4_BUILD`` is the folder where ``CMakeLists.txt`` was compiled and
@@ -43,6 +45,9 @@ E_TOOTH = (0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.
 TEETH = [(1000, 2000, 0, "enamel dentine sediment", 100000), (500, 2000, 0, "enamel dentine sediment", 100000),
          (300, 2000, 0, "enamel dentine", 100000), (1000, 500, 0, "dentine sediment", 30000),
          (1000, 2000, 0.2, "sediment", 30000), (2000, 2000, 0, "enamel dentine sediment", 30000)]
+RADII = (50, 10, 5, 3)  # mm, outer surface of 1000 um of enamel around a core of dentine; 50 stands for a plane
+E_CURVED = (0.05, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0, 1.25, 1.5, 2.0, 2.5, 3.3)
+E_ALPHA = (4.2, 4.8, 5.3, 5.9, 6.5, 7.7, 8.8)
 DOSIVOX_TEETH = (1000, 500)  # enamel um, with 2000 um of dentine
 SEGMENTS = ("U238", "U234", "Th230", "Rn222", "U235", "Pa231", "Th", "K")
 
@@ -92,6 +97,29 @@ def teeth(work: Path) -> None:
                                 str(en + de + i), source, *map(str, E_TOOTH)], check=True, cwd=out,
                                stdout=subprocess.DEVNULL)
                 (out / "tmp.csv").rename(f)
+
+
+def curved(work: Path) -> None:
+    out = work / "curved"
+    dentine_file(out)
+    for r in RADII:
+        for source in ("sediment", "dentine", "enamel"):
+            f = out / f"{source}_{r}.csv"
+            if not f.exists():
+                subprocess.run([program("curved_tooth"), "tmp.csv", "1000", str(r), "60000", str(300 + r), source,
+                                *map(str, E_CURVED)], check=True, cwd=out, stdout=subprocess.DEVNULL)
+                (out / "tmp.csv").rename(f)
+
+
+def alphas(work: Path) -> None:
+    out = work / "alphas"
+    dentine_file(out)
+    for i, (name, medium, source) in enumerate((("enamel", "apatite", "enamel"), ("silica", "silica", "outside"),
+                                                ("dentine", "dentine", "outside"))):
+        if not (out / f"{name}.csv").exists():
+            subprocess.run([program("alpha_interface"), "tmp.csv", medium, source, "100000", str(11 + i),
+                            *map(str, E_ALPHA)], check=True, cwd=out, stdout=subprocess.DEVNULL)
+            (out / "tmp.csv").rename(out / f"{name}.csv")
 
 
 # --------------------------------------------------------------------- DosiVox
@@ -149,19 +177,44 @@ def dosivox(work: Path) -> None:
 # --------------------------------------------------------------------- results
 
 
+def alpha_exchange(work: Path) -> list[dict]:
+    """Alpha dose lost by the enamel through a surface, or received from beyond it, integrated over the depth: um of
+    enamel at the full dose of the source. By the length of the tracks and by the energy."""
+    out = []
+    for source in ("enamel", "silica", "dentine"):
+        rows = [ln.split(",") for ln in (work / "alphas" / f"{source}.csv").read_text().splitlines()]
+        for E in E_ALPHA:
+            row = {"energy_MeV": E, "source": source}
+            for r in rows:
+                if float(r[1]) == E:
+                    y = np.array([float(x) for x in r[4:]])
+                    row["range_um"] = float(f"{float(r[2]):.4g}")
+                    if source == "enamel":  # what is missing to the dose deep inside
+                        y = 1 - y / y[int(2 * float(r[2])) + 4:].mean()
+                    row[f"{r[0]}_um"] = float(f"{0.5 * y.sum():.3g}")
+            out.append(row)
+    return out
+
+
 def tooth_fractions(work: Path, spec: tuple, source: str) -> dict:
+    en, de, water, _, _ = spec
+    return fractions_of(work, np.loadtxt(work / "teeth" / f"{source}_{en}_{de}_{water}.csv", delimiter=",", skiprows=1),
+                        en, source)
+
+
+def fractions_of(work: Path, r: np.ndarray, en: float, source: str, radius: float | None = None) -> dict:
     """Mean dose in the enamel over the infinite-matrix dose, for every segment and for 0 and 50 um removed on each side."""
     from beta_kernels import fold, spectrum
 
     from eprdating.onegroup import K40_EMITTERS, TH232_EMITTERS, U235_EMITTERS, U238_EMITTERS
 
-    en, de, water, _, _ = spec
-    r = np.loadtxt(work / "teeth" / f"{source}_{en}_{de}_{water}.csv", delimiter=",", skiprows=1)
     E, z = np.unique(r[:, 0]), np.unique(r[:, 1])
     dose = r[:, 2].reshape(E.size, z.size)
     out = {}
     for strip in (0, 50):
-        F = dose[:, (z > strip) & (z < en - strip)].mean(axis=1)
+        inside = (z > strip) & (z < en - strip)
+        volume = np.ones(z.size) if radius is None else radius - z  # of each layer, z from the outer surface
+        F = (dose * volume)[:, inside].sum(axis=1) / volume[inside].sum()
         at0 = 1.0 if source == "enamel" else 0.0
         response = lambda e, x, F=F, at0=at0: np.interp(e, np.r_[0, E], np.r_[at0, F])
         out[str(strip)] = {}
@@ -184,26 +237,35 @@ def collect(work: Path) -> None:
         "about": "Mean beta dose in the enamel over the infinite-matrix dose of the source. teeth: Geant4 11.3.2 "
                  "(option 4 of the standard electromagnetic physics) with its decay data; removed: um taken off each "
                  "side. dosivox: the DosiVox program (Geant4 10.1) with its own beta spectra, 2000 um of dentine.",
-        "teeth": [], "dosivox": []}
+        "curved": "the same, for cylinders: 1000 um of enamel around a core of dentine; radius of the outer surface.",
+        "alphas": "um of enamel at the full alpha dose of the source that are lost through a surface (source: enamel) "
+                  "or received from beyond it, by the length of the tracks and by the energy."}
+    tables = {"teeth": [], "dosivox": [], "curved_teeth": [], "alpha_exchange": []}
     for spec in TEETH:
         for source in spec[3].split():
             if (work / "teeth" / f"{source}_{spec[0]}_{spec[1]}_{spec[2]}.csv").exists():
                 for strip, f in tooth_fractions(work, spec, source).items():
-                    out["teeth"].append({"enamel_um": spec[0], "dentine_um": spec[1], "sediment_water": spec[2],
+                    tables["teeth"].append({"enamel_um": spec[0], "dentine_um": spec[1], "sediment_water": spec[2],
                                          "removed_um": int(strip), "source": source, "fraction": f})
     for en in DOSIVOX_TEETH:
         for s in ("enamel", "dentine", "sediment"):
             f = {c: dosivox_fraction(work, f"{s[:3]}_{c}_{en}") for c in ("U", "Th", "K")
                  if (work / "dosivox" / f"{s[:3]}_{c}_{en}" / "results" / f"{s[:3]}_{c}_{en}_Probe").exists()}
             if f:
-                out["dosivox"].append({"enamel_um": en, "source": s, "fraction": f})
-    rows = lambda k: ",\n".join("  " + json.dumps(r) for r in out[k])
-    (HERE / "results.json").write_text(
-        f'{{\n "about": {json.dumps(out["about"])},\n "teeth": [\n{rows("teeth")}\n ],\n "dosivox": [\n{rows("dosivox")}\n ]\n}}\n',
-        encoding="utf-8")
-    print(len(out["teeth"]), "teeth,", len(out["dosivox"]), "of DosiVox")
+                tables["dosivox"].append({"enamel_um": en, "source": s, "fraction": f})
+    for r in RADII:
+        for source in ("enamel", "dentine", "sediment"):
+            data = np.loadtxt(work / "curved" / f"{source}_{r}.csv", delimiter=",", skiprows=1)
+            for strip, f in fractions_of(work, data, 1000, source, 1000.0 * r).items():
+                tables["curved_teeth"].append({"radius_mm": r, "removed_um": int(strip), "source": source, "fraction": f})
+    tables["alpha_exchange"] = alpha_exchange(work)
+    text = ",\n".join([f' "{k}": {json.dumps(v)}' for k, v in out.items()]
+                      + [f' "{k}": [\n' + ",\n".join("  " + json.dumps(r) for r in v) + "\n ]" for k, v in tables.items()])
+    (HERE / "results.json").write_text("{\n" + text + "\n}\n", encoding="utf-8")
+    print({k: len(v) for k, v in tables.items()})
 
 
 if __name__ == "__main__":
-    {"decays": decays, "boundaries": boundaries, "teeth": teeth, "dosivox": dosivox, "collect": collect}[sys.argv[1]](
+    {"decays": decays, "boundaries": boundaries, "teeth": teeth, "dosivox": dosivox, "curved": curved,
+     "alphas": alphas, "collect": collect}[sys.argv[1]](
         Path(sys.argv[2]).resolve())

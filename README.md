@@ -51,7 +51,7 @@ validated against both programs run as black boxes.
 >
 > | Against | Agreement |
 > |---|---|
-> | ROSY 2.0: EU, LU and CU ages, incl. the six teeth of Brennan et al. (1997) | −0.6 to +0.7 % (`ROSY_FINDINGS.md`) |
+> | ROSY 2.0: EU, LU and CU ages, incl. the six teeth of Brennan et al. (1997) | −0.7 to +0.6 % (`ROSY_FINDINGS.md`) |
 > | DATA: EU and LU ages, one beta factor for the U chain as DATA | −2.6 to +1.6 % (`DATA_FINDINGS.md`) |
 > | Real dose series: Calio P4 enamel (Hakim et al. 2025, public MS5000 spectra), SSE De | 2259 ± 142 Gy vs published 2267 ± 99 Gy (`docs/validation.md`) |
 > | DATA: US-ESR and CS-US ages | −1.4 to +0.7 %; CS-US within DATA's 1 ka rounding |

@@ -487,8 +487,7 @@ def _budget_section(b: ErrorBudget) -> str:
         out += "<p class=warn>" + _e(tr("Given without uncertainty, so not in the age error: {names}.",
                                         names=", ".join(label_of(k)[0] for k in b.without_sigma))) + "</p>"
     if b.uptake_range:
-        out += "<p class=note>" + _e(tr("The uptake model is a choice, not part of the error: {ages}.", 
-                                        ages=b.uptake_text())) + "</p>"
+        out += "<p class=note>" + _e(b.uptake_note()) + "</p>"
     return out
 
 

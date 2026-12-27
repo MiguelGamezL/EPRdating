@@ -9,21 +9,21 @@ its efficiency per unit dose scales as R(E)/E. Relative to a reference energy
 
     k(E) = k_ref · [R(E)/E] / [R(E_ref)/E_ref]
 
-R(E) is the CSDA range in the medium from the Bethe stopping power for alpha
-particles (below 1 MeV the range is extrapolated with R ∝ E^1.5). Alpha
-energies per decay are those of Adamiec & Aitken (1998), Tables 2 and 3.
+R(E) is the CSDA range in the medium. The stopping powers are those of Geant4,
+which follow ICRU Report 49 and its measurements below 2 MeV, where the Bethe
+formula alone makes the ranges some 10-15 % too short. Alpha energies per decay are those of Adamiec & Aitken (1998), Tables 2 and 3.
 """
 
 from __future__ import annotations
 
+import json
 import math
 from functools import cache
+from importlib import resources
 
-from .onegroup import ELEMENTS, HYDROXYAPATITE, Material
+import numpy as np
 
-M_ALPHA = 3727.379  # MeV
-MC2_E = 0.51099895  # MeV
-K_BETHE = 0.307075  # MeV cm²/mol
+from .onegroup import HYDROXYAPATITE, Material
 
 #: (alpha energy of the emitter in MeV, alpha energy released per decay of the
 #: chain parent in MeV) per U-series segment, Adamiec & Aitken (1998).
@@ -43,27 +43,29 @@ _CHAIN_WEIGHT = {"U238": 0.9929 * 2.685 / 42.7, "U235": 0.0071 * 16.6 / 41.1}
 _U235_SEGMENTS = ("U235", "Pa231")
 
 
-def stopping_power(E: float, material: Material = HYDROXYAPATITE) -> float:
-    """Bethe electronic stopping power for alpha particles, MeV cm²/g."""
-    g = 1 + E / M_ALPHA
-    b2 = 1 - 1 / g**2
-    za = sum(w * ELEMENTS[el][0] / ELEMENTS[el][1] for el, w in material.fractions.items())
-    lnI = sum(w * ELEMENTS[el][0] / ELEMENTS[el][1] * math.log(ELEMENTS[el][2])
-              for el, w in material.fractions.items()) / za
-    i_mev = math.exp(lnI) * 1e-6
-    return K_BETHE * 4 * za / b2 * (math.log(2 * MC2_E * b2 * g * g / i_mev) - b2)
+@cache
+def _stopping_table() -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    raw = json.loads(resources.files("eprdating.data").joinpath("alpha_stopping.json").read_text(encoding="utf-8"))
+    return np.log(raw["energy_MeV"]), {el: np.array(s) for el, s in raw["stopping"].items()}
+
+
+def stopping_power(E, material: Material = HYDROXYAPATITE):
+    """Total stopping power for alpha particles of ``E`` MeV (0.01-10), MeV
+    cm²/g, by Bragg's additivity rule from those of the elements."""
+    logE, table = _stopping_table()
+    s = sum(w * table[el] for el, w in material.fractions.items())
+    out = np.exp(np.interp(np.log(E), logE, np.log(s)))
+    return out if np.ndim(E) else float(out)
 
 
 @cache
-def _range_cached(E: float, key: tuple, n: int = 2000) -> float:
+def _range_cached(E: float, key: tuple, n: int = 400) -> float:
     material = _MATERIALS[key]
-    e0 = 1.0
-    r0 = e0 / (1.5 * stopping_power(e0, material))  # ∫0^e0 dE/S with S ∝ E^-1/2
-    if E <= e0:
-        return r0 * (E / e0) ** 1.5
-    h = (E - e0) / n
-    r = sum(h / stopping_power(e0 + (k + 0.5) * h, material) for k in range(n))
-    return r + r0
+    e0 = 0.01
+    r0 = 2 * e0 / stopping_power(e0, material)  # S ∝ sqrt(E) below
+    x = np.linspace(math.log(e0), math.log(E), n + 1)
+    e = np.exp((x[1:] + x[:-1]) / 2)
+    return float(r0 + np.sum(e / stopping_power(e, material)) * (x[1] - x[0]))
 
 
 _MATERIALS = {HYDROXYAPATITE.key: HYDROXYAPATITE}  # keyed by composition

@@ -25,21 +25,22 @@ Dose-rate conversion factors in Gy/ka per ppm (U, Th) or per % (K).
 
 ### `Sediment`
 
-*dataclass* `Sediment(U: ValueLike = 0.0, Th: ValueLike = 0.0, K: ValueLike = 0.0, water: ValueLike | History = 0.0, U_ra226: ValueLike | None = None)`
+*dataclass* `Sediment(U: ValueLike | History = 0.0, Th: ValueLike | History = 0.0, K: ValueLike | History = 0.0, water: ValueLike | History = 0.0, U_ra226: ValueLike | History | None = None)`
 
 Radionuclide content of a sediment or soil (U, Th in ppm, K in %).
 
 `U_ra226`: 226Ra and its daughters as ppm of U in equilibrium, when it
 differs from the 238U content `U` (e.g. from gamma spectrometry, 214Pb
 and 214Bi lines vs 234Th and 234mPa). `None` means equilibrium.
-`water` (mass of water / dry mass) may be a
-`History` when it changed during burial; its
-first value is the present-day one.
+`water` (mass of water / dry mass), the contents and `U_ra226` may be a
+`History` when they changed during burial; its
+first value is the present-day one. `U_ra226=History(...)` describes a
+radon loss that was not always the same.
 
 **Members**
 
-- `activities(self) -> dict[str, Value]` — Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K.
-- `dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values = None) -> float` — Wet dose rate for one radiation type, with the present-day water.
+- `activities(self) -> dict[str, Value]` — Specific activities (Bq/kg of dry mass) of 238U, 226Ra, 232Th and 40K, today.
+- `dose_rate(self, radiation: str, factors: ConversionFactors | None = None, values = None) -> float` — Wet dose rate for one radiation type, with the present-day water and contents.
 `values` overrides the inputs (used by the Monte Carlo engine).
 
 ### `available_factor_sets`
@@ -80,8 +81,9 @@ Cosmic dose-rate history from a burial-depth history (m, ka before present).
 
 Each segment gets `cosmic_dose_rate` at its depth, with the
 `rel_sigma` uncertainty combined in quadrature with that of the depth
-(propagated through the local slope of the depth curve). A gradual
-burial is approximated by several short segments.
+(propagated through the local slope of the depth curve). A gradual burial
+(`History(..., gradual=True)`) gives a gradual cosmic history with the
+mean dose rate of the depths crossed in each interval.
 
 ### `geomagnetic_latitude`
 
