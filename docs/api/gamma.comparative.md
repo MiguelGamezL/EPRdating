@@ -79,7 +79,7 @@ LINES = (Line(energy=1460.82, emitter='40K', group='K', neighbours=(), window=No
 
 *dataclass* `GammaResult(sample: str, mass_g: float, groups: dict[str, GroupResult], activity_ratio_ra226_u238: Value | None = None)`
 
-GammaResult(sample: 'str', mass_g: 'float', groups: 'dict[str, GroupResult]', activity_ratio_ra226_u238: 'Value | None' = None)
+U, Th and K of a sample by the comparative method (`analyse`).
 
 **Members**
 
@@ -93,19 +93,19 @@ GammaResult(sample: 'str', mass_g: 'float', groups: 'dict[str, GroupResult]', ac
 
 *dataclass* `GroupResult(group: str, element: str, content: Value, ratio: float, ratio_sigma: float, chi2_red: float, lines: list[LineResult] = <factory>)`
 
-GroupResult(group: 'str', element: 'str', content: 'Value', ratio: 'float', ratio_sigma: 'float', chi2_red: 'float', lines: 'list[LineResult]' = <factory>)
+Content of an element from a group of lines, as their weighted mean.
 
 ### `Line`
 
 *dataclass* `Line(energy: float, emitter: str, group: str, neighbours: tuple[float, ...] = (), window: float | None = None)`
 
-Line(energy: 'float', emitter: 'str', group: 'str', neighbours: 'tuple[float, ...]' = (), window: 'float | None' = None)
+A gamma line used in the analysis, with its emitter and the group it belongs to.
 
 ### `LineResult`
 
 *dataclass* `LineResult(line: Line, sample_rate: float, sample_rate_sigma: float, ref_rate: float, ref_rate_sigma: float, ratio: float, ratio_sigma: float, content: float, content_sigma: float)`
 
-LineResult(line: 'Line', sample_rate: 'float', sample_rate_sigma: 'float', ref_rate: 'float', ref_rate_sigma: 'float', ratio: 'float', ratio_sigma: 'float', content: 'float', content_sigma: 'float')
+Content obtained from one line: net rates of the sample and of the reference, and their ratio.
 
 ### `Reference`
 
@@ -162,6 +162,7 @@ Poisson weights from the model (two iterations).
 
 `net_rate(spec: GammaSpectrum, line: Line, background: GammaSpectrum | None) -> tuple[float, float]`
 
+Counts per second of a line without the background, and their error.
 
 ### `water_content`
 

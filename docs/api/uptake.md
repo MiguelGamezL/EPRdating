@@ -66,17 +66,20 @@ closed-system U-series age of the tissue. For a sample older than
 
 `EarlyUptake() -> USModel`
 
+All the uranium in the tissue since the burial (EU, p = -1).
 
 ### `LinearUptake`
 
 `LinearUptake() -> USModel`
 
+Uranium that entered steadily, from none to today's (LU, p = 0).
 
 ### `USModel`
 
 *dataclass* `USModel(p: float = 0.0)`
 
-Uptake following `(t/T)**(p+1)`; `p=-1` is EU, `p=0` is LU.
+Uptake following `(t/T)**(p+1)`; `p=-1` is EU (`EarlyUptake`),
+`p=0` is LU (`LinearUptake`).
 
 **Members**
 

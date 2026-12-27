@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.5.0 — in preparation
+## 0.5.0 — 2026-12-27
 
 - **Teeth that lost uranium (AU-ESR).** `USESRSample.age(model="AU")` uses the
   model of Shao et al. (2012), whose uptake rate changes linearly with time and
   can become a loss; `model="US-AU"` uses it only in the tissues that no *p*
   can explain. It works in the Monte Carlo, the error budget, the joint age,
-  the reports, the tables and the interface. Checked against the *n* and ages
-  published for Fumane and Isoletta (`PUBLISHED_FINDINGS.md`).
+  the reports, the tables and the interface. Checked against Arago cave
+  (Falguères et al. 2015), four Italian sites (Bahain et al. 2021) and Fumane
+  (Falguères et al. 2025): *n* agrees in 24 of 25 tissues of the first two, and
+  the ages within the published 1σ (`PUBLISHED_FINDINGS.md`).
 - **Histories.** The dates of a `History` can have an error, sampled in the
   Monte Carlo and shown in the error budget, and a change can be gradual
   (`gradual=True`). Besides the water, the cosmic and the gamma dose rates, the
@@ -34,6 +36,8 @@
   (`past_water`, `past_water_date`, `past_water_gradual`), with the radius, the two
   compositions and, for clays, how the uranium entered (`rock_uptake`).
 - `joint_age` takes one uptake model for each sample.
+- The guide explains the uptake models, the conversion factors and the figure of
+  the error budget, and its examples are run by the tests.
 - **Fix:** a sample with a history of exactly two dates was saved in a form that
   could not be opened again (`TypeError`). Files saved like that by 0.3 and
   0.4 now open.

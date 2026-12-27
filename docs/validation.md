@@ -90,6 +90,8 @@ Dose over the infinite-matrix dose of the source, 1000 µm of enamel and
   inside, 2–12 % less, the more the thinner the enamel. That makes the ages 2–5 % younger, mostly.
 - `ToothLayers(transport="geant4")` uses curves simulated with the full
   spectra instead. They follow the simulations of whole teeth within 3 %.
+- With those curves the mean difference with the 58 published ages of the next
+  section goes from −3.2 % to −0.3 %.
 - **Curved teeth.** Simulated as cylinders, with 5 mm of outer radius the enamel
   gets 12 % less beta dose from the dentine and 10 % more from the sediment.
   `ToothLayers(radius_mm=5)` applies the geometric rule that gives it. Most ages move
@@ -97,9 +99,7 @@ Dose over the infinite-matrix dose of the source, 1000 µm of enamel and
 - **Alphas.** The exchange of alphas at the surface of the enamel (`alpha_escape`)
   agrees with Geant4 within 4 % for those that enter, with the ranges of ICRU
   Report 49 used since version 0.5.
-- With those curves the mean difference with the 58 published ages of the next
-  section goes from −3.2 % to −0.3 %.
-- The default has not changed, so ages calculated with earlier versions stay the same.
+- The defaults have not changed, so ages calculated with earlier versions stay the same.
 
 ## Published ages from nine studies
 
@@ -145,10 +145,12 @@ Shao et al. (2015) and Yu et al. (2026, De Nadale cave). Details:
   one-group method.
 - A sample at the closed-system U-series bound (CN-55) is flagged as
   marginal by the Monte Carlo instead of being given a spurious age.
-- The AU-ESR model (Shao et al. 2012) gives back the *n* published for the
-  teeth of Fumane and Isoletta, from their isotope ratios and at their age,
-  within its error in 6 of 8 tissues. Its four ages in Fumane come out 6 %
-  younger on average, as the US-ESR ages of the same study
+- The AU-ESR model (Shao et al. 2012) gives back the *n* published for Arago
+  cave (Falguères et al. 2015) and four Italian sites (Bahain et al. 2021) in
+  24 of 25 tissues, from their isotope ratios and at their age. In the teeth
+  whose dose rates are complete, 15 ages (6 AU-ESR and 9 US-ESR) agree within
+  the published 1σ, with a mean of −3 %. The four AU-ESR ages of Fumane
+  (Falguères et al. 2025) come out 6 % younger, as the US-ESR ages of that study
   ([`PUBLISHED_FINDINGS.md`](../tests/validation/PUBLISHED_FINDINGS.md)).
 - The alternative CSUS-ESR model (Grün 2000) passes a synthetic round trip
   and gives ages 3–4 % older than US-ESR for the De Nadale teeth.

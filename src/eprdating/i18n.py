@@ -33,6 +33,7 @@ def set_language(lang: str) -> None:
 
 
 def get_language() -> str:
+    """Current language of figures, reports and interface: ``"en"`` or ``"es"``."""
     return _current
 
 

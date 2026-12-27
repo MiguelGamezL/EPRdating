@@ -59,7 +59,7 @@ Energy `E = Σ a_i n^i` (n = channel number) and resolution
 
 *dataclass* `GammaSpectrum(counts: np.ndarray, live_time: float, real_time: float | None = None, start: str | None = None, name: str = '', channels: np.ndarray | None = None, calibration: Calibration | None = None, header: dict[str, str] = <factory>)`
 
-GammaSpectrum(counts: 'np.ndarray', live_time: 'float', real_time: 'float | None' = None, start: 'str | None' = None, name: 'str' = '', channels: 'np.ndarray | None' = None, calibration: 'Calibration | None' = None, header: 'dict[str, str]' = <factory>)
+A gamma spectrum: counts per channel, its times and its energy calibration.
 
 **Members**
 

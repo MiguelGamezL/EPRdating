@@ -49,6 +49,8 @@ from .spectrum import NATURAL_LINES, Calibration, GammaSpectrum
 
 @dataclass(frozen=True)
 class Line:
+    """A gamma line used in the analysis, with its emitter and the group it belongs to."""
+
     energy: float  # keV
     emitter: str
     group: str
@@ -128,6 +130,8 @@ def line_area(spec: GammaSpectrum, line: Line, cal: Calibration | None = None) -
 
 @dataclass
 class LineResult:
+    """Content obtained from one line: net rates of the sample and of the reference, and their ratio."""
+
     line: Line
     sample_rate: float  # net counts/s
     sample_rate_sigma: float
@@ -141,6 +145,8 @@ class LineResult:
 
 @dataclass
 class GroupResult:
+    """Content of an element from a group of lines, as their weighted mean."""
+
     group: str
     element: str
     content: Value  # including the reference uncertainty
@@ -152,6 +158,8 @@ class GroupResult:
 
 @dataclass
 class GammaResult:
+    """U, Th and K of a sample by the comparative method (:func:`analyse`)."""
+
     sample: str
     mass_g: float
     groups: dict[str, GroupResult]
@@ -201,6 +209,7 @@ class GammaResult:
 
 
 def net_rate(spec: GammaSpectrum, line: Line, background: GammaSpectrum | None) -> tuple[float, float]:
+    """Counts per second of a line without the background, and their error."""
     a, sa = line_area(spec, line)
     r, v = a / spec.live_time, (sa / spec.live_time) ** 2
     if background is not None:

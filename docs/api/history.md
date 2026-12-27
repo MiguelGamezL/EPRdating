@@ -57,7 +57,7 @@ each of its values, `k` for today's, and `change#j` for the dates.
 History of a parameter, in ka before present.
 
 `values[0]` is today's. By default the parameter is constant between
-- `changes`: `values[0]` holds back to `breaks[0]`, `values[i]` between
+two changes, so `values[0]` holds back to `breaks[0]`, `values[i]` between
 `breaks[i-1]` and `breaks[i]`, and the last value before the last
 break. With `gradual=True` it goes in a straight line from one value to
 the next: `values[i]` is the value at `breaks[i-1]`, and the last one

@@ -29,7 +29,8 @@ from scipy.integrate import quad
 
 @dataclass(frozen=True)
 class USModel:
-    """Uptake following ``(t/T)**(p+1)``; ``p=-1`` is EU, ``p=0`` is LU."""
+    """Uptake following ``(t/T)**(p+1)``; ``p=-1`` is EU (:func:`EarlyUptake`),
+    ``p=0`` is LU (:func:`LinearUptake`)."""
 
     p: float = 0.0
 
@@ -118,10 +119,12 @@ class AUModel:
 
 
 def EarlyUptake() -> USModel:
+    """All the uranium in the tissue since the burial (EU, p = -1)."""
     return USModel(-1.0)
 
 
 def LinearUptake() -> USModel:
+    """Uranium that entered steadily, from none to today's (LU, p = 0)."""
     return USModel(0.0)
 
 

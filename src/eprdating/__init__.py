@@ -30,7 +30,7 @@ from .series import USeries
 from .uptake import AUModel, DelayedUptake, EarlyUptake, LinearUptake, USModel
 from .usesr import UseriesData, USESRSample
 
-__version__ = "0.5.0.dev0"
+__version__ = "0.5.0"
 
 __all__ = [
     "AUModel",

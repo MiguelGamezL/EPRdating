@@ -82,6 +82,8 @@ class Calibration:
 
 @dataclass
 class GammaSpectrum:
+    """A gamma spectrum: counts per channel, its times and its energy calibration."""
+
     counts: np.ndarray
     live_time: float  # s
     real_time: float | None = None

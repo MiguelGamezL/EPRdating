@@ -81,6 +81,16 @@ for `ToothSample.age_mc` and `USESRSample.age_mc`.
 
 ![Age](img/age.png)
 
+## Where the uncertainty comes from — `plot_error_budget`
+
+```python
+plot.plot_error_budget(sample.error_budget())
+```
+
+Age error that each input causes on its own, with its share of the total.
+
+![Error budget](img/budget.png)
+
 ## Several samples — `plot_ages`
 
 ```python

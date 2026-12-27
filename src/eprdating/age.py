@@ -91,6 +91,8 @@ class DoseRateComponent:
 
 @dataclass
 class AgeResult:
+    """An age and the part of each component in the dose; :meth:`summary` writes it."""
+
     age: float  # ka
     De: float  # Gy
     components: dict[str, float]  # dose rates of today's contents in secular equilibrium, Gy/ka
@@ -236,7 +238,7 @@ class DoseMC:
 class ToothSample:
     """ESR dating of tooth enamel with the classical component model.
 
-    Concentrations: U in ppm. Dose in Gy, dose rates in Gy/ka, ages in ka.
+    U contents in ppm, doses in Gy, dose rates in Gy/ka and ages in ka.
 
     Parameters
     ----------

@@ -46,7 +46,7 @@ Monte Carlo age distribution.
 
 *dataclass* `AgeResult(age: float, De: float, components: dict[str, float], accumulated: dict[str, float], unit: str = 'ka')`
 
-AgeResult(age: 'float', De: 'float', components: 'dict[str, float]', accumulated: 'dict[str, float]', unit: 'str' = 'ka')
+An age and the part of each component in the dose; `summary` writes it.
 
 **Members**
 
@@ -164,6 +164,7 @@ Outcome of `fit_dose_response`.
 
 `EarlyUptake() -> USModel`
 
+All the uranium in the tissue since the burial (EU, p = -1).
 
 ### `ErrorBudget`
 
@@ -188,7 +189,7 @@ Result of `error_budget`; `rows` go from the largest share down.
 History of a parameter, in ka before present.
 
 `values[0]` is today's. By default the parameter is constant between
-- `changes`: `values[0]` holds back to `breaks[0]`, `values[i]` between
+two changes, so `values[0]` holds back to `breaks[0]`, `values[i]` between
 `breaks[i-1]` and `breaks[i]`, and the last value before the last
 break. With `gradual=True` it goes in a straight line from one value to
 the next: `values[i]` is the value at `breaks[i-1]`, and the last one
@@ -223,6 +224,7 @@ of their own errors; beyond about 3 the sample deserves a look.
 
 `LinearUptake() -> USModel`
 
+Uranium that entered steadily, from none to today's (LU, p = 0).
 
 ### `Material`
 
@@ -264,7 +266,8 @@ radon loss that was not always the same.
 Planar tooth geometry for one-group beta attenuation.
 
 Thicknesses in µm, densities in g/cm³, water in g per g of dry material.
-- `Order`: outer sediment | cementum | enamel | dentine | inner sediment.
+The layers are, in order, outer sediment | cementum | enamel | dentine |
+inner sediment.
 Geometric inputs accept a number, a `(value, sigma)` tuple or a
 `Value`; the uncertainties are sampled by
 `age_mc`.
@@ -295,7 +298,7 @@ the radius and the composition of the layers where they were given.
 
 ESR dating of tooth enamel with the classical component model.
 
-- `Concentrations`: U in ppm. Dose in Gy, dose rates in Gy/ka, ages in ka.
+U contents in ppm, doses in Gy, dose rates in Gy/ka and ages in ka.
 
 **Parameters**
 
@@ -359,7 +362,8 @@ depends on the uptake model.
 
 *dataclass* `USModel(p: float = 0.0)`
 
-Uptake following `(t/T)**(p+1)`; `p=-1` is EU, `p=0` is LU.
+Uptake following `(t/T)**(p+1)`; `p=-1` is EU (`EarlyUptake`),
+`p=0` is LU (`LinearUptake`).
 
 **Members**
 
@@ -421,6 +425,7 @@ use `ToothSample` for that.
 
 `available_factor_sets() -> list`
 
+Names of the sets of conversion factors, for `factors=`.
 
 ### `bootstrap_De`
 
@@ -527,6 +532,7 @@ are 231 kGy.
 
 `get_language() -> str`
 
+Current language of figures, reports and interface: `"en"` or `"es"`.
 
 ### `joint_age`
 

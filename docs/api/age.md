@@ -35,7 +35,7 @@ Monte Carlo age distribution.
 
 *dataclass* `AgeResult(age: float, De: float, components: dict[str, float], accumulated: dict[str, float], unit: str = 'ka')`
 
-AgeResult(age: 'float', De: 'float', components: 'dict[str, float]', accumulated: 'dict[str, float]', unit: 'str' = 'ka')
+An age and the part of each component in the dose; `summary` writes it.
 
 **Members**
 
@@ -77,7 +77,7 @@ One contribution to the total dose rate (Gy/ka).
 
 ESR dating of tooth enamel with the classical component model.
 
-- `Concentrations`: U in ppm. Dose in Gy, dose rates in Gy/ka, ages in ka.
+U contents in ppm, doses in Gy, dose rates in Gy/ka and ages in ka.
 
 **Parameters**
 

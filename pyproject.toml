@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "eprdating"
 dynamic = ["version"]
-description = "Open ESR dating of tooth enamel and clays in Python: EPR spectra to equivalent dose, HPGe gamma spectrometry of the sediment, dose rates with one-group or Geant4 beta attenuation, EU/LU/US-ESR/CSUS-ESR ages with Monte Carlo uncertainties, optional Jupyter/Colab interface; validated against ROSY, DATA, DosiVox, published ages and public raw spectra."
+description = "Open ESR dating of tooth enamel and clays in Python: EPR spectra to equivalent dose, HPGe gamma spectrometry of the sediment, dose rates with one-group or Geant4 beta attenuation, EU/LU/US-ESR/AU-ESR/CSUS-ESR ages with Monte Carlo uncertainties, optional Jupyter/Colab interface; validated against ROSY, DATA, DosiVox, published ages and public raw spectra."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
@@ -16,7 +16,7 @@ authors = [
   { name = "Ovidio Amado Almanza Montero" },
 ]
 maintainers = [{ name = "Miguel Enrique Gámez López", email = "megamezl@unal.edu.co" }]
-keywords = ["ESR dating", "EPR", "geochronology", "tooth enamel", "clay", "kaolinite", "dose rate", "US-ESR", "gamma spectrometry", "trapped charge dating", "equivalent dose", "Jupyter"]
+keywords = ["ESR dating", "EPR", "geochronology", "tooth enamel", "clay", "kaolinite", "dose rate", "US-ESR", "AU-ESR", "uranium uptake", "gamma spectrometry", "trapped charge dating", "equivalent dose", "Jupyter"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
@@ -42,6 +42,8 @@ docs = ["mkdocs>=1.6,<2", "mkdocs-material>=9", "matplotlib>=3.7"]
 
 [project.urls]
 Repository = "https://github.com/MiguelGamezL/EPRdating"
+Documentation = "https://github.com/MiguelGamezL/EPRdating/blob/main/docs/index.md"
+Changelog = "https://github.com/MiguelGamezL/EPRdating/blob/main/CHANGELOG.md"
 Issues = "https://github.com/MiguelGamezL/EPRdating/issues"
 "EPRAYA" = "https://github.com/eprayadev/EPRAYA"
 

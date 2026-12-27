@@ -564,8 +564,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     """``python -m eprdating``."""
     import argparse
 
-    p = argparse.ArgumentParser(prog="python -m eprdating", description="Ages of the samples of a CSV table.")
-    p.add_argument("table", help="CSV file with the samples (or the file to write, with --template)")
+    p = argparse.ArgumentParser(prog="python -m eprdating", description="Ages of the samples of a table (CSV or Excel).")
+    p.add_argument("table", help="CSV or .xlsx file with the samples (or the file to write, with --template)")
     p.add_argument("-o", "--output", help="CSV file for the results")
     p.add_argument("-n", type=int, default=0, help="Monte Carlo draws (default 0: first-order errors)")
     p.add_argument("--template", choices=["tooth", "clay", "both"], help="write a table to fill in and stop")

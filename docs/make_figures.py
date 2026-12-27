@@ -98,6 +98,7 @@ save(plot.plot_age_distribution(tooth.age_mc(n=2000, seed=3), title="Monte Carlo
 level = {f"T{i}": replace(tooth, De=(De, 2.2), dentine_U=(U, U / 10))
          for i, (De, U) in enumerate(((40, 12), (43, 15), (38, 11), (41, 9)), 1)}
 save(plot.plot_ages(joint_age(level)), "joint")
+save(plot.plot_error_budget(tooth.error_budget()), "budget")
 save(plot.plot_series_plan(plan_series(De=(150, 50), D0=1500, aliquots=12, scatter=0.03, noise=0.05)), "plan")
 
 # ------------------------------------------------------------------ gamma

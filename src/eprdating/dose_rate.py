@@ -59,6 +59,7 @@ def _raw_factors() -> dict:
 
 
 def available_factor_sets() -> list:
+    """Names of the sets of conversion factors, for ``factors=``."""
     return [k for k in _raw_factors() if not k.startswith("_")]
 
 

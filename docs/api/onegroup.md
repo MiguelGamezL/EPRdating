@@ -54,7 +54,8 @@ different compositions never share cached coefficients).
 Planar tooth geometry for one-group beta attenuation.
 
 Thicknesses in µm, densities in g/cm³, water in g per g of dry material.
-- `Order`: outer sediment | cementum | enamel | dentine | inner sediment.
+The layers are, in order, outer sediment | cementum | enamel | dentine |
+inner sediment.
 Geometric inputs accept a number, a `(value, sigma)` tuple or a
 `Value`; the uncertainties are sampled by
 `age_mc`.

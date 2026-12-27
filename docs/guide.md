@@ -11,6 +11,7 @@ pip install eprdating                # core (numpy, scipy)
 pip install "eprdating[plot]"        # + matplotlib, for the figures
 pip install "eprdating[spectra]"     # + EPRAYA, for simulated line shapes
 pip install "eprdating[gamma-formats]"  # + Canberra .cnf, ORTEC .spc, IEC 61455 gamma files
+pip install "eprdating[gui]"         # + ipywidgets, for the optional interface
 ```
 
 Units everywhere: field in mT, frequency in GHz, dose in Gy, dose rate in
@@ -286,7 +287,8 @@ drc = fit_dose_response(doses, amplitudes, "LIN", sigma=errors, De_min=-np.inf)
 drc.De, drc.De_sigma, drc.chi2_red
 ```
 
-Models `"LIN"`, `"SSE"`, `"EXPLIN"`, `"DSE"`. With `sigma`, errors are
+Models `"LIN"`, `"SSE"`, `"EXPLIN"`, `"DSE"`. The error comes from the fit;
+`bootstrap_De` gets it by resampling the points. With `sigma`, errors are
 inflated by the Birge ratio when `chi2_red > 1` (scatter between aliquots).
 `De_min=-np.inf` shows where the data really extrapolate.
 
@@ -298,8 +300,6 @@ plot.plot_dose_response(drc, excluded=[(400, 31.0, 1.2)])
 
 `examples/dose_series_dat.py` runs a complete series. All figures:
 [Figures](plotting.md).
-
----
 
 `f_test` compares a model with a richer one. A usual rule is to add the linear
 term of EXPLIN only when it improves the fit (p < 0.1):
@@ -391,7 +391,7 @@ plot.plot_gamma_lines(r)          # content from every line, per group
 
 `examples/norm_gamma.py` prints contents and infinite-matrix dose rates.
 
----
+### Contents from another study
 
 If the contents come from a study made elsewhere, there is nothing to analyse:
 give them as they are, in µg/g and % or in Bq/kg of dry mass (the usual result
@@ -407,6 +407,8 @@ sediment.activities()                    # back in Bq/kg
 
 With only `Ra226` or only `U238` the uranium chain is taken in equilibrium;
 with both, each part of the chain follows its own.
+
+---
 
 ## 3. Age
 
@@ -429,36 +431,59 @@ plot.plot_dose_rate(sample.age())
 plot.plot_age_distribution(mc, reference=(0.56, 2.44))   # e.g. a radiocarbon range
 ```
 
-**Alpha particles near the surfaces.** Alphas travel 14–42 µm in enamel.
-Within that distance of a surface part of the enamel's own alpha dose
-leaves, and alphas from the dentine, the sediment (or the cementum) enter.
-Stripping 20–40 µm from each side removes both; for unstripped enamel
-`ToothSample(..., alpha_escape=True)` accounts for them (needs a
-`ToothLayers` geometry), emitter by emitter, averaged over the enamel left
-after stripping. The incoming alphas appear as the components
-`"dentine alpha"` and `"sediment alpha"` (or `"cementum alpha"`). It is off
-by default, as in DATA; ROSY includes it.
+The next sections go through the choices behind that age: how the uranium
+entered, the conversion factors, the composition and shape of the layers, the
+beta attenuation, and what changed during the burial.
 
-With U-series data of the dental tissues use `USESRSample` (combined
-U-series/ESR): `age()` solves the uptake parameter of each tissue with the
-age (US-ESR, Grün et al. 1988) and `age(model="CSUS")` takes the U as taken
-up at each tissue's closed-system U-series age (CSUS-ESR, Grün 2000).
+### Uranium uptake
+
+The dose from the uranium of a tissue depends on when it entered. Assumed
+histories go in `uptake_enamel`, `uptake_dentine` and `uptake_cementum`:
+
+| The uranium entered | Model |
+|---|---|
+| at the burial (EU) | `EarlyUptake()`, the default |
+| steadily (LU) | `LinearUptake()` |
+| as `(t/T)^(p+1)`, with a given *p* | `USModel(p)`; EU is p = −1 and LU p = 0 |
+| at a rate that changes linearly and can become a loss | `AUModel(n)`, *n* in 1/ka |
+| at once, some time ago (ka) | `DelayedUptake(t)` |
+
+The EU and LU ages are the usual limits when nothing else is known. With the
+230Th/234U and 234U/238U of the tissues the history is not assumed but solved
+together with the age, in a `USESRSample`:
+
+```python
+from eprdating import USESRSample, UseriesData
+
+us_sample = USESRSample(
+    tooth=sample,                                        # its uptake models are not used
+    enamel=UseriesData(th230_u234=(0.30, 0.02), u234_u238=(1.20, 0.02)),
+    dentine=UseriesData(th230_u234=(0.25, 0.01), u234_u238=(1.18, 0.01)),
+)
+print(us_sample.age().summary())                         # US-ESR: the age and the p of each tissue
+us_sample.age_mc(n=500, seed=1).summary()                # with the share of draws that have a solution
+```
+
+| `model=` | How each tissue took up its uranium |
+|---|---|
+| `"US"` (default) | *p* solved with the age (US-ESR, Grün et al. 1988) |
+| `"US-AU"` | *p*, or *n* in the tissues that lost uranium |
+| `"AU"` | *n* in every tissue (AU-ESR, Shao et al. 2012) |
+| `"CSUS"` | at once, at its closed-system U-series age (CSUS-ESR, Grün 2000) |
 
 **Tissues that lost uranium.** US-ESR has no solution when a tissue has more
 230Th than its uranium can have produced, which happens when part of the
-uranium left. The AU model (Shao et al. 2012) describes that case: the uptake
-rate changes linearly with time and can become negative. Its parameter *n*
-(1/ka) takes the place of *p*.
+uranium left. The AU model describes that case: the uptake rate changes
+linearly with time and can become negative.
 
 ```python
-r = us_sample.age(model="US-AU")   # p where it fits, n in the tissues that lost uranium
+r = us_sample.age(model="US-AU")
 print(r.summary())
-# US-AU-ESR age = 100 ka   n(enamel) = -0.015 /ka, U leaving since 66.7 ka after burial; p(dentine) = -0.3
-us_sample.age(model="AU")          # n in every tissue
+# e.g. US-AU-ESR age = 100 ka   n(enamel) = -0.015 /ka, U leaving since 66.7 ka after burial; p(dentine) = -0.3
 ```
 
-Both work in `age_mc`, `error_budget`, `joint_age`, the reports, the tables
-and the interface. A tooth with a US-ESR solution gets the same age with
+All the models work in `age_mc`, `error_budget`, `joint_age`, the reports, the
+tables and the interface. A tooth with a US-ESR solution gets the same age with
 `"US-AU"`.
 
 To compare with ages from DATA (Grün 2009), note its conventions: water as
@@ -474,66 +499,43 @@ back the 230Th/234U measured in each tissue (`eprdating.usesr.th230_u234`),
 above all when the dentine took up its uranium much later than the enamel;
 EPRdating's solutions do so by construction. See the validation notes.
 
-### Only one part of the calculation
+### Conversion factors
 
-Every step runs on its own. The dose rate of a tooth does not need a De, only
-a time, because the part from its own uranium grows as the daughters build up:
+`factors=` chooses the set that turns contents into dose rates, in teeth and
+clays:
 
-```python
-from dataclasses import replace
+| Name | Source |
+|---|---|
+| `"guerin_2011"` (default) | Guérin et al. (2011) |
+| `"adamiec_aitken_1998"` | Adamiec & Aitken (1998) |
+| `"liritzis_2013"` | Liritzis et al. (2013) |
+| `"cresswell_2018"` | Cresswell et al. (2018); its authors call it provisional |
 
-tooth = replace(sample, De=None)
-tooth.dose_at(50).summary()              # dose in 50 ka and the part of each component
-tooth.dose_mc((50, 5), n=2000).summary() # with its uncertainty
-```
+They give ages within 1 % of each other. Their own uncertainties are not part of
+the Monte Carlo. `available_factor_sets()` lists them and
+`conversion_factors(name)` gives the values. The pieces of the dose rate can also
+be used alone: `matrix_dose_rates(U, Th, K)`, `water_correction`,
+`cosmic_dose_rate`, `USeries` for the ingrowth of the daughters of uranium,
+`BetaGeometry` for a tooth with beta factors known from elsewhere, and
+`solve_age` for the age of any set of dose-rate components.
 
-With a De and a total dose rate obtained elsewhere (already attenuated and
-corrected for water, constant in time):
+### Alpha dose
 
-```python
-from eprdating import age_from_dose_rate
+`k_alpha` is constant by default, as in DATA. With
+`ToothSample(..., alpha_efficiency="energy")` it follows the energy of each
+alpha, as in ROSY.
 
-age_from_dose_rate((60, 3), (1.2, 0.1)).summary()
-age_from_dose_rate((60, 3), {"beta": (0.2, 0.02), "gamma": (0.7, 0.05), "cosmic": (0.3, 0.03)})
-```
+**Alpha particles near the surfaces.** Alphas travel 14–42 µm in enamel.
+Within that distance of a surface part of the enamel's own alpha dose
+leaves, and alphas from the dentine, the sediment (or the cementum) enter.
+Stripping 20–40 µm from each side removes both; for unstripped enamel
+`ToothSample(..., alpha_escape=True)` accounts for them (needs a
+`ToothLayers` geometry), emitter by emitter, averaged over the enamel left
+after stripping. The incoming alphas appear as the components
+`"dentine alpha"` and `"sediment alpha"` (or `"cementum alpha"`). It is off
+by default, as in DATA; ROSY includes it.
 
-### Where the uncertainty comes from
-
-```python
-budget = sample.error_budget()           # also for a USESRSample
-print(budget.summary())
-budget.if_halved("sed_water")            # age error if that uncertainty were halved
-plot.plot_error_budget(budget)
-```
-
-Each input is moved by ±1σ and the age solved again. The table says what is
-worth measuring better, and lists the inputs given without an uncertainty,
-which are missing from the age error. It is a first-order calculation;
-`age_mc` gives the error to report. The uptake model is a choice, not a
-measurement: `budget.uptake_range` gives the EU and LU ages.
-
-### Reports and records
-
-```python
-from eprdating import load_record, save_record, write_report
-
-write_report("S1.html", sample, dose_response=drc, name="S1", site="…", lang="en")
-save_record(sample, "S1.json")
-sample = load_record("S1.html")          # or the .json: the same sample
-```
-
-The report is one HTML file with the result, the inputs with their
-uncertainties, the conventions (water basis, 234U/238U, radon, beta
-attenuation, conversion factors), the figures, the error budget and a
-checklist of the data a publication should give for its age to be
-recomputed. It opens in any browser, prints to PDF and holds the record of the
-sample. `aliquots=` adds the table of EPR measurements
-(`eprdating.report.Aliquot`) and `gamma=` the gamma lines. A De, a sediment
-or a dose rate can be reported alone.
-
-`eprdating.set_language("es")` puts the figures and the reports in Spanish.
-
-### Materials
+### Composition of the layers
 
 Enamel is hydroxyapatite, the sediment silica and the dentine 70 % mineral,
 20 % collagen and 10 % water unless other compositions are given. They change
@@ -550,6 +552,8 @@ geo = ToothLayers(
 )
 gibbsite = compound("gibbsite", {"Al": 1, "O": 3, "H": 3})   # any formula
 ```
+
+Each layer is a `Material` (mass fractions of its elements); `mixture` joins several.
 
 The two compositions that matter most can be given with their uncertainty,
 which then enters the Monte Carlo and the error budget:
@@ -601,15 +605,18 @@ time. A `History` gives the values from today backwards, in ka before
 present; the last value holds back to any age:
 
 ```python
+from dataclasses import replace
 from eprdating import History, Sediment, cosmic_history
+
+site = dict(density=1.9, lat_deg=10.25, lon_deg=-73.4, altitude_m=150)
 
 # 12 % water today and back to 15 ka, 30 % in the wetter period before
 sediment = Sediment(U=(1.6, 0.1), Th=(5.2, 0.3), K=(0.9, 0.05),
                     water=History([(0.12, 0.03), (0.30, 0.08)], breaks=[15]))
 # 1.5 m of sediment today, 0.4 m before an aggradation 8 ka ago
-cosmic = cosmic_history(History([(1.5, 0.2), (0.4, 0.2)], breaks=[8]),
-                        density=1.9, lat_deg=10.25, lon_deg=-73.4, altitude_m=150)
-sample = ToothSample(..., sediment=sediment, cosmic=cosmic)
+cosmic = cosmic_history(History([(1.5, 0.2), (0.4, 0.2)], breaks=[8]), **site)
+changed = replace(sample, sediment=sediment, cosmic=cosmic)      # the same tooth with that past
+print(changed.age().summary())
 ```
 
 The sediment beta and gamma dose rates follow the water history (a measured
@@ -629,7 +636,7 @@ and between dates the parameter goes in a straight line:
 # from 30 % water 15 ka ago down to today's 12 %, little by little
 water = History([(0.12, 0.03), (0.30, 0.08)], breaks=[(15, 3)], gradual=True)
 # buried steadily during the last 50 ka
-cosmic = cosmic_history(History([(6.0, 0.3), 0.0], breaks=[50], gradual=True), ...)
+cosmic = cosmic_history(History([(6.0, 0.3), 0.0], breaks=[50], gradual=True), **site)
 ```
 
 **Radon that escaped more or less in the past.** `U_ra226` is the 226Ra (and what
@@ -644,6 +651,67 @@ Sediment(U=2.0, Th=6.0, K=1.0, U_ra226=History([1.2, 2.0], breaks=[(10, 3)]))   
 The interface and the tables of samples have one change of water (*The water was
 different in the past*; columns `past_water`, `past_water_date` and
 `past_water_gradual`). The rest is for code.
+
+### Only one part of the calculation
+
+Every step runs on its own. The dose rate of a tooth does not need a De, only
+a time, because the part from its own uranium grows as the daughters build up:
+
+```python
+from dataclasses import replace
+
+tooth = replace(sample, De=None)
+tooth.dose_at(50).summary()              # dose in 50 ka and the part of each component
+tooth.dose_mc((50, 5), n=2000).summary() # with its uncertainty
+```
+
+With a De and a total dose rate obtained elsewhere (already attenuated and
+corrected for water, constant in time):
+
+```python
+from eprdating import age_from_dose_rate
+
+age_from_dose_rate((60, 3), (1.2, 0.1)).summary()
+age_from_dose_rate((60, 3), {"beta": (0.2, 0.02), "gamma": (0.7, 0.05), "cosmic": (0.3, 0.03)})
+```
+
+### Where the uncertainty comes from
+
+```python
+budget = sample.error_budget()           # also for a USESRSample
+print(budget.summary())
+budget.if_halved("sed_water")            # age error if that uncertainty were halved
+plot.plot_error_budget(budget)
+```
+
+Each input is moved by ±1σ and the age solved again. The table says what is
+worth measuring better, and lists the inputs given without an uncertainty,
+which are missing from the age error. It is a first-order calculation;
+`age_mc` gives the error to report. The uptake model is a choice, not a
+measurement: `budget.uptake_range` gives the EU and LU ages (for a clay, those
+with half and twice today's uranium).
+
+### Reports and records
+
+```python
+from eprdating import load_record, save_record, write_report
+
+write_report("S1.html", sample, dose_response=drc, name="S1", site="…", lang="en")
+save_record(sample, "S1.json")
+sample = load_record("S1.html")          # or the .json: the same sample
+```
+
+The report is one HTML file with the result, the inputs with their
+uncertainties, the conventions (water basis, 234U/238U, radon, beta
+attenuation, conversion factors), the figures, the error budget and a
+checklist of the data a publication should give for its age to be
+recomputed. It opens in any browser, prints to PDF and holds the record of the
+sample. `aliquots=` adds the table of EPR measurements
+(`eprdating.report.Aliquot`) and `gamma=` the gamma lines. A De, a sediment
+or a dose rate can be reported alone.
+
+`eprdating.set_language("es")` puts the figures and the reports in Spanish
+(`get_language()` tells the current one).
 
 ---
 
@@ -685,10 +753,12 @@ known about its past goes in the sediment as histories (dates in ka), and
 uranium that entered little by little in `uptake`:
 
 ```python
+from dataclasses import replace
 from eprdating import History, LinearUptake
 
-ClaySample(De=..., sediment=Sediment(U=History([11.5, 20], [(2000, 500)]), Th=25.3, water=History([0.05, 0.30], [2000])))
-ClaySample(De=..., sediment=..., uptake=LinearUptake())     # from none to today's, steadily
+past = Sediment(U=History([11.5, 20], [(2000, 500)]), Th=25.3, K=0.02, water=History([0.05, 0.30], [2000]))
+replace(clay, sediment=past).age()             # more uranium and water before 2 ± 0.5 Ma
+replace(clay, uptake=LinearUptake()).age()     # uranium that entered steadily, from none to today's
 clay.uranium_range()       # {0.5: 10309, 1.0: 6893, 2.0: 4146}: ages in ka if the mean uranium was 0.5, 1 or 2 times today's
 ```
 
@@ -722,8 +792,10 @@ One row per sample. The error of a quantity goes in the column ending in
 `_err`, or in the same cell (`60 ± 3`). Only the columns that are needed have
 to be there; a wrong or misspelt column is reported, never ignored, and a row
 with a problem does not stop the others. A row can be a tooth, a clay, a
-US-ESR, AU-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate. The errors come from the
-error budget unless `n=` asks for a Monte Carlo. From a terminal:
+US-ESR, AU-ESR or CSUS-ESR tooth (`model`), or just De and a total dose rate.
+The template has every column with its explanation and unit
+(`eprdating.batch.COLUMNS`). The errors come from the error budget unless `n=`
+asks for a Monte Carlo. From a terminal:
 `python -m eprdating samples.csv -o ages.csv --joint`.
 
 ### Joint age

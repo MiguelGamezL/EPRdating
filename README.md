@@ -29,18 +29,22 @@ tooth U-series data ─► uptake model ─────┘
   comparative method against IAEA RGU-1/RGTh-1/RGK-1, with automatic energy
   calibration and a 226Ra/238U equilibrium check.
 - **Dose rate:** conversion factors (Adamiec & Aitken 1998, Guérin et al.
-  2011, Liritzis et al. 2013, Cresswell et al. 2018), water, cosmic, U-series ingrowth with radon
-  loss, beta attenuation per U-series segment in
-  sediment/cementum/enamel/dentine layers (one-group theory, or curves
-  simulated with Geant4), plane or curved, energy-dependent alpha efficiency;
-  water, contents, radon and depth that changed during burial.
+  2011, Liritzis et al. 2013, Cresswell et al. 2018), water, cosmic, U-series
+  ingrowth with radon loss, beta attenuation per U-series segment in plane or
+  curved sediment/cementum/enamel/dentine layers (one-group theory, or curves
+  simulated with Geant4), energy-dependent alpha efficiency, alphas that cross
+  the surfaces; water, contents, radon and depth that changed during burial.
 - **Age:** EU, LU and US uptake, combined U-series/ESR (US-ESR), AU-ESR for
-  tissues that lost uranium, and CSUS-ESR; Monte Carlo over every input, geometry included.
+  tissues that lost uranium, and CSUS-ESR; Monte Carlo over every measured
+  input, geometry included, and an error budget.
 - **Clays:** kaolinite and others, with the alpha dose of the rock, quartz
   grains, radon, the decay of the parents and uranium that came or went; ages
   in Ma.
 - **Several samples:** ages from a table (CSV or Excel), joint age that keeps
   own and shared errors apart, and a planner for the dose series.
+- **Reports and interface:** one HTML file with the inputs, the conventions and
+  the result, which can be opened again; optional interface for Jupyter and
+  Colab. Both in English and Spanish.
 - **Reproducibility:** every validation case and every recomputed published
   study is stored as JSON with the provenance of each value.
 
@@ -48,7 +52,7 @@ Inspired by ROSY (Brennan et al. 1997, 1999) and DATA (Grün 2009), written as
 an independent, open implementation from the published equations, and
 validated against both programs run as black boxes.
 
-> **Version 0.4.0** (see `CHANGELOG.md`). Validation (details in
+> **Version 0.5.0** (see `CHANGELOG.md`). Validation (details in
 > `tests/validation/`):
 >
 > | Against | Agreement |
@@ -58,8 +62,10 @@ validated against both programs run as black boxes.
 > | Real dose series: Calio P4 enamel (Hakim et al. 2025, public MS5000 spectra), SSE De | 2259 ± 142 Gy vs published 2267 ± 99 Gy (`docs/validation.md`) |
 > | DATA: US-ESR and CS-US ages | −1.4 to +0.7 %; CS-US within DATA's 1 ka rounding |
 > | DosiVox and Geant4: beta attenuation in a plane tooth | one-group theory +6 to +14 % for U and Th outside the enamel (K some +20 %) and −2 to −7 % inside; optional Geant4 curves within 3 % (`GEANT4_FINDINGS.md`) |
+> | Geant4: curved teeth and alphas at the surface of the enamel | correction for the curvature within 3 % down to 5 mm of radius; alphas that enter, within 4 % (`GEANT4_FINDINGS.md`) |
 > | Clays: ten published dose rates and ages (Allard et al. 2018, 2025) | within 3 % (`CLAY_FINDINGS.md`) |
 > | 58 published ages from nine studies (DATA, USESR, ROSY) | −9.5 to +3.4 %, 56 within the published 1σ (`PUBLISHED_FINDINGS.md`) |
+> | AU-ESR: teeth that lost uranium, Arago cave and four Italian sites (Falguères et al. 2015; Bahain et al. 2021) | *n* reproduced in 24 of 25 tissues; six ages −6 to −1 %, all within the published 1σ (`PUBLISHED_FINDINGS.md`) |
 >
 > An article describing the library is in preparation. See *Known
 > limitations*.
@@ -72,6 +78,8 @@ pip install "eprdating[plot]"      # + matplotlib, for the figures
 pip install "eprdating[gui]"       # + ipywidgets, for the optional interface
 ```
 
+Python 3.10–3.13.
+
 The development version: `pip install "eprdating @ git+https://github.com/MiguelGamezL/EPRdating"`.
 
 From a clone of the repository:
@@ -79,6 +87,7 @@ From a clone of the repository:
 ```bash
 pip install -e .                 # core: numpy + scipy only
 pip install -e '.[plot]'         # + matplotlib, for the figures
+pip install -e '.[gui]'          # + ipywidgets and openpyxl, for the interface
 pip install -e '.[spectra]'      # + EPRAYA backend for simulated component shapes
 pip install -e '.[gamma-formats]'  # + becquerel: Canberra .cnf, ORTEC .spc, IEC 61455
 pip install -e '.[dev]'          # + pytest, ruff
@@ -172,6 +181,20 @@ joint_age([tooth1, tooth2, tooth3]).summary()
 plan_series(De=(150, 50), D0=1500, aliquots=12).doses
 ```
 
+Teeth with U-series data, also those that lost uranium, and conditions that
+changed during the burial
+([guide](https://github.com/MiguelGamezL/EPRdating/blob/main/docs/guide.md#uranium-uptake)):
+
+```python
+from eprdating import History, USESRSample, UseriesData
+
+us = USESRSample(tooth=sample, enamel=UseriesData((0.30, 0.02), (1.20, 0.02)),   # 230Th/234U, 234U/238U
+                 dentine=UseriesData((0.25, 0.01), (1.18, 0.01)))
+us.age().summary()                 # US-ESR
+us.age(model="US-AU").summary()    # with AU-ESR in the tissues that lost uranium
+Sediment(U=2.1, Th=7.5, K=1.1, water=History([(0.15, 0.05), (0.30, 0.05)], breaks=[(12, 2)]))  # wetter before 12 ± 2 ka
+```
+
 ### Interface (optional)
 
 For Jupyter and Google Colab, an interface in English and Spanish runs the
@@ -223,13 +246,13 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | module | content |
 |---|---|
 | `doseresponse` | additive-dose fits (SSE, EXPLIN, DSE, LIN), weighting, Dmax cut, covariance and bootstrap De |
-| `dose_rate` | conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013, Cresswell et al. 2018), water correction, alpha efficiency, cosmic dose rate (Prescott & Hutton 1994) |
+| `dose_rate` | conversion factors (Adamiec & Aitken 1998, Guérin et al. 2011, Liritzis et al. 2013, Cresswell et al. 2018), water correction, alpha efficiency, cosmic dose rate (Prescott & Hutton 1994), content of the sediment (`Sediment`) |
 | `uptake` | US model `U(t) = U_m (t/T)^(p+1)`; EU (p = −1), LU (p = 0); AU model, with uranium that can leave the tissue (Shao et al. 2012) |
 | `series` | U-series ingrowth after uptake (234U, 230Th, 231Pa), radon loss, measured or initial 234U/238U |
-| `onegroup` | one-group (double-P0) beta transport in planar layers (O'Brien et al. 1964; Brennan et al. 1997), per emitter and per U-series segment |
+| `onegroup` | layers of the tooth (`ToothLayers`), their composition and curvature; one-group (double-P0) beta transport (O'Brien et al. 1964; Brennan et al. 1997), per emitter and per U-series segment |
 | `betakernel` | beta attenuation curves simulated with Geant4, `ToothLayers(transport="geant4")` |
 | `beta` | fixed beta geometry factors, as an alternative to `onegroup` |
-| `alpha` | energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
+| `alpha` | ranges of the alphas (ICRU Report 49), alphas that cross the surfaces of the enamel, energy-dependent alpha efficiency, k ∝ R(E)/E (ROSY's "varies with energy" option) |
 | `usesr` | combined U-series/ESR (US-ESR): solves the age and the uptake parameter *p* of each tissue from its 230Th/234U and 234U/238U (Grün et al. 1988; Shao et al. 2015); AU-ESR (Shao et al. 2012) with `model="AU"`, or `"US-AU"` to use it only where uranium was lost; CSUS-ESR (Grün 2000) with `model="CSUS"`; Monte Carlo with the fraction of draws that solve |
 | `gamma` | HPGe gamma spectrometry of sediments: ORTEC `.Spe`/`.Chn`, N42, ASCII and column files (`.cnf`/`.spc`/IEC through becquerel); automatic energy/resolution calibration per spectrum (no first guess, absorbs gain drift), peak areas, comparative method against IAEA RGU-1/RGTh-1/RGK-1, 226Ra/238U equilibrium check, output as `Sediment` |
 | `history` | parameters that changed during burial: periods or gradual changes, with uncertain dates |
@@ -240,6 +263,7 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 | `budget` | error budget: the part of every input in the age error |
 | `report`, `record` | report of a calculation as one HTML file; samples saved to a file and read back |
 | `plot` | figures: stacked spectra with fits, dose-response with De, dose-rate budget, age distribution, error budget, gamma spectra and per-line contents |
+| `gui` | the optional interface for Jupyter and Colab (`app()`) |
 | `i18n` | language of figures, reports and interface: English or Spanish (`set_language`) |
 | `age` | generic solver `∫₀ᵀ Ḋ(t) dt = De` and the `ToothSample` model with Monte Carlo; `beta_by_segment=False` applies one beta factor to the whole U chain, as DATA and USESR do |
 | `spectra` | reading Bruker BES3T (`.DSC`/`.DTA`) and ESP/WinEPR (`.par`/`.spc`), Freiberg MS5000 (`.xml`), JEOL JES-FA/JES-X3, `.dat`/`.par` and column files (`read_epr`); baseline, power/gain/mass normalisation, field alignment, pseudo-modulation and time-constant broadening of simulated shapes; intensity window (default 10 mT around g = 2.0023, configurable); intensities by template fit, peak-to-peak, T1–B2 or double integral, all with noise-injection errors; weighted average of repeated spectra of an aliquot with a repeatability check; optional fragment protocol (angular spectra, merged spectrum, X-ray calibration); template/component fits with field shift; EPRAYA backend |
@@ -278,20 +302,20 @@ reference materials to U, Th, K and the infinite-matrix dose rates.
 6. **Radon loss from the sediment** is entered as a 226Ra deficit
    (`Sediment(U_ra226=...)`, constant or a `History`) and lowers only the
    226Ra-onward part of the U chain (about 58 % of its beta dose).
-7. **Reference data.** Guérin et al. (2011) give no uncertainties for their
-   conversion factors, so the relative ones of Adamiec & Aitken (1998) are
-   used, as in DRAC. The four sets of factors give ages within 1 % of each
-   other. Under less than ~1.5 hg/cm² of cover (about 0.8 m of
-   sediment) the two published fits of the soft cosmic component differ by up to
-   7 %.
+7. **Reference data.** The uncertainties of the conversion factors, of the beta
+   factors and of the half-lives are not in the Monte Carlo; the four sets of
+   factors give ages within 1 % of each other. Under less than ~1.5 hg/cm² of
+   cover (about 0.8 m of sediment) the two published fits of the soft cosmic
+   component differ by up to 7 %.
 8. **Dentine thickness.** When it is unknown the default is 2000 µm; the beta
    dose it gives to the enamel is within 1–2 % of that of an infinitely thick
    dentine.
 9. **Clays.** Uranium, thorium and water can change in time, but nothing in the
    clay itself usually says how: `uranium_range` gives the ages between two
-   extremes, which are often further apart than the error. The correction for quartz grains has been checked with one
-   published sample, and De from clay spectra has not been compared with another
-   laboratory (`CLAY_FINDINGS.md`).
+   extremes, which are often further apart than the error. Uranium that entered
+   later is taken in equilibrium with its daughters. The correction for quartz
+   grains has been checked with one published sample, and De from clay spectra has
+   not been compared with another laboratory (`CLAY_FINDINGS.md`).
 
 ## Roadmap
 
@@ -382,13 +406,12 @@ An article describing the library is in preparation. Until then, cite the
 software (GitHub's "Cite this repository" gives the same from `CITATION.cff`):
 
 > Gámez López M.E., Ospina Umaña C.J., Castro Millán J.S., Almanza Montero O.A.
-> (2026) EPRdating: open ESR dating of tooth enamel in Python, version 0.4.0.
-> Zenodo. https://doi.org/10.5281/zenodo.25675285
+> (2026) EPRdating: open ESR dating of tooth enamel in Python, version 0.5.0.
+> Zenodo. https://doi.org/10.5281/zenodo.23192194
 
-https://doi.org/10.5281/zenodo.23192194 always points to the latest version;
-cite the DOI of the version you used (0.4.0: 10.5281/zenodo.25675285; 0.3.0:
-10.5281/zenodo.25671767; 0.2.0: 10.5281/zenodo.23224989; 0.1.1:
-10.5281/zenodo.23193495; 0.1.0: 10.5281/zenodo.23192195).
+That DOI stands for all the versions and opens the latest one. Its page lists
+the DOI of each version: cite that of the one you used (e.g. 0.4.0:
+10.5281/zenodo.25675285).
 
 ## License
 

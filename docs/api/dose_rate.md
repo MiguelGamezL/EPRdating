@@ -47,6 +47,7 @@ radon loss that was not always the same.
 
 `available_factor_sets() -> list`
 
+Names of the sets of conversion factors, for `factors=`.
 
 ### `conversion_factors`
 
