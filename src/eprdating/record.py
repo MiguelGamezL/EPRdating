@@ -122,6 +122,11 @@ def load_record(path: str | Path):
     return from_record(_read(path))
 
 
+def record_model(path: str | Path) -> str | None:
+    """Uptake model of the US-ESR age of a report, if the file says it."""
+    return _read(path).get("model")
+
+
 def load_records(path: str | Path) -> dict[str, object]:
     """All the samples of a report made with
     :func:`~eprdating.report.write_batch_report`, by name."""

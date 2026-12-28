@@ -717,8 +717,11 @@ def _render(sample, De, dose_rate, time, drc, aliquots, gamma, mc, budget, model
 
     target = sample if sample is not None else sed
     record = to_record(target) if target is not None else {"record": 1, "eprdating": __version__}
+    if isinstance(target, USESRSample):
+        record["model"] = model.upper()
     if drc is not None:
-        record["dose_response"] = {"model": drc.model, "dose_Gy": [float(x) for x in drc.dose],
+        gy = 1e3 if dose_unit == "kGy" else 1.0
+        record["dose_response"] = {"model": drc.model, "dose_Gy": [gy * float(x) for x in drc.dose],
                                    "intensity": [float(x) for x in drc.intensity],
                                    "sigma": None if drc.sigma is None else [float(x) for x in drc.sigma]}
     if target is not None:

@@ -207,3 +207,27 @@ def test_sediment_by_activity():
     s = sample_from_row({**row, **ACTIVITY}).sediment
     assert isinstance(s, Sediment)
     assert (s.U.value, s.Th.value, s.K.value) == pytest.approx((2, 6, 1), rel=0.02)
+
+
+def test_tables_in_excel(tmp_path):
+    pytest.importorskip("openpyxl")
+    from eprdating.batch import main
+
+    ages = {}
+    for name in ("t.csv", "t.xlsx"):
+        for sep in (",", ";"):
+            f = write_template(tmp_path / name, "both", sep)
+            r = run_batch(f)
+            assert len(r.dated) == 2 and not r.problems
+            ages[name, sep] = [x.age for x in r.dated]
+            r.to_csv(tmp_path / f"out-{name}", sep)
+    assert len({tuple(x) for x in ages.values()}) == 1
+    from openpyxl import load_workbook
+
+    rows = list(load_workbook(tmp_path / "out-t.xlsx").active.iter_rows(values_only=True))
+    assert len(rows) == 3 and any(isinstance(x, float) for x in rows[1])
+    (tmp_path / "bad.xlsx").write_text("sample,De")
+    for table in ("bad.xlsx", "missing.csv"):
+        with pytest.raises(SystemExit) as e:
+            main([str(tmp_path / table)])
+        assert e.value.code == 2

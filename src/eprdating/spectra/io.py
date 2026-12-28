@@ -37,12 +37,16 @@ everywhere in :mod:`eprdating`.
 from __future__ import annotations
 
 import re
+import struct
 from collections.abc import Iterable
 from dataclasses import dataclass, field, replace
 from itertools import pairwise
 from pathlib import Path
+from xml.etree.ElementTree import ParseError
 
 import numpy as np
+
+from .._columns import numbers
 
 _POWER_RE = re.compile(r"(\d+(?:\.\d+)?)\s*mW", re.IGNORECASE)
 
@@ -157,12 +161,15 @@ def read_columns(path: str | Path, field_unit: str = "G", freq_GHz: float | None
                   power_mW: float | None = None, field_column: int = 0, signal_columns=None,
                   delimiter: str | None = None) -> Spectrum:
     """Plain text/CSV spectrum: a field column and one or more signal
-    columns (each taken as a scan). Lines starting with ``#`` are skipped."""
+    columns (each taken as a scan). Lines starting with ``#`` are skipped.
+
+    Without ``delimiter`` it is found from the file: commas, semicolons, tabs
+    or spaces; with the last three the numbers may have a decimal comma, as in
+    the CSV files that Excel writes in Spanish."""
     path = Path(path)
-    if delimiter is None and path.suffix.lower() == ".csv":
-        delimiter = ","
-    a = np.genfromtxt(path, delimiter=delimiter, comments="#", invalid_raise=False)
-    a = a[np.isfinite(a).all(axis=1)]
+    a = numbers(path, delimiter)
+    if a.shape[0] < 2 or a.shape[1] < 2:
+        raise ValueError(f"{path.name}: no field and signal columns found in it")
     cols = [c for c in range(a.shape[1]) if c != field_column] if signal_columns is None else list(signal_columns)
     B = a[:, field_column] * {"G": 0.1, "mT": 1.0, "T": 1000.0}[field_unit]
     order = np.argsort(B)
@@ -182,11 +189,19 @@ def read_epr(path: str | Path, **kw) -> Spectrum:
     ``.txt`` / ``.csv``     field and signal columns
     ======================  =============================================
     """
+    path = Path(path)
+    try:
+        return _read(path, **kw)
+    except (KeyError, IndexError, struct.error, UnicodeDecodeError, ParseError) as e:
+        raise ValueError(f"{path.name}: it cannot be read; the file is not complete or is of another kind "
+                         f"({type(e).__name__}: {e})") from e
+
+
+def _read(path: Path, **kw) -> Spectrum:
     from .bruker import read_bes3t, read_esp
     from .freiberg import is_ms5000, read_ms5000
     from .jeol import is_jeol, read_jeol
 
-    path = Path(path)
     ext = path.suffix.lower()
     if path.is_dir() or ext == ".xml" or (ext in (".csv", ".txt") and is_ms5000(path)):
         return read_ms5000(path, **kw)

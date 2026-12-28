@@ -40,7 +40,7 @@ from ._common import (
     uploaded,
     value_field,
 )
-from ._result import ResultPanel
+from ._result import ResultPanel, not_in_form
 
 
 class ClayPanel(ResultPanel):
@@ -176,12 +176,13 @@ class ClayPanel(ResultPanel):
     @in_language
     def open_file(self, path) -> None:
         """Fill the form from a record or a report."""
-        self.fill(load_record(path))
-        self._say(tr("Sample loaded in the form."), "ok")
+        if not self.fill(load_record(path)):
+            self._say(tr("Sample loaded in the form."), "ok")
 
     @in_language
-    def fill(self, c: ClaySample) -> None:
-        """Fill the form from a sample."""
+    def fill(self, c: ClaySample) -> list[str]:
+        """Fill the form from a sample; says, and gives back, what the sample has
+        and the form does not."""
         if not isinstance(c, ClaySample):
             raise PanelError(tr("The file does not hold a clay"))
         s = c.sediment
@@ -205,9 +206,16 @@ class ClayPanel(ResultPanel):
         clay = None if c.clay is None else as_value(c.clay)
         rest = 0.0 if clay is None else 1 - as_value(c.quartz).value - clay.value
         put(self.other, (0.0, 0.0) if clay is None else (round(max(rest, 0.0), 9), clay.sigma))
-        if c.De is not None:
-            put(self.De, c.De, 1e-3)
+        put(self.De, 1.0 if c.De is None else c.De, 1e-3)
         self.decay.value, self.factors.value = c.decay, c.factors
+        try:
+            form = self.sample()
+        except PanelError as e:
+            return self._say_lost([str(e)])
+        finally:
+            if c.De is None:
+                put(self.De, 0.0)
+        return self._say_lost(not_in_form(c, form, ("alpha_range_um",)))
 
     # ---- calculation -----------------------------------------------------------
     @in_language

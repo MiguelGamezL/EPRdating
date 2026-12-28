@@ -354,6 +354,44 @@ def test_tooth_without_solution_at_the_values_given():
     assert "Edad dentro de los errores" not in age.summary.value
 
 
+def test_opening_a_sample_says_what_the_form_does_not_have(tmp_path):
+    from dataclasses import replace
+
+    from eprdating import (
+        ClaySample,
+        Sediment,
+        ToothLayers,
+        ToothSample,
+        UseriesData,
+        USESRSample,
+        write_report,
+    )
+
+    a = app("es").age
+    tooth = ToothSample(De=(300, 10), enamel_U=1.0, dentine_U=(30, 2), beta=ToothLayers(enamel_um=1000),
+                        sediment=Sediment(U=2, Th=6, K=1, water=0.1), cosmic=0.15, gamma=0.5)
+    us = USESRSample(tooth, enamel=UseriesData(0.9, 1.3), dentine=UseriesData(1.2, 1.4))
+    f = write_report(tmp_path / "r.html", us, model="US-AU", n=0, budget=False)
+    a.open_file(f)
+    assert a.uptake_mode.value == "US-AU" and "Muestra cargada" in a.status.value  # the model of the report
+    assert a.sample().age("US-AU").age == pytest.approx(us.age("US-AU").age, rel=1e-9)
+
+    cement = replace(tooth, cementum_U=10.0, beta=ToothLayers(enamel_um=1000, cementum_um=500))
+    names = a.fill(replace(us, tooth=cement, cementum=UseriesData(0.5, 1.3)))
+    assert names == ["²³⁰Th/²³⁴U del cemento"] and names[0] in a.status.value and "warn" in a.status.value
+    assert "Densidad del esmalte" in a.fill(replace(tooth, beta=ToothLayers(enamel_um=1000, enamel_density=2.8)))
+    assert a.fill(replace(tooth, u234_u238_is="initial", u234_u238_dentine=1.3)) == ["algunas opciones del cálculo"]
+    assert a.fill(tooth) == []
+
+    a.fill(replace(tooth, De=None))  # the De of the sample before does not stay
+    assert a.De.value_widget.value == 0
+
+    c = app().clay
+    clay = ClaySample(De=(2e5, 1e4), sediment=Sediment(U=3, Th=10, K=0.5, water=0.1), quartz=0.2, quartz_radius_um=30)
+    assert c.fill(clay) == [] and c.sample().age().age == pytest.approx(clay.age().age, rel=1e-9)
+    assert c.fill(replace(clay, alpha_range_um=25.0)) == ["some options of the calculation"]
+
+
 def test_language_changes_everything_shown(series):
     _folder, paths = series
     a = app("es")

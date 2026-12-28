@@ -41,6 +41,19 @@
 - `joint_age` takes one uptake model for each sample.
 - The guide explains the uptake models, the conversion factors and the figure of
   the error budget, and its examples are run by the tests.
+- A sample opened in the interface keeps the uptake model of its report, and a
+  notice names what it has and the form does not, such as the U-series ratios of
+  the cementum or another density.
+- Text files of spectra are read with any separator and with decimal commas, as
+  Excel writes them in Spanish; damaged files are explained. Tables of samples
+  are also written as Excel workbooks.
+- **Fix:** the fit of the dose-response curve could stop before the minimum, or
+  depend on the units, mostly in kGy, with EXPLIN or DSE, or with a curve far from
+  saturation. It now works with scaled doses and intensities from several
+  starting points. De does not change in the series used to validate the package.
+- **Fix:** `plan_series` with EXPLIN and no linear part said that no series was
+  possible.
+- **Fix:** `write_template("samples.xlsx")` wrote a CSV file with that name.
 - **Fix:** a sample with a history of exactly two dates was saved in a form that
   could not be opened again (`TypeError`). Files saved like that by 0.3 and
   0.4 now open.

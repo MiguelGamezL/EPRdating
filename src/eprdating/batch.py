@@ -34,6 +34,7 @@ import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from zipfile import BadZipFile
 
 import numpy as np
 
@@ -198,13 +199,41 @@ def _from_workbook(path: str | Path) -> str:
     except ImportError:
         raise ValueError(tr("reading Excel files needs openpyxl (pip install openpyxl); or save the table as CSV")) \
             from None
-    book = load_workbook(path, read_only=True, data_only=True)
+    try:
+        book = load_workbook(path, read_only=True, data_only=True)
+    except (BadZipFile, KeyError):
+        raise ValueError(tr("{name} is not an Excel workbook (.xlsx)", name=Path(path).name)) from None
     out = io.StringIO()
     wr = csv.writer(out, delimiter="\t", lineterminator="\n")
     for cells in book.worksheets[0].iter_rows(values_only=True):
         wr.writerow(["" if c is None else repr(c) if isinstance(c, float) else str(c) for c in cells])
     book.close()
     return out.getvalue()
+
+
+def _write_table(path: str | Path, text: str, sep: str) -> Path:
+    """Write CSV text to a file, or as the sheet of a workbook if its name ends in .xlsx."""
+    path = Path(path)
+    if path.suffix.lower() != ".xlsx":
+        path.write_text(text, encoding="utf-8-sig")
+        return path
+    try:
+        from openpyxl import Workbook
+    except ImportError:
+        raise ValueError(tr("writing Excel files needs openpyxl (pip install openpyxl); or give a name ending in .csv")) \
+            from None
+
+    def cell(x: str) -> str | float | None:
+        try:
+            return float(x.replace(",", ".") if sep == ";" else x)
+        except ValueError:
+            return x or None
+
+    book = Workbook()
+    for cells in csv.reader(io.StringIO(text), delimiter=sep):
+        book.active.append([cell(x) for x in cells])
+    book.save(path)
+    return path
 
 
 def _read(source: str | Path) -> tuple[list[_Row], list[str]]:
@@ -428,7 +457,7 @@ class BatchResult:
                  "main_error_share": g(r.main_share, 3), "problem": r.problem} for r in self.rows]
 
     def to_csv(self, path: str | Path | None = None, sep: str = ",") -> str:
-        """The table as CSV text, also written to ``path``. ``sep=";"`` uses
+        """The table as CSV text, also written to ``path`` (CSV or .xlsx). ``sep=";"`` uses
         decimal commas, for spreadsheets in Spanish."""
         buf = io.StringIO()
         rows = self.table()
@@ -438,7 +467,7 @@ class BatchResult:
         w.writeheader()
         w.writerows(rows)
         if path is not None:
-            Path(path).write_text(buf.getvalue(), encoding="utf-8-sig")
+            _write_table(path, buf.getvalue(), sep)
         return buf.getvalue()
 
     def joint(self, **kw) -> dict[str, JointAge]:
@@ -554,10 +583,8 @@ def template(kind: str = "both", sep: str = ",") -> str:
 
 
 def write_template(path: str | Path, kind: str = "both", sep: str = ",") -> Path:
-    """Write :func:`template` to a file."""
-    path = Path(path)
-    path.write_text(template(kind, sep), encoding="utf-8-sig")
-    return path
+    """Write :func:`template` to a CSV or Excel (.xlsx) file."""
+    return _write_table(path, template(kind, sep), sep)
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -566,23 +593,26 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     p = argparse.ArgumentParser(prog="python -m eprdating", description="Ages of the samples of a table (CSV or Excel).")
     p.add_argument("table", help="CSV or .xlsx file with the samples (or the file to write, with --template)")
-    p.add_argument("-o", "--output", help="CSV file for the results")
+    p.add_argument("-o", "--output", help="CSV or .xlsx file for the results")
     p.add_argument("-n", type=int, default=0, help="Monte Carlo draws (default 0: first-order errors)")
     p.add_argument("--template", choices=["tooth", "clay", "both"], help="write a table to fill in and stop")
     p.add_argument("--semicolon", action="store_true", help="semicolons and decimal commas in what is written")
     p.add_argument("--joint", action="store_true", help="joint age of every level")
     a = p.parse_args(argv)
     sep = ";" if a.semicolon else ","
-    if a.template:
-        print(write_template(a.table, a.template, sep))
-        return 0
-    r = run_batch(a.table, n=a.n)
-    print(r.summary())
-    if a.joint:
-        for level, j in r.joint().items():
-            print(f"\n{level}: {j.summary()}")
-    if a.output:
-        r.to_csv(a.output, sep)
+    try:
+        if a.template:
+            print(write_template(a.table, a.template, sep))
+            return 0
+        r = run_batch(a.table, n=a.n)
+        print(r.summary())
+        if a.joint:
+            for level, j in r.joint().items():
+                print(f"\n{level}: {j.summary()}")
+        if a.output:
+            r.to_csv(a.output, sep)
+    except (OSError, ValueError) as e:
+        p.exit(2, f"{p.prog}: {e}\n")
     return 1 if r.problems else 0
 
 

@@ -85,3 +85,28 @@ def test_columns(tmp_path):
     s = read_epr(tmp_path / "c.csv", freq_GHz=9.43)
     assert s.n_scans == 2 and s.B[0] == pytest.approx(330.0)  # sorted, G -> mT
     np.testing.assert_allclose(s.scans[0], y)
+
+
+@pytest.mark.parametrize("text", [
+    "campo (mT);señal\n330,5;1,5\n330,6;2,5\n330,7;-1,2e1\n",
+    "B,I\n330.5,1.5\n330.6,2.5\n330.7,-12\n",
+    "330,5 1,5\n330,6 2,5\n330,7 -12\n",
+    "330.5\t1.5\n330.6\t2.5\n330.7\t-12\n",
+    "330.5, 1.5\n330.6, 2.5  # note\n330.7, -12\n",
+])
+def test_columns_with_any_separator(tmp_path, text):
+    for name, encoding in (("a.csv", "utf-8-sig"), ("b.csv", "latin-1")):
+        (tmp_path / name).write_text(text, encoding=encoding)
+        s = read_epr(tmp_path / name, field_unit="mT")
+        np.testing.assert_allclose(s.B, [330.5, 330.6, 330.7])
+        np.testing.assert_allclose(s.scans, [[1.5, 2.5, -12]])
+
+
+def test_damaged_files_are_explained(tmp_path):
+    p = write_bes3t(tmp_path, _deriv())
+    p.write_text(p.read_text()[:60])
+    (tmp_path / "x.xml").write_text("<ESRXmlFile><Data>")
+    (tmp_path / "e.csv").write_text("")
+    for f, words in ((p, "cannot be read"), (tmp_path / "x.xml", "cannot be read"), (tmp_path / "e.csv", "no field")):
+        with pytest.raises(ValueError, match=words):
+            read_epr(f)

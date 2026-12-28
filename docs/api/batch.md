@@ -51,7 +51,7 @@ Result of `run_batch`; iterate over it to get the rows.
 - `problems` *(property)*
 - `summary(self) -> str`
 - `table(self) -> list[dict]` — Rows as plain data; ages in ka for every material.
-- `to_csv(self, path: str | Path | None = None, sep: str = ',') -> str` — The table as CSV text, also written to `path`. `sep=";"` uses
+- `to_csv(self, path: str | Path | None = None, sep: str = ',') -> str` — The table as CSV text, also written to `path` (CSV or .xlsx). `sep=";"` uses
 decimal commas, for spreadsheets in Spanish.
 
 ### `BatchRow`
@@ -101,4 +101,4 @@ comments. `sep=";"` uses decimal commas.
 
 `write_template(path: str | Path, kind: str = 'both', sep: str = ',') -> Path`
 
-Write `template` to a file.
+Write `template` to a CSV or Excel (.xlsx) file.

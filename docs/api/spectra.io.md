@@ -67,6 +67,10 @@ A cw-EPR (first-derivative) spectrum with its individual scans.
 Plain text/CSV spectrum: a field column and one or more signal
 columns (each taken as a scan). Lines starting with `#` are skipped.
 
+Without `delimiter` it is found from the file: commas, semicolons, tabs
+or spaces; with the last three the numbers may have a decimal comma, as in
+the CSV files that Excel writes in Spanish.
+
 ### `read_dat`
 
 `read_dat(path: str | Path, par: str | Path | None = None, power_mW: float | None = None, field_unit: str = 'G', actual_field: bool = True) -> Spectrum`

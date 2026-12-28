@@ -113,6 +113,12 @@ class ResultPanel(Panel):
         self.out.value = figure_html(*figs, width=500) if figs else ""
         self._show_budget()
 
+    def _say_lost(self, names: list[str]) -> list[str]:
+        if names:
+            self._say(tr("Loaded in the form, but it does not have everything of this sample, and the result will not be "
+                         "the same: {names}. Compute it from code.", names=", ".join(names)), "warn")
+        return names
+
     def _show_without_solution(self, mc) -> None:
         """No age with the values given; there may be one within their errors."""
         import matplotlib.pyplot as plt
@@ -156,6 +162,32 @@ class ResultPanel(Panel):
             text += message(b.uptake_note())
         self.budget_html.value = (f'<div class="epd-h" style="margin-top:14px">{tr("Where the uncertainty comes from")}'
                                   "</div>" + figure_html(plot.plot_error_budget(b).figure, width=600) + text)
+
+
+#: what a form without these fields stands for
+_DEFAULTS = {"geo_dentine_mineral": 0.7, "geo_sediment_calcite": 0.0, "geo_radius_mm": 0.0}
+
+
+def not_in_form(sample, form, options: tuple[str, ...], skip: tuple[str, ...] = ()) -> list[str]:
+    """Names of the inputs of ``sample`` that ``form``, the sample that its form
+    gives back, does not have. ``options`` are attributes to compare too."""
+    out = set()
+
+    def compare(a: dict, b: dict, default: dict | None) -> None:
+        for k in a.keys() | b.keys():
+            tissue = k.rpartition("_")[2]
+            if k == "De" or k in skip or (tissue in ("enamel", "dentine", "cementum") and values[f"{tissue}_U"] == 0):
+                continue
+            x, y = (d.get(k, 0.0 if default is None else default.get(k)) for d in (a, b))
+            if (x is None) != (y is None) or (x is not None and abs(x - y) > 1e-6 * max(abs(x), abs(y))):
+                out.add(label_of(k)[0])
+
+    values = {"enamel_U": 1.0, "dentine_U": 1.0, "cementum_U": 1.0, **sample._nominal()}
+    compare(sample._nominal(), form._nominal(), _DEFAULTS)
+    compare(sample._sigmas(), form._sigmas(), None)
+    if any(getattr(sample, k) != getattr(form, k) for k in options):
+        out.add(tr("some options of the calculation"))
+    return sorted(out)
 
 
 def _used_De(used: dict, De: float) -> tuple[float, float]:

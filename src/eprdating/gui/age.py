@@ -14,12 +14,13 @@ import ipywidgets as w
 from .. import __version__
 from .._types import as_value
 from ..age import ToothSample, age_from_dose_rate
-from ..budget import error_budget
+from ..budget import error_budget, label_of
 from ..dose_rate import BQ_PER_KG, Sediment, available_factor_sets, cosmic_dose_rate
 from ..history import History
 from ..i18n import tr
 from ..onegroup import ToothLayers
-from ..record import load_record
+from ..record import load_record, record_model
+from ..series import load_partition
 from ..uptake import USModel
 from ..usesr import USESRMC, UseriesData, USESRSample
 from ._common import (
@@ -50,7 +51,7 @@ from ._common import (
     uploaded,
     value_field,
 )
-from ._result import ResultPanel
+from ._result import ResultPanel, not_in_form
 
 UPTAKE = {"EU (p = -1)": -1.0, "LU (p = 0)": 0.0, "US (give p)": None}
 _US = "US (give p)"
@@ -355,15 +356,16 @@ class AgePanel(ResultPanel):
     @in_language
     def open_file(self, path) -> None:
         """Fill the form from a record or a report."""
-        self.fill(load_record(path))
-        self._say(tr("Sample loaded in the form."), "ok")
+        if not self.fill(load_record(path), record_model(path)):
+            self._say(tr("Sample loaded in the form."), "ok")
 
     @in_language
-    def fill(self, sample: ToothSample | USESRSample | Sediment) -> None:
-        """Fill the form from a sample."""
+    def fill(self, sample: ToothSample | USESRSample | Sediment, model: str | None = None) -> list[str]:
+        """Fill the form from a sample; ``model`` is that of its US-ESR age. Says,
+        and gives back, what the sample has and the form does not."""
         if isinstance(sample, Sediment):
             self.set_sediment(sample)
-            return
+            return []
         us = sample if isinstance(sample, USESRSample) else None
         t = us.tooth if us is not None else sample
         if not isinstance(t, ToothSample):
@@ -407,17 +409,43 @@ class AgePanel(ResultPanel):
         self.transport.value = b.transport
         if us is not None:
             for d, th, r in ((us.enamel, self.th_e, self.r_e), (us.dentine, self.th_d, self.r_d)):
+                put(th, 0.0 if d is None else d.th230_u234)
                 if d is not None:
-                    put(th, d.th230_u234)
                     put(r, d.u234_u238)
         if us is None:
             self.uptake_mode.value = "assumed"
+        elif model in ("US", "AU", "US-AU", "CSUS"):
+            self.uptake_mode.value = model
         elif self.uptake_mode.value == "assumed":
             self.uptake_mode.value = "US"
         self.source.value = "tooth"
-        if t.De is not None:
-            put(self.De, t.De)
+        put(self.De, 0.0 if t.De is None else t.De)
         self._visibility()
+        return self._say_lost(self._lost(t, us))
+
+    def _lost(self, t: ToothSample, us: USESRSample | None) -> list[str]:
+        """What the form does not have of a sample just loaded in it."""
+        goal, self.goal = self.goal, "rate"  # the tooth without De
+        try:
+            form = self.tooth()
+        except PanelError as e:
+            return [str(e)]
+        finally:
+            self.goal = goal
+        series = () if us is None else tuple(k for k in us._tissues if getattr(us, k) is not None)
+        without = [k for k in ("enamel", "dentine", "cementum") if k not in series and as_value(getattr(t, f"{k}_U")).value > 0]
+        out = not_in_form(t, form, ("ingrowth", "alpha_eref", "sample_geometry", *(("u234_u238_is",) if without else ())),
+                          tuple(f"u234_u238_{k}" for k in series))
+        if t.partition is not None and t.partition != load_partition():
+            out.append(tr("some options of the calculation"))
+        if t.beta.scatter_factor != 1.0 or any(m.key != form.beta.materials()[k].key
+                                               for k, m in t.beta.materials().items()):
+            out.append(tr("the composition of the layers"))
+        if us is not None:  # the form asks for the ratios of the enamel and the dentine
+            wrong = [k for k in without if k != "cementum"]
+            wrong += ["cementum"] if "cementum" in series and as_value(t.cementum_U).value > 0 else []
+            out += [label_of(f"us_{k}_th")[0] for k in wrong]
+        return list(dict.fromkeys(out))
 
     # ---- calculation -------------------------------------------------------------
     @in_language

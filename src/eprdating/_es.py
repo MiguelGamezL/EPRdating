@@ -133,6 +133,15 @@ ES: dict[str, str] = {
     "lost uranium; the US-AU model allows for it.":
         "No hay edad con los valores dados: el ²³⁰Th/²³⁴U de un tejido es mayor que el que puede dar la sola entrada "
         "de uranio. Ha perdido uranio; el modelo US-AU lo tiene en cuenta.",
+    "Loaded in the form, but it does not have everything of this sample, and the result will not be the same: {names}. "
+    "Compute it from code.":
+        "Cargada en el formulario, pero este no tiene todo lo de la muestra y el resultado no será el mismo: {names}. "
+        "Calcúlala desde código.",
+    "some options of the calculation": "algunas opciones del cálculo",
+    "the composition of the layers": "la composición de las capas",
+    "writing Excel files needs openpyxl (pip install openpyxl); or give a name ending in .csv":
+        "escribir archivos de Excel necesita openpyxl (pip install openpyxl); o da un nombre terminado en .csv",
+    "{name} is not an Excel workbook (.xlsx)": "{name} no es un libro de Excel (.xlsx)",
     "Age within the errors": "Edad dentro de los errores",
     "Nor is there one within their errors.": "Tampoco la hay dentro de sus errores.",
     "Only {f} of the draws have a solution: the age is conditional on them.":

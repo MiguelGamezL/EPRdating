@@ -34,7 +34,8 @@ opposite; `compute` gives the result and `report` its report.
 **Members**
 
 - `compute(self)` — Result with its Monte Carlo error and, for an age, the error budget.
-- `fill(self, sample: ToothSample | USESRSample | Sediment)` — Fill the form from a sample.
+- `fill(self, sample: ToothSample | USESRSample | Sediment, model: str | None = None) -> list[str]` — Fill the form from a sample; `model` is that of its US-ESR age. Says,
+and gives back, what the sample has and the form does not.
 - `open_file(self, path)` — Fill the form from a record or a report.
 - `sample(self) -> ToothSample | USESRSample` — The sample in the form; a `USESRSample` when the
 uptake comes from U-series ratios.
@@ -83,7 +84,8 @@ Age of a clay (one step of `app`).
 **Members**
 
 - `compute(self)` — Age with its Monte Carlo error and the error budget.
-- `fill(self, c: ClaySample)` — Fill the form from a sample.
+- `fill(self, c: ClaySample) -> list[str]` — Fill the form from a sample; says, and gives back, what the sample has
+and the form does not.
 - `open_file(self, path)` — Fill the form from a record or a report.
 - `sample(self) -> ClaySample` — The clay in the form.
 - `set_De(self, value: float, sigma: float)` — De in Gy, from the step of the equivalent dose.

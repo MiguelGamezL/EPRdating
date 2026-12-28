@@ -34,6 +34,7 @@ from pathlib import Path
 
 import numpy as np
 
+from .._columns import numbers
 from .spectrum import Calibration, GammaSpectrum, read_spectrum_txt
 
 # ---------------------------------------------------------------- ORTEC/IAEA SPE
@@ -207,11 +208,9 @@ def read_columns(path: str | Path, live_time: float, real_time: float | None = N
     with the counts in ``counts_column``. If ``energy_column`` is given its
     values are fitted with a linear calibration (first guess only)."""
     path = Path(path)
-    if delimiter is None and path.suffix.lower() == ".csv":
-        delimiter = ","
-    a = np.genfromtxt(path, delimiter=delimiter, skip_header=skiprows, comments="#", invalid_raise=False)
-    a = np.atleast_2d(a.T).T if a.ndim == 1 else a
-    a = a[np.isfinite(a).all(axis=1)]
+    a = numbers(path, delimiter, skiprows)
+    if a.shape[0] < 2:
+        raise ValueError(f"{path.name}: no column of counts found in it")
     counts = a[:, counts_column]
     cal = None
     if energy_column is not None:

@@ -287,7 +287,7 @@ drc = fit_dose_response(doses, amplitudes, "LIN", sigma=errors, De_min=-np.inf)
 drc.De, drc.De_sigma, drc.chi2_red
 ```
 
-Models `"LIN"`, `"SSE"`, `"EXPLIN"`, `"DSE"`. The error comes from the fit;
+Models `"LIN"`, `"SSE"`, `"EXPLIN"`, `"DSE"`; the doses may be in Gy or kGy. The error comes from the fit;
 `bootstrap_De` gets it by resampling the points. With `sigma`, errors are
 inflated by the Birge ratio when `chi2_red > 1` (scatter between aliquots).
 `De_min=-np.inf` shows where the data really extrapolate.
@@ -780,7 +780,7 @@ published dose rates and ages: [Validation](validation.md#clays-published-dose-r
 ```python
 from eprdating import run_batch, write_batch_report, write_template
 
-write_template("samples.csv", kind="tooth")  # or "clay", "both"; sep=";" for decimal commas
+write_template("samples.csv", kind="tooth")  # or "clay", "both"; sep=";" for decimal commas; or samples.xlsx
 ages = run_batch("samples.csv")              # CSV, or .xlsx with openpyxl installed
 print(ages.summary())
 ages["T1"].sample                            # the ToothSample of that row
