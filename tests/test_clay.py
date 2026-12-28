@@ -179,3 +179,12 @@ def test_f_test_of_a_linear_term():
     for y, needed in ((saturating, False), (saturating + 1e-4 * (d + 300), True)):
         fits = [fit_dose_response(d, y * noise, model=m) for m in ("SSE", "EXPLIN")]
         assert (f_test(*fits) < 0.1) == needed
+
+
+def test_uranium_range_with_a_history_of_radium():
+    from eprdating import History
+
+    ages = [ClaySample(De=3e5, sediment=Sediment(U=3.0, Th=10.0, K=0.5, water=0.1, U_ra226=ra)).uranium_range()
+            for ra in (3.0, History([3.0, 3.0], [5000]))]
+    for f in (0.5, 1.0, 2.0):
+        assert ages[1][f] == pytest.approx(ages[0][f], rel=1e-9)

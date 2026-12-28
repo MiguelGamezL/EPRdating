@@ -292,8 +292,7 @@ class ClaySample:
         v, out = self._nominal(), {}
         for f in mean:
             w = {**v, "sed_U": f * v["sed_U"]}
-            if "sed_U_ra226" in v:
-                w["sed_U_ra226"] = f * v["sed_U_ra226"]
+            w.update({k: f * x for k, x in v.items() if k.partition("#")[0] == "sed_U_ra226"})  # also its history
             if "gamma" in v:
                 g = {k: next(c.rate for c in replace(self, gamma=None).components(x) if c.name == "gamma")
                      for k, x in (("now", v), ("then", w))}

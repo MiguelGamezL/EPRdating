@@ -262,6 +262,11 @@ class Sediment:
     water: ValueLike | History = 0.0
     U_ra226: ValueLike | History | None = None
 
+    def __post_init__(self) -> None:
+        missing = [k for k in ("U", "Th", "K", "water") if getattr(self, k) is None]
+        if missing:
+            raise ValueError(f"give {', '.join(missing)} of the sediment, 0 if there is none")
+
     @classmethod
     def from_activity(cls, *, U238: ValueLike | None = None, Ra226: ValueLike | None = None, Th232: ValueLike = 0.0,
                       K40: ValueLike = 0.0, water: ValueLike | History = 0.0) -> Sediment:

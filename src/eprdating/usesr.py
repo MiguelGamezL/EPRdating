@@ -549,6 +549,7 @@ class USESRSample:
         uses it only where no p fits. ``model="CSUS"``: CSUS-ESR (Grün 2000), U taken up at once at each tissue's
         closed-system U-series age; comparing both shows how much the age
         depends on the uptake model."""
+        self.tooth._need_De()
         return self._solve(self._nominal(), model)
 
     def age_mc(self, n: int = 1000, seed: int | None = None, marginal_below: float = 0.8,

@@ -87,7 +87,8 @@ class Material:
 
     def __post_init__(self):
         tot = sum(self.fractions.values())
-        object.__setattr__(self, "fractions", {k: v / tot for k, v in self.fractions.items()})
+        if abs(tot - 1.0) > 1e-14:  # already normalised: kept as it is when a record is read
+            object.__setattr__(self, "fractions", {k: v / tot for k, v in self.fractions.items()})
 
     @property
     def key(self) -> tuple:

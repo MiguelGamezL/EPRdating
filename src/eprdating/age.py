@@ -15,6 +15,7 @@ cosmic) and provides a Monte Carlo age with :meth:`ToothSample.age_mc`.
 
 from __future__ import annotations
 
+import math
 import warnings
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -39,7 +40,7 @@ from .dose_rate import (
 from .history import Environment, History, integrate
 from .onegroup import ToothLayers
 from .series import USeries, load_partition
-from .uptake import USModel
+from .uptake import AUModel, USModel
 
 
 @dataclass
@@ -125,11 +126,17 @@ def solve_age(De: float, components: Sequence[DoseRateComponent], t_max: float =
     def f(T: float) -> float:
         return sum(c.accumulated(T) for c in comps) - De
 
-    lo, hi = 1e-9, 1.0
-    while f(hi) < 0:
-        hi *= 4.0
-        if hi > t_max:
-            raise RuntimeError(f"no solution below {t_max} ka: dose rate too low for this De")
+    # with a given n < 0 of the AU model no uranium is left at t = -2/n, and the dose
+    # needed for today's content grows without limit towards it
+    end = min((-2.0 / c.uptake.n for c in comps if c.rate > 0 and isinstance(c.uptake, AUModel) and c.uptake.n < 0),
+              default=math.inf)
+    lo, hi = 1e-9, min(1.0, end / 2)
+    while (d := f(hi)) < 0:
+        hi = 4.0 * hi if 4.0 * hi < end else (hi + end) / 2
+        if hi > t_max or end - hi < 1e-9 * end:
+            raise RuntimeError(f"no solution below {min(t_max, end):.6g} ka: dose rate too low for this De")
+    if math.isnan(d):
+        raise ValueError("one of the inputs is not a number (nan)")
     return age_result(brentq(f, lo, hi, xtol=1e-10, rtol=1e-10), De, comps)
 
 
@@ -347,6 +354,10 @@ class ToothSample:
         "enamel_water", "cementum_U", "cementum_water", "u234_u238_cementum", "radon_loss_cementum",
     )
 
+    def __post_init__(self) -> None:
+        if self.cosmic is None:
+            raise ValueError("give the cosmic dose rate, 0 to leave it out (see cosmic_dose_rate)")
+
     # ---- parameter handling -------------------------------------------
     def _environment(self) -> Environment:
         """External inputs, which may be histories."""
@@ -429,7 +440,7 @@ class ToothSample:
         only_sediment = sediment_water is not None
         water = (sediment_water if only_sediment else v["sed_water"], v["dentine_water"], v["cementum_water"])
         b = self.beta
-        key = (tuple(geo_vals.values()), water, b.transport, b.scatter_factor,
+        key = (tuple(geo_vals.items()), water, b.transport, b.scatter_factor,
                *(m.key for m in (b.enamel, b.dentine, b.cementum, b.sediment)))
         cache = self.__dict__.setdefault("_og_cache", {})
         if key in cache:

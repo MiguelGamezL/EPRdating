@@ -203,3 +203,46 @@ def test_beta_by_segment_option():
     kw.update(De=(3000.0, 100.0), uptake_dentine=None)
     a, b = _tooth(**kw).age(), _tooth(beta_by_segment=False, **kw).age()
     assert a.age == pytest.approx(b.age, rel=0.01)
+
+
+def _plain(**kw):
+    from eprdating import Sediment, ToothLayers, ToothSample
+
+    default = {"De": (150, 8), "enamel_U": 0.5, "dentine_U": (30, 2), "beta": ToothLayers(enamel_um=1000),
+               "sediment": Sediment(U=2, Th=6, K=1, water=(0.15, 0.05)), "cosmic": 0.15, "gamma": 0.5}
+    return ToothSample(**{**default, **kw})
+
+
+@pytest.mark.parametrize("n", [-0.001, -0.01, -0.015, -0.03, 0.05])
+def test_age_with_a_given_n_of_the_au_model(n):
+    from eprdating import AUModel
+
+    t = _plain(uptake_dentine=AUModel(n))
+    age = t.age().age
+    assert n >= 0 or age < -2 / n  # some uranium is left
+    assert t.dose_at(age).De == pytest.approx(150, rel=1e-8)
+    mc = t.age_mc(20, seed=1)
+    assert mc.n_failed == 0
+
+
+def test_missing_inputs_are_explained():
+    from eprdating import Sediment, UseriesData, USESRSample
+
+    with pytest.raises(ValueError, match="cosmic"):
+        _plain(cosmic=None)
+    with pytest.raises(ValueError, match="give Th of the sediment"):
+        Sediment(U=2, Th=None, K=1)
+    with pytest.raises(ValueError, match="not a number"):
+        _plain(enamel_U=float("nan")).age()
+    for model in ("US", "AU", "US-AU", "CSUS"):
+        with pytest.raises(ValueError, match="give De"):
+            USESRSample(_plain(De=None), enamel=UseriesData(0.5, 1.3)).age(model)
+
+
+def test_changing_the_layers_of_a_tooth_changes_its_factors():
+    from eprdating import ToothLayers
+
+    t = _plain(beta=ToothLayers(enamel_um=1000, dentine_mineral=0.6))
+    t.age()
+    t.beta = ToothLayers(enamel_um=1000, sediment_calcite=0.6)  # the same number for another input
+    assert t.age().age == _plain(beta=ToothLayers(enamel_um=1000, sediment_calcite=0.6)).age().age
