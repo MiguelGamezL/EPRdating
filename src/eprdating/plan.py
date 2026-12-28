@@ -50,13 +50,17 @@ def _curve(model: str, De: float, D0: float | None, linear: float) -> list[float
 
 
 def _jacobian(model: str, doses: np.ndarray, p: Sequence[float]) -> np.ndarray:
-    """Derivatives of the intensity with respect to each parameter."""
+    """Derivatives of the intensity with respect to each parameter over its
+    size, which gives a well-conditioned matrix."""
+    size = np.abs(p)
+    if model == "EXPLIN":  # the linear part can be zero and is fitted all the same
+        size[3] = max(size[3], 0.1 * size[1] / size[2])
     f, out = MODELS[model], []
-    for j, x in enumerate(p):
-        h = 1e-5 * max(abs(x), 1e-12)
+    for j, s in enumerate(size):
+        h = 1e-5 * s
         hi, lo = list(p), list(p)
-        hi[j], lo[j] = x + h, x - h
-        out.append((f(doses, *hi) - f(doses, *lo)) / (2 * h))
+        hi[j], lo[j] = p[j] + h, p[j] - h
+        out.append((f(doses, *hi) - f(doses, *lo)) / 2e-5)
     return np.array(out).T
 
 
@@ -71,7 +75,7 @@ def expected_De_error(doses: Sequence[float], De: float, D0: float | None = None
         return math.inf
     intensity = MODELS[model](D, *p)
     var = (scatter * intensity) ** 2 + noise**2 / scans
-    J = _jacobian(model, D, p) * np.asarray(p)  # relative parameters: a well-conditioned matrix
+    J = _jacobian(model, D, p)
     info = (J / var[:, None]).T @ J
     try:
         c = np.linalg.inv(info)[0, 0]
@@ -97,7 +101,7 @@ def _best_possible(n: int, De: float, D0, top: float, kw: dict) -> float:
     p = _curve(model, De, D0, linear)
     grid = np.concatenate([[0.0], np.geomspace(top / 300, top, 90)])
     var = (scatter * MODELS[model](grid, *p)) ** 2 + noise**2 / scans
-    J = _jacobian(model, grid, p) * np.asarray(p) / np.sqrt(var)[:, None]
+    J = _jacobian(model, grid, p) / np.sqrt(var)[:, None]
     w = np.full(grid.size, 1.0 / grid.size)
     for _ in range(600):
         info = (J * w[:, None]).T @ J

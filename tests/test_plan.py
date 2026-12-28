@@ -77,3 +77,12 @@ def test_wrong_plans(kw):
     De = kw.pop("De")
     with pytest.raises(ValueError):
         plan_series(De, 900, **kw)
+
+
+def test_explin_without_a_linear_part():
+    """The linear part is fitted although it is expected to be zero: more error than SSE."""
+    zero, small = (plan_series((200, 40), 1500, model="EXPLIN", linear=x) for x in (0.0, 1e-3))
+    assert zero.De_sigma == pytest.approx(small.De_sigma, rel=0.01)
+    assert zero.De_sigma > plan_series((200, 40), 1500).De_sigma
+    sim = zero.simulate(300, seed=1)
+    assert sim["std"] == pytest.approx(zero.De_sigma, rel=0.25)
